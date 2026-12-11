@@ -1,0 +1,1242 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>速记训练</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+--paper:#f6f8fb; --card:#ffffff; --ink:#17233b; --muted:#5b6b84; --faint:#8a99b3;
+--line:#dde5f0; --rule:#e8eef7; --accent:#c93a2e; --accent-soft:#fdecea;
+--teal:#0d7a6f; --teal-soft:#e2f2ef; --amber:#b97a0f; --amber-soft:#fdf0d8;
+--blue:#2456c8; --blue-soft:#e6edfd; --shadow:0 1px 2px rgba(23,35,59,.05),0 10px 28px -18px rgba(23,35,59,.28);
+--radius:16px;
+}
+@media (prefers-color-scheme: dark){
+:root{
+--paper:#0e1524; --card:#172138; --ink:#e9eef8; --muted:#a7b4ca; --faint:#71829f;
+--line:#2a3a5c; --rule:#1d2a47; --accent:#ff7a6b; --accent-soft:#3a2226;
+--teal:#3ec9b6; --teal-soft:#14332f; --amber:#f0b95a; --amber-soft:#38301c;
+--blue:#8fb0ff; --blue-soft:#1d2c52; --shadow:0 1px 2px rgba(0,0,0,.3),0 14px 30px -18px rgba(0,0,0,.7);
+}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+margin:0; color:var(--ink);
+font-family:"Noto Sans SC",-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+background:
+linear-gradient(90deg, transparent 0 54px, color-mix(in srgb, var(--accent) 26%, transparent) 54px 55px, transparent 55px),
+repeating-linear-gradient(180deg, transparent 0 31px, var(--rule) 31px 32px),
+var(--paper);
+padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+-webkit-text-size-adjust:100%;
+}
+@media (max-width:720px){
+body{background:repeating-linear-gradient(180deg, transparent 0 31px, var(--rule) 31px 32px), var(--paper)}
+}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 20px 64px 76px}
+@media (max-width:720px){.wrap{padding:14px 14px 56px}}
+button{font:inherit;cursor:pointer;min-height:40px}
+button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 55%,transparent);outline-offset:2px}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+
+/* ---------- top bar ---------- */
+.topbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.datenav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.navbtn{
+border:1.5px solid var(--line);background:var(--card);color:var(--ink);
+border-radius:999px;padding:7px 16px;font-weight:700;font-size:14px;min-height:40px;
+}
+.navbtn:hover{border-color:var(--faint)}
+.navbtn:disabled{opacity:.38;cursor:default}
+.navbtn.today{border-color:var(--accent);color:var(--accent)}
+input[type="date"]{
+font:inherit;font-size:14px;font-weight:600;color:var(--ink);background:var(--card);
+border:1.5px solid var(--line);border-radius:999px;padding:7px 12px;min-height:40px;
+}
+.topactions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.copybtn{
+border:none;background:var(--ink);color:var(--paper);border-radius:999px;
+padding:8px 18px;font-weight:700;font-size:14px;
+}
+@media (prefers-color-scheme: dark){.copybtn{background:var(--ink);color:#0e1524}}
+.exportbtn{
+border:none;background:var(--accent);color:#fff;border-radius:999px;
+padding:8px 18px;font-weight:700;font-size:14px;
+}
+.exportbtn:hover{filter:brightness(1.07)}
+@media (prefers-color-scheme: dark){.exportbtn{color:#0e1524}}
+
+/* ---------- hero ---------- */
+.hero{display:flex;gap:22px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.hero h1{
+font-family:"Noto Serif SC",serif;font-weight:900;margin:2px 0 8px;
+font-size:clamp(34px,6vw,54px);line-height:1.12;letter-spacing:.01em;
+}
+.hero h1 .hl{color:var(--accent)}
+.dateline{font-size:15px;color:var(--muted);font-weight:600}
+.dateline b{color:var(--ink)}
+.focus{
+margin-top:12px;max-width:560px;background:var(--card);border:1.5px solid var(--line);
+border-radius:var(--radius);padding:13px 16px;box-shadow:var(--shadow);font-size:15px;line-height:1.65;
+}
+.focus b{color:var(--teal)}
+.stamp{
+flex:0 0 auto;transform:rotate(4deg);border:2.5px solid var(--accent);color:var(--accent);
+border-radius:10px;padding:10px 14px;text-align:center;background:color-mix(in srgb,var(--card) 82%,transparent);
+}
+.stamp .d{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:26px;line-height:1.1}
+.stamp .w{font-size:13px;font-weight:700;letter-spacing:.35em;margin-top:2px}
+.stamp.review{border-color:var(--teal);color:var(--teal)}
+.stamp.review.tier-mid{border-color:var(--amber);color:var(--amber)}
+.stamp.review.tier-long{border-color:var(--accent);color:var(--accent)}
+.stamp.review .w{letter-spacing:.15em}
+
+/* ---------- 复习节奏 ---------- */
+.sched{margin-top:16px;background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px}
+.schedhead{display:flex;justify-content:space-between;gap:8px 18px;flex-wrap:wrap;align-items:baseline}
+.schedtitle{font-family:"Noto Serif SC",serif;font-weight:900;font-size:18px}
+.sched .note{color:var(--muted);font-size:13.5px;line-height:1.6;max-width:560px}
+.tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:11px}
+@media (max-width:640px){.tiers{grid-template-columns:1fr}}
+.tier{--tier:var(--teal);border:1.5px solid var(--line);border-radius:12px;padding:10px 13px;background:var(--paper)}
+.tier.mid{--tier:var(--amber)}
+.tier.long{--tier:var(--accent)}
+.tier.current{border-color:var(--tier);background:color-mix(in srgb,var(--tier) 9%,var(--card))}
+.tier .tname{font-weight:900;color:var(--tier);font-size:15.5px}
+.tier .tcad{color:var(--muted);font-size:13.5px;margin-top:2px}
+.tier .tnext{font-weight:700;font-size:14px;margin-top:5px}
+.age{font-size:12.5px;color:var(--amber);font-weight:700}
+.scard .age{margin-top:6px}
+.sentcard .age{margin-left:9px}
+.scard .sym.hidden-sym{filter:blur(11px);cursor:pointer;user-select:none}
+.scard .ex.hidden-ex{filter:blur(6px);user-select:none}
+.archbtn .tag.tier-short{color:var(--teal)}
+.archbtn .tag.tier-mid{color:var(--amber)}
+.archbtn .tag.tier-long{color:var(--accent)}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px}
+.chip{
+background:var(--card);border:1.5px solid var(--line);border-radius:999px;
+padding:6px 14px;font-size:14px;font-weight:600;color:var(--muted);
+}
+.chip b{color:var(--ink);font-family:"IBM Plex Mono",monospace}
+.progressrow{display:flex;align-items:center;gap:14px;margin:14px 0 4px}
+.ptrack{flex:1;height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.pfill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--teal),var(--blue));transition:width.45s ease}
+.ptext{font-size:14px;font-weight:700;color:var(--muted);white-space:nowrap}
+.ptext b{color:var(--teal);font-family:"IBM Plex Mono",monospace}
+
+/* ---------- sections ---------- */
+section{margin-top:40px}
+.sechead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:9px;margin-bottom:16px}
+.sechead .no{font-family:"IBM Plex Mono",monospace;font-weight:700;color:var(--accent);font-size:15px}
+.sechead h2{font-family:"Noto Serif SC",serif;font-size:25px;margin:0;font-weight:900}
+.sechead .sub{color:var(--muted);font-size:14px}
+.sechead .spacer{flex:1}
+.togglebtn{
+border:1.5px solid var(--line);background:var(--card);color:var(--ink);
+border-radius:999px;padding:6px 15px;font-size:14px;font-weight:700;
+}
+.togglebtn[aria-pressed="true"]{background:var(--amber-soft);border-color:var(--amber);color:var(--amber)}
+
+.wordgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media (max-width:900px){.wordgrid{grid-template-columns:repeat(2,1fr)}}
+.wcard{
+background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);
+padding:15px 16px 13px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:3px;position:relative;
+}
+.wcard .cat{font-size:12px;font-weight:700;color:var(--faint);letter-spacing:.08em}
+.wcard .word{font-size:19px;font-weight:900;letter-spacing:.01em;overflow-wrap:anywhere}
+.wcard .abbr{
+font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:27px;color:var(--accent);
+line-height:1.25;min-height:34px;overflow-wrap:anywhere;
+}
+.wcard .abbr.hidden-abbr{filter:blur(9px);cursor:pointer;user-select:none}
+.wcard .zh{color:var(--muted);font-size:14px;line-height:1.5;flex:1}
+.donebtn{
+margin-top:9px;align-self:flex-start;border:1.5px solid var(--line);background:transparent;
+color:var(--muted);border-radius:999px;padding:4px 14px;font-size:13px;font-weight:700;min-height:36px;
+}
+.donebtn[aria-pressed="true"]{background:var(--teal-soft);border-color:var(--teal);color:var(--teal)}
+
+.symgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media (max-width:900px){.symgrid{grid-template-columns:repeat(2,1fr)}}
+.scard{
+background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);
+padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;
+}
+.scard .sym{font-size:40px;font-weight:700;line-height:1.15;color:var(--blue);font-family:"IBM Plex Mono",monospace}
+.scard .mean{font-weight:900;font-size:16px;margin-top:4px}
+.scard .ex{font-family:"IBM Plex Mono",monospace;color:var(--muted);font-size:14px;margin-top:3px;flex:1;overflow-wrap:anywhere}
+
+/* quiz */
+.quiz{
+margin-top:14px;background:var(--blue-soft);border:1.5px solid color-mix(in srgb,var(--blue) 35%,transparent);
+border-radius:var(--radius);padding:16px 18px;
+}
+.quiz .qhead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.quiz h3{margin:0;font-size:16px}
+.quiz .score{font-family:"IBM Plex Mono",monospace;font-weight:700;color:var(--blue);font-size:14px}
+.quiz .prompt{font-size:17px;margin:10px 0 12px}
+.quiz .prompt b{font-size:21px}
+.quiz .opts{display:flex;flex-wrap:wrap;gap:9px}
+.optbtn{
+font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:17px;
+background:var(--card);color:var(--ink);border:1.5px solid var(--line);
+border-radius:12px;padding:8px 20px;min-height:44px;
+}
+.optbtn.right{background:var(--teal-soft);border-color:var(--teal);color:var(--teal)}
+.optbtn.wrong{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.quiz .feedback{margin-top:11px;font-size:14.5px;font-weight:600;min-height:22px}
+.quiz .nextbtn{
+margin-top:8px;border:none;background:var(--blue);color:#fff;border-radius:999px;
+padding:7px 18px;font-weight:700;font-size:14px;
+}
+@media (prefers-color-scheme: dark){.quiz .nextbtn{color:#0e1524}}
+
+/* sentences */
+.sentgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:820px){.sentgrid{grid-template-columns:1fr}}
+.sentcard{background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);padding:17px 18px;box-shadow:var(--shadow)}
+.sentcard .lang{
+display:inline-block;font-size:12px;font-weight:800;letter-spacing:.1em;border-radius:6px;padding:2px 9px;
+}
+.lang.en{background:var(--blue-soft);color:var(--blue)}
+.lang.zh{background:var(--accent-soft);color:var(--accent)}
+.sentcard .sentence{font-size:18.5px;line-height:1.65;font-weight:600;margin:11px 0 13px}
+.sentcard textarea{
+width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--paper);
+border:1.5px dashed var(--faint);border-radius:12px;padding:10px 12px;resize:vertical;min-height:58px;
+}
+.sentcard textarea::placeholder{color:var(--faint)}
+.sentactions{display:flex;gap:9px;flex-wrap:wrap;margin-top:11px;align-items:center}
+.actbtn{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 16px;font-size:14px;font-weight:700}
+.actbtn.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+@media (prefers-color-scheme: dark){.actbtn.primary{color:#0e1524}}
+.timer{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:16px;color:var(--amber);min-width:52px;text-align:center}
+.answer{display:none;margin-top:14px;border-top:1.5px solid var(--line);padding-top:13px}
+.answer.open{display:block}
+.answer .label{font-size:12.5px;font-weight:800;color:var(--faint);letter-spacing:.08em;margin:10px 0 5px}
+.answer .label:first-child{margin-top:0}
+.kwchips{display:flex;flex-wrap:wrap;gap:7px}
+.kw{background:var(--amber-soft);color:var(--amber);font-weight:700;font-size:14px;border-radius:8px;padding:3px 11px}
+.refshort{
+font-family:"IBM Plex Mono","Noto Sans SC",monospace;font-size:17px;font-weight:600;
+background:var(--teal-soft);color:var(--teal);border-radius:10px;padding:9px 13px;line-height:1.6;overflow-wrap:anywhere;
+}
+.point{font-size:15px;line-height:1.65;color:var(--muted)}
+.point b{color:var(--ink)}
+.ratebtn[aria-pressed="true"]{background:var(--teal-soft);border-color:var(--teal);color:var(--teal)}
+.ratebtn.miss[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+
+/* review */
+.curve{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;font-size:14px;color:var(--muted)}
+.curve .step{background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:4px 13px;font-weight:700;color:var(--ink)}
+.curve .arrow{color:var(--faint);font-weight:700}
+.revgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:900px){.revgrid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:480px){.revgrid{grid-template-columns:1fr 1fr}}
+.revcard{
+background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);
+padding:15px 16px;box-shadow:var(--shadow);text-align:left;width:100%;color:var(--ink);
+display:flex;flex-direction:column;gap:2px;min-height:118px;
+}
+.revcard .when{font-size:12px;font-weight:800;color:var(--amber);letter-spacing:.06em}
+.revcard .abbr{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:28px;color:var(--accent);line-height:1.3;overflow-wrap:anywhere}
+.revcard .hint{font-size:13px;color:var(--faint)}
+.revcard .full{font-size:17px;font-weight:900}
+.revcard .zh{font-size:13.5px;color:var(--muted)}
+.revcard.flipped{border-color:var(--teal)}
+
+/* scratch pad */
+.padwrap{background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.padbar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 16px;border-bottom:1.5px solid var(--line);flex-wrap:wrap}
+.padbar .t{font-weight:800;font-size:15px}
+.padbar .hint{font-size:13px;color:var(--muted)}
+#pad{display:block;width:100%;height:260px;touch-action:none;cursor:crosshair;
+background:repeating-linear-gradient(180deg, transparent 0 35px, var(--rule) 35px 36px), var(--card)}
+
+/* rules */
+.rules{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:900px){.rules{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.rules{grid-template-columns:1fr}}
+.rule{background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);padding:15px 17px;box-shadow:var(--shadow)}
+.rule h3{margin:0 0 6px;font-size:16px}
+.rule p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.65}
+.rule .eg{font-family:"IBM Plex Mono",monospace;color:var(--accent);font-weight:600}
+
+/* archive */
+.archlist{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media (max-width:720px){.archlist{grid-template-columns:1fr}}
+.archbtn{
+display:flex;justify-content:space-between;align-items:center;gap:14px;text-align:left;width:100%;
+background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px 16px;color:var(--ink);
+}
+.archbtn:hover{border-color:var(--faint)}
+.archbtn.current{border-color:var(--accent);background:var(--accent-soft)}
+.archbtn .ad{font-weight:800;font-size:15px;white-space:nowrap}
+.archbtn .ad span{color:var(--muted);font-weight:600;font-size:13px;margin-left:7px}
+.archbtn .aw{font-family:"IBM Plex Mono",monospace;color:var(--muted);font-size:13.5px;text-align:right;overflow-wrap:anywhere}
+.archbtn .tag{font-size:12px;font-weight:800;color:var(--accent);white-space:nowrap}
+
+.routine{
+margin-top:42px;background:var(--ink);color:var(--paper);border-radius:var(--radius);
+padding:20px 22px;display:flex;gap:18px;flex-wrap:wrap;align-items:center;justify-content:space-between;
+}
+@media (prefers-color-scheme: dark){.routine{background:#1d2c52;color:#e9eef8}}
+.routine h2{font-family:"Noto Serif SC",serif;margin:0 0 6px;font-size:21px}
+.routine p{margin:0;font-size:14.5px;line-height:1.7;opacity:.88;max-width:640px}
+.routine .mins{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:34px;white-space:nowrap}
+.routine .mins small{display:block;font-size:12px;font-weight:600;opacity:.75;text-align:center;letter-spacing:.2em}
+
+.toast{
+position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+transform:translate(-50%,16px);background:var(--ink);color:var(--paper);
+padding:11px 20px;border-radius:999px;font-weight:700;font-size:14.5px;opacity:0;pointer-events:none;
+transition:opacity.25s ease, transform.25s ease;z-index:50;max-width:92vw;text-align:center;
+}
+@media (prefers-color-scheme: dark){.toast{background:#e9eef8;color:#0e1524}}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion: reduce){
+html{scroll-behavior:auto}
+.pfill,.toast{transition:none}
+}
+@media print{
+.topbar,.quiz,.padwrap,.routine,.toast,.donebtn,.sentactions,.togglebtn{display:none!important}
+body{background:#fff}
+.wrap{padding:10px}
+.answer{display:block}
+.wcard,.scard,.sentcard,.revcard,.rule{box-shadow:none;break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="topbar">
+<div class="datenav">
+<button class="navbtn" id="prevDay" type="button" aria-label="前一天">← 前一天</button>
+<button class="navbtn today" id="goToday" type="button">回到今天</button>
+<button class="navbtn" id="nextDay" type="button" aria-label="后一天">后一天 →</button>
+<input type="date" id="datePick" aria-label="选择日期查看那天的训练" />
+</div>
+<div class="topactions">
+<button class="copybtn" id="copyBtn" type="button">复制今日训练</button>
+<button class="exportbtn" id="exportBtn" type="button">导出全部</button>
+</div>
+</div>
+
+<header class="hero">
+<div>
+<div class="dateline" id="dateLine"></div>
+<h1 id="heroTitle">今日速记<br>写得<span class="hl">快</span>，抓得<span class="hl">准</span></h1>
+<div class="focus" id="focusBox"></div>
+</div>
+<div class="stamp" aria-hidden="true">
+<div class="d" id="stampDate"></div>
+<div class="w" id="stampWeek"></div>
+</div>
+</header>
+
+<div class="stats" id="stats"></div>
+<div class="progressrow">
+<div class="ptrack"><div class="pfill" id="pfill"></div></div>
+<div class="ptext">今日进度 <b id="ptext">0 / 0</b></div>
+</div>
+<div class="sched" id="sched" aria-label="复习节奏安排"></div>
+
+<section aria-labelledby="h-words">
+<div class="sechead">
+<span class="no">01</span><h2 id="h-words">今日新词</h2>
+<span class="sub" id="wordsSub">先看简写读一遍，再遮住自测</span>
+<span class="spacer"></span>
+<button class="togglebtn" id="hideToggle" type="button" aria-pressed="false">遮住简写</button>
+</div>
+<div class="wordgrid" id="wordGrid"></div>
+<div class="quiz" id="quiz"></div>
+</section>
+
+<section aria-labelledby="h-symbols">
+<div class="sechead">
+<span class="no">02</span><h2 id="h-symbols">今日速写标记</h2>
+<span class="sub" id="symSub">一两笔写完：简单符号或字母简写，不画图标</span>
+</div>
+<div class="symgrid" id="symGrid"></div>
+</section>
+
+<section aria-labelledby="h-sentences">
+<div class="sechead">
+<span class="no">03</span><h2 id="h-sentences">句子速记</h2>
+<span class="sub" id="sentSub">读一遍 → 计时写下关键词 → 对照参考</span>
+</div>
+<div class="sentgrid" id="sentGrid"></div>
+</section>
+
+<section aria-labelledby="h-review">
+<div class="sechead">
+<span class="no">04</span><h2 id="h-review">间隔复习</h2>
+<span class="sub" id="revSub">只看简写，先在心里读出原词，再点开</span>
+</div>
+<div class="curve" id="curveBox" aria-label="复习间隔">
+<span>按记忆曲线回访：</span>
+<span class="step">1 天前</span><span class="arrow">→</span>
+<span class="step">3 天前</span><span class="arrow">→</span>
+<span class="step">7 天前</span><span class="arrow">→</span>
+<span class="step">14 天前</span>
+<span>新词一个周期内不重复，复习只抽少量旧词巩固。</span>
+</div>
+<div class="revgrid" id="revGrid"></div>
+</section>
+
+<section aria-labelledby="h-pad">
+<div class="sechead">
+<span class="no">05</span><h2 id="h-pad">草稿纸</h2>
+<span class="sub">用手指或鼠标把今天的简写各写三遍</span>
+</div>
+<div class="padwrap">
+<div class="padbar">
+<span class="t">速写练习区</span>
+<span class="hint">写错了没关系，速度优先</span>
+<button class="actbtn" id="clearPad" type="button">清空</button>
+</div>
+<canvas id="pad" aria-label="手写练习画布"></canvas>
+</div>
+</section>
+
+<section aria-labelledby="h-rules">
+<div class="sechead">
+<span class="no">06</span><h2 id="h-rules">简写规则速查</h2>
+<span class="sub">遇到没学过的词，现场自己造</span>
+</div>
+<div class="rules" id="rules"></div>
+</section>
+
+<section aria-labelledby="h-archive">
+<div class="sechead">
+<span class="no">07</span><h2 id="h-archive">历史归档</h2>
+<span class="sub">每天一套，点任意一天回去复习</span>
+</div>
+<div class="archlist" id="archList"></div>
+</section>
+
+<div class="routine">
+<div>
+<h2>每天十分钟就够</h2>
+<p>平时学新词：新词读两遍、标记写三遍、四句计时速记、复习卡全部翻一遍。每 7 天整天复习不学新词，满 28 天中期复习、满 84 天长期复习——先回忆再对照，间隔越拉越长，还能想起来的才算记住。</p>
+</div>
+<div class="mins">10<small>MIN / DAY</small></div>
+</div>
+
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+/* ================= 数据 ================= */
+var WORD_GROUPS = [
+["连接词",[["about","abt","关于；大约"],["because","b/c","因为"],["before","b4","在…之前"],["between","btwn","在…之间"],["through","thru","通过；穿过"],["with","w/","和；带着"],["without","w/o","没有"],["people","ppl","人们"],["something","sth","某事；某物"],["someone","sb","某人"],["important","imp /!","重要的"],["necessary","nec","必要的"],["possible","poss","可能的"],["available","avail","可用的；有空的"],["different","diff","不同的"],["similar","sim","相似的"],["increase","↑ / inc","增加"],["decrease","↓ / dec","减少"],["example","ex / e.g.","例子"],["approximately","approx","大约"]]],
+["工作会议",[["meeting","mtg","会议"],["appointment","appt","预约；约会"],["schedule","sched","日程；安排"],["deadline","DL","截止日期"],["project","proj","项目"],["manager","mgr","经理"],["department","dept","部门"],["document","doc","文件"],["presentation","presn","演示；汇报"],["discussion","disc","讨论"],["decision","dcsn","决定"],["problem","prob","问题"],["solution","soln","解决方案"],["question","q /?","问题"],["answer","ans","回答"],["message","msg","信息"],["report","rpt","报告"],["budget","bgt","预算"],["follow-up","F/U","跟进"],["agenda","agnd","议程"]]],
+["商业社会",[["development","devt","发展"],["government","govt","政府"],["information","info","信息"],["business","biz","商业"],["company","co","公司"],["customer","cust","客户"],["service","svc","服务"],["product","prod","产品"],["market","mkt","市场"],["research","rsch","研究"],["analysis","anls","分析"],["environment","env","环境"],["community","cmty","社区"],["communication","comm","沟通"],["relationship","rel","关系"],["responsibility","resp","责任"],["opportunity","opp","机会"],["challenge","chlg","挑战"],["advantage","adv","优势"],["disadvantage","disadv","劣势"]]],
+["科技",[["technology","tech","技术"],["computer","comp","电脑"],["software","SW","软件"],["hardware","HW","硬件"],["network","ntwk","网络"],["application","app","应用"],["database","DB","数据库"],["security","sec","安全"],["performance","perf","性能；表现"],["system","sys","系统"],["program","prgm","程序"],["progress","prog","进展"],["language","lang","语言"],["knowledge","knwlg","知识"],["learning","lrng","学习"],["teaching","tchng","教学"],["student","stdnt","学生"],["teacher","tchr","老师"],["school","schl","学校"],["university","univ","大学"]]],
+["日常时间",[["library","lib","图书馆"],["morning","morn","早上"],["afternoon","aftn","下午"],["evening","eve","晚上"],["tomorrow","tmrw","明天"],["yesterday","yest","昨天"],["tonight","tnt","今晚"],["weekend","wknd","周末"],["holiday","hol","假期"],["family","fam","家庭"],["children","kids","孩子们"],["parent","prnt","父母"],["friend","frnd","朋友"],["health","hlth","健康"],["hospital","hosp","医院"],["doctor","dr","医生"],["medicine","med","药"],["exercise","exrc","锻炼"],["breakfast","bkfst","早餐"],["dinner","dnr","晚餐"]]],
+["生活出行",[["restaurant","restr","餐厅"],["travel","trvl","旅行"],["airport","arprt","机场"],["hotel","htl","酒店"],["ticket","tkt","票"],["weather","wthr","天气"],["temperature","temp","温度"],["money","$","钱"],["price","prc","价格"],["payment","pymt","付款"],["account","acct","账户"],["number","# / num","数字；号码"],["address","addr","地址"],["phone","ph","电话"],["email","eml","电子邮件"],["website","web","网站"],["picture","pic","图片"],["video","vid","视频"],["music","mus","音乐"],["movie","mov","电影"]]],
+["文化世界",[["book","bk","书"],["story","stry","故事"],["article","art","文章"],["newspaper","nwsppr","报纸"],["magazine","mag","杂志"],["advertisement","ad","广告"],["building","bldg","建筑"],["apartment","apt","公寓"],["office","ofc","办公室"],["kitchen","ktchn","厨房"],["bedroom","bdrm","卧室"],["bathroom","bthrm","浴室"],["street","st","街道"],["road","rd","路"],["city","cty","城市"],["country","cntry","国家"],["world","wrld","世界"],["population","pop","人口"],["culture","cultr","文化"],["society","soc","社会"]]],
+["抽象概念",[["economy","econ","经济"],["industry","ind","行业"],["agriculture","agr","农业"],["science","sci","科学"],["nature","nat","自然"],["energy","enrgy","能源"],["electricity","elec","电"],["water","wtr","水"],["food","fd","食物"],["change","chg","变化"],["growth","grwth / ↑","增长"],["result","rslt","结果"],["reason","rsn","原因"],["effect","eff","影响；效果"],["method","mthd","方法"],["process","proc","过程"],["quality","qual","质量"],["quantity","qty","数量"],["level","lvl","水平；层级"],["condition","cond","条件"]]],
+["进阶词汇",[["situation","sitn","情况"],["position","posn","位置；职位"],["direction","dir","方向"],["distance","dist","距离"],["speed","spd","速度"],["power","pwr","力量；电力"],["strength","strngth","优势；力量"],["weakness","wkns","弱点"],["success","succ","成功"],["failure","fail","失败"],["effort","effrt","努力"],["support","supp","支持"],["control","ctrl","控制"],["management","mgmt","管理"],["organization","org","组织"],["structure","struct","结构"],["function","func","功能"],["feature","feat","特点"],["benefit","ben","益处"],["risk","rsk","风险"]]],
+["进阶词汇",[["cost","cst","成本"],["value","val","价值"],["demand","dem","需求"],["supply","sup","供应"],["resource","res","资源"],["material","mat","材料"],["equipment","equip","设备"],["machine","mach","机器"],["factory","factry","工厂"],["worker","wrkr","工人"],["employee","empl","员工"],["employer","emplyr","雇主"],["experience","exp","经验"],["education","edu","教育"],["background","bg","背景"],["history","hist","历史"],["future","fut","未来"],["present","pres","现在；目前"],["action","actn","行动"],["summary","summ","总结；摘要"]]]
+];
+var WORDS = [];
+WORD_GROUPS.forEach(function(g){ g[1].forEach(function(w){ WORDS.push({word:w[0],abbr:w[1],zh:w[2],cat:g[0]});});});
+
+/* 只用一两笔能写完的键盘符号或字母简写，不用要描画的图标（电话、信封、铅笔等） */
+var SYMBOLS = [
+["→","导致；变成","rain → delay"],["←","来自；源于","idea ← research"],["↑","增加；上升","price ↑"],["↓","减少；下降","cost ↓"],
+["vs","对比；对","A vs B"],["<=","不超过；至多","<= 30 min"],["!=","不等于；不同","plan A != plan B"],["=","等于；就是","time = money"],
+[">","大于；多于","quality > quantity"],["<","小于；少于","cost < budget"],["so","所以；因此","late, so hurry"],["b/c","因为；由于","b/c rain, stay home"],
+["&","和；以及","sales & marketing"],["+","加；更多；优点","+ speed"],["-","减；更少；缺点","- cost"],["x","倍；乘","2x / week"],
+["%","百分比","↑ 12%"],["#","号码；数量","# of students"],["at","在；地点","mtg at 3pm"],["?","疑问；待确认","budget?"],
+["!","重要；注意","DL Fri!"],["*","重点","* review daily"],["✓","完成；正确","homework ✓"],["X","错误；取消","mtg X"],
+["chg","变化","price chg"],["~","大约；左右","~5 people"],["/","或；每","and/or, km/h"],[":","即；定义是","goal: finish Fri"],
+["...","等等","apples, pears..."],["$","钱；价格","$50 / month"],["P1","优先；最重要","P1 call mgr"],["TBD","待定；待办","hotel TBD"],
+["key","核心；要点","key: main idea"],["re:","关于","re: budget"],["pt","部分；章节","pt 3 rules"],["alw","一直；总是","practice alw"],
+["note","记下；写","note ph #"],["ph","电话","ph 555-0100"],["eml","邮件","eml report"],["F/U","跟进；提醒","F/U Fri"]
+];
+
+var SENT_EN = [
+["The meeting was moved to Friday because several team members were traveling.","meeting → Friday · team traveling","mtg → Fri b/c team trvl","会议改到周五，原因是同事出差。"],
+["Sales rose 12% in November, mainly because online orders increased.","sales ↑12% · Nov · online orders","sales ↑12% Nov b/c online orders ↑","十一月销售额涨 12%，主要靠线上订单。"],
+["If the rain continues tomorrow, the outdoor activity will be moved indoors.","rain tomorrow → indoors","rain tmrw → activity indoors","明天下雨的话，户外活动改室内。"],
+["She finished the report early, but she still needs to check the numbers.","report done early · check numbers","rpt done early, still chk #s","报告提前写完，但数字还要核对。"],
+["The new software saves time, although it takes a week to learn.","software saves time · 1 week to learn","new SW saves time, learn = 1 wk","新软件省时间，但要一周上手。"],
+["Please send the document before noon so the team can review it today.","send doc before noon · review today","send doc b4 noon → team review today","中午前发文件，团队今天审。"],
+["He studies English for twenty minutes every morning before work.","English 20 min · every morning","Eng 20min every morn b4 work","每天早上上班前学 20 分钟英语。"],
+["The hotel is cheaper than the others, but it is farther from the airport.","hotel cheaper · farther from airport","htl cheaper, farther fr arprt","酒店更便宜，但离机场更远。"],
+["Because the road was closed, we arrived at school thirty minutes late.","road closed → 30 min late","b/c rd closed → schl 30min late","道路封闭，上学晚到 30 分钟。"],
+["The children practiced soccer twice a week and improved quickly.","soccer 2x/week · improved fast","kids soccer 2x/wk → improve fast","孩子每周练两次足球，进步快。"],
+["Good notes capture key ideas, not every word the speaker says.","notes = key ideas · not every word","gd notes = key ideas != every word","好笔记记要点，不记原话。"],
+["The price includes breakfast, parking, and free cancellation until Friday.","price includes breakfast · parking · free cancel Fri","prc incl bkfst + parking, free cancel til Fri","价格含早餐停车，周五前免费取消。"],
+["When the battery is low, the phone slows down to save power.","battery low → phone slows","battery ↓ → ph slows, save pwr","电量低时手机降速省电。"],
+["The manager asked each team to cut costs by ten percent.","manager · cut costs 10%","mgr: each team cut cst 10%","经理要求各团队削减成本 10%。"],
+["Although the book is long, its main argument is simple and clear.","book long · main argument simple","bk long, main point simple + clear","书虽长，核心观点简单清楚。"],
+["We need more data before we can decide whether the plan works.","more data → decide plan","need more data b4 dcsn on plan","先补数据，再决定计划是否可行。"],
+["The train leaves at 7:40, so we should arrive at the station by 7:10.","train 7:40 · arrive 7:10","train 7:40 so arrive 7:10","火车 7:40 开，7:10 前到站。"],
+["Regular exercise improves sleep, mood, and memory.","exercise → sleep · mood · memory","exrc → sleep ↑ mood ↑ memory ↑","常运动改善睡眠、情绪、记忆。"],
+["The company hired twenty engineers to build a new mobile app.","hired 20 engineers · mobile app","co hired 20 engrs → new app","公司招 20 名工程师开发应用。"],
+["If you practice a little every day, shorthand becomes automatic.","practice daily → automatic","practice daily → shorthand auto","每天练一点，简写变自动。"],
+["The library opens at nine and closes at eight on weekdays.","library 9–8 · weekdays","lib 9am–8pm weekdays","图书馆工作日 9 点到 8 点。"],
+["He forgot his password, so he could not log in to the account.","forgot password → cannot log in","forgot pwd so can't log in acct","忘了密码，登不了账户。"],
+["The weather will be sunny this weekend, perfect for a family picnic.","sunny weekend · family picnic","wknd sunny → fam picnic","周末晴朗，适合家庭野餐。"],
+["Students who review notes within a day remember more a week later.","review within 1 day → remember more","review <= 1day → remember ↑ 1wk later","当天复习，一周后记得更多。"],
+["The project is behind schedule because two key parts arrived late.","project behind · parts late","proj behind sched b/c 2 parts late","项目落后，因两个零件晚到。"],
+["She speaks slowly and clearly, which makes her easy to understand.","speaks slow + clear → easy","speaks slow + clear → easy to understand","她说话慢而清楚，好懂。"],
+["The restaurant was crowded, yet the service was fast and friendly.","crowded · service fast + friendly","restr crowded, svc fast + friendly","餐厅人多，但服务快又热情。"],
+["Before buying a house, compare the price, location, and school district.","compare price · location · schools","b4 buy house: cmp prc / loc / schl","买房先比价格、位置、学区。"],
+["The doctor advised him to drink more water and sleep earlier.","doctor · more water · sleep earlier","dr: wtr ↑ sleep earlier","医生建议多喝水、早睡。"],
+["Technology changes fast, but basic communication skills remain valuable.","tech changes fast · communication valuable","tech chg fast, comm skills still val","技术变快，沟通能力仍值钱。"],
+["The team won the game by two points in the final minute.","won by 2 · final minute","team won +2, final min","团队最后一分钟赢 2 分。"],
+["Please write your name, phone number, and address on the form.","name · phone · address","write name / ph # / addr","在表格上写姓名、电话、住址。"],
+["The museum offers free admission on the first Sunday of each month.","free · first Sunday monthly","museum free 1st Sun / month","博物馆每月第一个周日免费。"],
+["He reads the news while drinking coffee every morning.","news + coffee · every morning","news + coffee every morn","每天早上喝咖啡看新闻。"],
+["A short daily review is better than one long session once a month.","daily short > monthly long","short daily review > long monthly","每天短复习胜过每月长学。"],
+["The flight was delayed by an hour, but we still made the connection.","delayed 1h · made connection","flight +1h delay, still caught conn","航班延误一小时，仍赶上转机。"],
+["Parents should limit screen time before bed to help children sleep.","limit screens before bed → sleep","prnts: screens ↓ b4 bed → kids sleep","睡前限屏幕，帮孩子入睡。"],
+["The new park has a playground, a lake, and a running track.","playground · lake · track","new park: playground + lake + track","新公园有游乐场、湖、跑道。"],
+["She saved money each month and finally bought a used car.","saved monthly → used car","saved $ monthly → bought used car","每月存钱，终于买了二手车。"],
+["Listening for verbs and numbers helps you catch the main point.","verbs + numbers → main point","listen verbs + #s → main point","抓动词和数字，就抓重点。"]
+];
+
+var SENT_ZH = [
+["由于下周要出差，他把原定周三的会议提前到了周一上午。","出差 · 会议 周三→周一上午","出差 → mtg 周三→周一AM","出差，会议提前到周一上午。"],
+["这本书虽然很长，但核心观点其实只有三条。","书长 · 核心观点三条","bk long, core = 3 points","书长，核心只有三条。"],
+["如果明天下雨，户外的活动就改到体育馆里举行。","明天下雨 → 体育馆","tmrw rain → activity 体育馆","明天下雨改体育馆。"],
+["她每天早上提前半小时起床，用来复习前一天的笔记。","早起30分钟 · 复习笔记","早起30min → review yest notes","早起半小时复习笔记。"],
+["新软件能节省时间，不过团队需要一周来熟悉它。","软件省时 · 一周熟悉","new SW saves time, team learn 1wk","软件省时，需一周熟悉。"],
+["请在中午之前把文件发给我，这样下午就能开会讨论。","中午前发文件 · 下午讨论","doc b4 noon → disc aftn","中午前发文件，下午讨论。"],
+["这家酒店价格更便宜，但离机场比较远。","酒店便宜 · 离机场远","htl cheaper, far fr arprt","酒店便宜但离机场远。"],
+["因为道路封闭，我们比平时晚到了三十分钟。","道路封闭 → 晚30分钟","b/c rd closed → late 30min","路封，晚到 30 分钟。"],
+["好的笔记只记关键词，不需要把每句话都写下来。","笔记 = 关键词","gd notes = keywords only","笔记只记关键词。"],
+["孩子们每周练两次足球，进步比预想的快得多。","足球2次/周 · 进步快","kids soccer 2x/wk → progress fast","每周两次足球，进步快。"],
+["价格包含早餐和停车，星期五之前可以免费取消。","含早餐停车 · 周五前免费取消","prc incl bkfst+parking, free cancel til Fri","含早餐停车，周五前免费退。"],
+["电池电量低的时候，手机会自动降低运行速度。","电量低 → 手机降速","battery ↓ → ph slows auto","电量低，手机自动降速。"],
+["经理要求每个团队把成本削减百分之十。","经理 · 成本-10%","mgr: teams cut cst 10%","各团队削减成本 10%。"],
+["在数据不足的情况下，我们还不能决定是否执行这个计划。","数据不足 → 不能决定","data不足 so no dcsn on plan","数据不足，暂不决定。"],
+["火车七点四十分出发，我们最晚七点十分要到车站。","火车7:40 · 7:10到站","train 7:40, arrive <= 7:10","火车 7:40，7:10 前到。"],
+["经常运动能改善睡眠、情绪和记忆力。","运动 → 睡眠/情绪/记忆","exrc → sleep↑ mood↑ memory↑","运动改善睡眠情绪记忆。"],
+["公司新招了二十名工程师，专门开发手机应用。","招20工程师 · 开发应用","co +20 engrs → app","招 20 名工程师做应用。"],
+["只要每天练一点，简写慢慢就会变成习惯。","每天练 → 成习惯","practice daily → habit","每天练成习惯。"],
+["图书馆工作日早上九点开门，晚上八点关门。","图书馆 9:00–20:00 工作日","lib 9–20 weekdays","图书馆工作日 9 到 20 点。"],
+["他忘了密码，所以一直登录不了自己的账户。","忘密码 → 登不了","forgot pwd so can't log in","忘密码登不了。"],
+["这个周末天气晴朗，很适合带家人去野餐。","周末晴 · 家庭野餐","wknd sunny → fam picnic","周末晴，适合野餐。"],
+["当天复习笔记的人，一周后记住的内容明显更多。","当天复习 → 一周后记得多","review same day → remember↑ 1wk","当天复习记得更牢。"],
+["项目进度落后，主要是因为两个关键零件到货晚了。","项目落后 · 零件晚到","proj behind b/c 2 parts late","零件晚到，项目落后。"],
+["她说话慢而清楚，所以听起来很容易理解。","慢而清楚 → 好懂","slow + clear → easy","慢而清楚，好懂。"],
+["餐厅里人很多，但服务又快又热情。","人多 · 服务快热情","restr crowded, svc fast+warm","人多服务好。"],
+["买房之前，要比较价格、位置和学区这三件事。","比价格/位置/学区","b4 house: prc / loc / schl","买房比三件事。"],
+["医生建议他多喝水，并且尽量早点睡觉。","多喝水 · 早睡","dr: wtr↑ sleep early","多喝水早睡觉。"],
+["技术变化很快，但基本的沟通能力一直很重要。","技术快变 · 沟通重要","tech chg fast, comm still imp","技术快变，沟通仍重要。"],
+["团队在最后一分钟以两分优势赢下了比赛。","最后一分钟 · 赢2分","final min, won +2","最后一分钟赢 2 分。"],
+["请在表格上写下姓名、电话和住址。","姓名/电话/住址","name / ph / addr","写姓名电话住址。"],
+["博物馆每个月的第一个星期天免费开放。","每月第一周日免费","museum free 1st Sun/month","每月第一周日免费。"],
+["他每天早上喝咖啡的时候，顺便看一遍新闻。","咖啡 + 新闻 · 每天早上","coffee + news every morn","早上咖啡配新闻。"],
+["每天短时间复习，比一个月集中学一次更有效。","每天短 > 每月集中","daily short > monthly long","每天短复习更有效。"],
+["航班延误了一个小时，但我们还是赶上了转机。","延误1小时 · 赶上转机","flight +1h, caught conn","延误一小时仍赶上。"],
+["睡前减少看屏幕的时间，能帮助孩子睡得更好。","睡前少屏幕 → 睡好","screens↓ b4 bed → kids sleep↑","睡前少看屏幕。"],
+["新公园里有游乐场、湖和一条跑道。","游乐场/湖/跑道","park: playground+lake+track","公园三件套。"],
+["她每个月存一点钱，终于买下了一辆二手车。","每月存钱 → 二手车","save $ monthly → used car","存钱买二手车。"],
+["听句子时先抓动词和数字，就能抓住重点。","动词+数字 → 重点","verbs + #s → point","抓动词数字抓重点。"],
+["会议推迟到周五，因为好几个同事还在出差。","会议→周五 · 同事出差","mtg → Fri b/c team trvl","同事出差，会议改周五。"],
+["销售额在十一月增长了百分之十二，主要来自线上订单。","销售额+12% · 线上订单","sales ↑12% Nov, fr online","销售额涨 12% 靠线上。"]
+];
+
+var RULES = [
+["去元音，留骨架","长词删掉元音，只留辅音，读音在脑子里补。","meeting → mtg · people → ppl"],
+["词尾打包","常见词尾固定缩法：-tion、-ing、-ment、-ness 一律打包。","information → info · learning → lrng · management → mgmt"],
+["高频词固定简写","天天出现的词给它一个专属写法，永远不变。","with → w/ · because → b/c · between → btwn"],
+["一两笔原则","只用键盘上有的简单符号或字母简写；要描画的图标（电话、信封、铅笔）一律不用，画起来太慢。","b/c 因为 · so 所以 · ph 电话 · eml 邮件"],
+["只记实词","冠词、助动词全丢，只留名词、动词、数字、时间。","The meeting is on Friday → mtg Fri"],
+["数字原样记","数字和时间最容易记错，照抄不缩，单位缩写。","30 min · 2x/wk · 7:40"]
+];
+
+var FOCUSES = [
+"<b>今日技巧 · 去元音：</b>写长词时先在心里删掉 a e i o u，只写辅音骨架。读不回来说明删过头，补回一个元音。",
+"<b>今日技巧 · 只记实词：</b>听句子时只抓名词、动词、数字和时间，the、is、a 全部跳过，速度立刻翻倍。",
+"<b>今日技巧 · 一两笔原则：</b>因为、所以用 b/c、so，电话用 ph，邮件用 eml；只写简单符号和字母，不画图标，画图标比写字还慢。",
+"<b>今日技巧 · 数字优先：</b>一句话里最不能错的是数字和时间，听到先写下来，其余内容后补。",
+"<b>今日技巧 · 固定写法：</b>同一个词永远同一种简写。写法飘忽，复习时就读不回来。",
+"<b>今日技巧 · 抓转折：</b>but、although、然而 后面的内容往往是重点，听到转折词立刻竖起耳朵。",
+"<b>今日技巧 · 当天复习：</b>睡前把今天的简写快速读一遍原词，一分钟顶明天十分钟。"
+];
+
+/* ================= 工具 ================= */
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function mulberry32(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function perm(n,seed){
+var a=[],i; for(i=0;i<n;i++)a.push(i);
+var rnd=mulberry32(seed);
+for(i=n-1;i>0;i--){var j=Math.floor(rnd()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}
+return a;
+}
+function dayNum(d){return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);}
+function addDays(d,n){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate()+n,12);return x;}
+function pickDaily(list,perDay,date,seedSalt){
+var dn=dayNum(date), cycleLen=Math.ceil(list.length/perDay);
+var cycle=Math.floor(dn/cycleLen), offset=((dn%cycleLen)+cycleLen)%cycleLen;
+var order=perm(list.length, cycle*7919+seedSalt);
+var out=[];
+for(var i=0;i<perDay;i++) out.push(list[order[(offset*perDay+i)%list.length]]);
+return out;
+}
+function getSet(date){
+return {
+words: pickDaily(WORDS,8,date,11),
+symbols: pickDaily(SYMBOLS,4,date,23),
+en: pickDaily(SENT_EN,2,date,37),
+zh: pickDaily(SENT_ZH,2,date,53)
+};
+}
+var WEEK=["周日","周一","周二","周三","周四","周五","周六"];
+function fmtDate(d){return d.getFullYear()+" 年 "+(d.getMonth()+1)+" 月 "+d.getDate()+" 日";}
+function isoDate(d){
+var m=String(d.getMonth()+1),day=String(d.getDate());
+return d.getFullYear()+"-"+(m.length<2?"0"+m:m)+"-"+(day.length<2?"0"+day:day);
+}
+
+/* ================= 复习日（记忆曲线：先密后疏） =================
+   第 1 天 = 2026-12-10。每 7 天短期复习、每 28 天中期复习、每 84 天长期复习；
+   复习日整天不学新词，内容从覆盖窗口内的学习日分层抽取（新旧都有）。 */
+var START_DATE=new Date(2026,11,10,12);
+var TIERS={
+short:{key:"short",label:"短期复习",every:7,window:6,cover:"过去一周"},
+mid:{key:"mid",label:"中期复习",every:28,window:27,cover:"过去四周"},
+long:{key:"long",label:"长期复习",every:84,window:83,cover:"过去十二周"}
+};
+var REVIEW_FOCUS={
+short:"<b>短期复习日 · 不学新词：</b>新学的内容头几天忘得最快，所以满一周的这一天整天用来回忆。先自己想出简写，卡住再点开——想的过程本身就在加固记忆。",
+mid:"<b>中期复习日 · 不学新词：</b>满四周了，今天把过去一个月学过的分层抽出来过一遍。隔了几周还能想起来的，才算真的记住；想不起的，正好今天补上。",
+long:"<b>长期复习日 · 不学新词：</b>满十二周，今天抽查近三个月的内容。隔这么久还能写得出的简写，已经变成习惯；漏掉的会在后面的复习里再遇到。"
+};
+function dayIndex(date){return dayNum(date)-dayNum(START_DATE)+1;}
+function reviewType(date){
+var n=dayIndex(date);
+if(n<7)return null;
+if(n%84===0)return TIERS.long;
+if(n%28===0)return TIERS.mid;
+if(n%7===0)return TIERS.short;
+return null;
+}
+function nextReviewOf(key,from){
+for(var i=0;i<=220;i++){
+var d=addDays(from,i),rt=reviewType(d);
+if(rt&&rt.key===key)return{date:d,inDays:i};
+}
+return null;
+}
+var EX_WORDS=function(set){return set.words;};
+EX_WORDS.id=function(w){return "w:"+w.word;};
+var EX_SYMS=function(set){return set.symbols;};
+EX_SYMS.id=function(s){return "s:"+s[0];};
+var EX_EN=function(set){return set.en;};
+EX_EN.id=function(s){return "en:"+s[0];};
+var EX_ZH=function(set){return set.zh;};
+EX_ZH.id=function(s){return "zh:"+s[0];};
+/* 把窗口内的学习日切成 count 段，每段抽一个，保证新旧内容都覆盖到 */
+function sampleStratified(date,window,count,salt,extract,exclude){
+var days=[],ago;
+for(ago=window;ago>=1;ago--){
+var d=addDays(date,-ago);
+if(dayIndex(d)>=1&&!reviewType(d))days.push({date:d,ago:ago});
+}
+var rnd=mulberry32(dayNum(date)*1009+salt*9176+count);
+var used={},out=[];
+for(var s=0;s<count;s++){
+var start=Math.floor(s*days.length/count),end=Math.floor((s+1)*days.length/count);
+if(end<=start)end=start+1;
+var picked=null,attempt;
+for(attempt=0;attempt<24&&!picked;attempt++){
+var day=days[start+Math.floor(rnd()*(end-start))];
+var items=extract(getSet(day.date));
+var item=items[Math.floor(rnd()*items.length)];
+var id=extract.id(item);
+if(!used[id]&&!(exclude&&exclude[id]))picked={item:item,ago:day.ago,id:id};
+}
+if(!picked){
+for(var di=0;di<days.length&&!picked;di++){
+var items2=extract(getSet(days[di].date));
+for(var ii=0;ii<items2.length;ii++){
+var id2=extract.id(items2[ii]);
+if(!used[id2]&&!(exclude&&exclude[id2])){picked={item:items2[ii],ago:days[di].ago,id:id2};break;}
+}
+}
+}
+if(picked){used[picked.id]=true;out.push(picked);}
+}
+return out;
+}
+var reviewCache={};
+function getReviewSet(date){
+var key=isoDate(date);
+if(reviewCache[key])return reviewCache[key];
+var rt=reviewType(date);
+var words=sampleStratified(date,rt.window,8,1,EX_WORDS,null);
+var exclude={};
+words.forEach(function(x){exclude[x.id]=true;});
+var content={
+rt:rt,
+words:words.map(function(x){return{w:x.item,ago:x.ago};}),
+symbols:sampleStratified(date,rt.window,4,2,EX_SYMS,null).map(function(x){return{s:x.item,ago:x.ago};}),
+en:sampleStratified(date,rt.window,2,3,EX_EN,null).map(function(x){return{d:x.item,ago:x.ago};}),
+zh:sampleStratified(date,rt.window,2,4,EX_ZH,null).map(function(x){return{d:x.item,ago:x.ago};}),
+extra:sampleStratified(date,rt.window,6,5,EX_WORDS,exclude).map(function(x){return{w:x.item,ago:x.ago};})
+};
+reviewCache[key]=content;
+return content;
+}
+/* 某天实际练的内容：学习日是新词，复习日是回忆抽查 */
+function getDayContent(date){
+var rt=reviewType(date);
+if(rt)return getReviewSet(date);
+var set=getSet(date);
+return{
+rt:null,
+words:set.words.map(function(w){return{w:w,ago:null};}),
+symbols:set.symbols.map(function(s){return{s:s,ago:null};}),
+en:set.en.map(function(d){return{d:d,ago:null};}),
+zh:set.zh.map(function(d){return{d:d,ago:null};}),
+extra:null
+};
+}
+function practicedWords(date){
+return getDayContent(date).words.map(function(x){return x.w;});
+}
+
+/* ================= 状态 ================= */
+var today=new Date(); today=new Date(today.getFullYear(),today.getMonth(),today.getDate(),12);
+var selected=new Date(today.getTime());
+var hideAbbr=false;
+var completed=new Set();
+var quiz={round:0,answer:null,picked:null,score:0,tried:0};
+var timers={};
+
+var $=function(id){return document.getElementById(id);};
+var toastTimer=null;
+function toast(msg){
+var t=$("toast"); t.textContent=msg; t.classList.add("show");
+clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove("show");},2600);
+}
+
+function totalItems(){return 8+4+4+6;}
+function updateProgress(){
+var n=completed.size,total=totalItems();
+$("pfill").style.width=Math.round(n/total*100)+"%";
+$("ptext").textContent=n+" / "+total;
+if(n===total) toast("今日训练全部完成，睡前再快速读一遍简写就好。");
+}
+function markDone(key,on){
+if(on)completed.add(key);else completed.delete(key);
+updateProgress();
+}
+
+/* ================= 渲染 ================= */
+function render(){
+Object.keys(timers).forEach(function(k){clearInterval(timers[k]);});
+timers={};
+completed=new Set();
+quiz={round:0,answer:null,picked:null,score:0,tried:0};
+var content=getDayContent(selected);
+var rt=content.rt;
+var isToday=dayNum(selected)===dayNum(today);
+var dIdx=dayIndex(selected);
+hideAbbr=!!rt;
+$("hideToggle").setAttribute("aria-pressed",String(hideAbbr));
+$("hideToggle").textContent=hideAbbr?"显示简写":"遮住简写";
+
+$("dateLine").innerHTML=(isToday?"今天 · ":"")+"<b>"+esc(fmtDate(selected))+"</b> · "+WEEK[selected.getDay()]+
+(dIdx>=1?" · 第 "+dIdx+" 天":"")+(rt?" · <b>"+rt.label+"</b>":"");
+$("heroTitle").innerHTML=rt?'今日复习<br>先<span class="hl">回忆</span>，再对照':'今日速记<br>写得<span class="hl">快</span>，抓得<span class="hl">准</span>';
+$("stampDate").textContent=(selected.getMonth()+1)+"/"+selected.getDate();
+$("stampWeek").textContent=rt?rt.label:WEEK[selected.getDay()];
+document.querySelector(".stamp").className="stamp"+(rt?" review tier-"+rt.key:"");
+$("focusBox").innerHTML=rt?REVIEW_FOCUS[rt.key]:FOCUSES[((dayNum(selected)%7)+7)%7];
+$("datePick").value=isoDate(selected);
+$("goToday").disabled=isToday;
+$("copyBtn").textContent=rt?"复制今日复习":"复制今日训练";
+$("stats").innerHTML=rt?
+'<span class="chip">单词回忆 <b>8</b></span>'+
+'<span class="chip">标记回忆 <b>4</b></span>'+
+'<span class="chip">句子重练 <b>4</b>（英 2 · 中 2）</span>'+
+'<span class="chip">混合抽查 <b>6</b></span>'+
+'<span class="chip">覆盖<b>'+rt.cover+'</b></span>':
+'<span class="chip">新词 <b>8</b></span>'+
+'<span class="chip">速写标记 <b>4</b></span>'+
+'<span class="chip">句子 <b>4</b>（英 2 · 中 2）</span>'+
+'<span class="chip">间隔复习 <b>6</b></span>'+
+'<span class="chip">词库 <b>'+WORDS.length+'</b> 词轮换</span>';
+$("h-words").textContent=rt?"单词回忆":"今日新词";
+$("wordsSub").textContent=rt?"简写已遮住：先说出简写，再点开核对":"先看简写读一遍，再遮住自测";
+$("h-symbols").textContent=rt?"标记回忆":"今日速写标记";
+$("symSub").textContent=rt?"标记已遮住：看含义想标记，点开核对":"一两笔写完：简单符号或字母简写，不画图标";
+$("h-sentences").textContent=rt?"句子重练":"句子速记";
+$("sentSub").textContent=rt?"都是练过的句子：不看参考，计时再写一遍":"读一遍 → 计时写下关键词 → 对照参考";
+$("h-review").textContent=rt?"混合抽查":"间隔复习";
+$("revSub").textContent=rt?"只看简写，先在心里读出原词，再点开":"只看简写，先在心里读出原词，再点开";
+$("curveBox").innerHTML=rt?
+'<span>今天是'+rt.label+'，抽查'+rt.cover+'学过的内容：</span>'+
+'<span class="step">短期 · 每 7 天</span><span class="arrow">→</span>'+
+'<span class="step">中期 · 每 28 天</span><span class="arrow">→</span>'+
+'<span class="step">长期 · 每 84 天</span>'+
+'<span>间隔越拉越长，还能想起来的才算记住。</span>':
+'<span>按记忆曲线回访：</span>'+
+'<span class="step">1 天前</span><span class="arrow">→</span>'+
+'<span class="step">3 天前</span><span class="arrow">→</span>'+
+'<span class="step">7 天前</span><span class="arrow">→</span>'+
+'<span class="step">14 天前</span>'+
+'<span>新词一个周期内不重复，复习只抽少量旧词巩固；满 7 天整天复习。</span>';
+renderSchedule(rt);
+
+/* 新词 / 单词回忆 */
+$("wordGrid").innerHTML=content.words.map(function(x,i){
+var w=x.w, doneLabel=rt?"想起来了":"练过了";
+return '<div class="wcard"><div class="cat">'+(x.ago?x.ago+" 天前学过 · ":"")+esc(w.cat)+'</div>'+
+'<div class="word">'+esc(w.word)+'</div>'+
+'<div class="abbr'+(hideAbbr?" hidden-abbr":"")+'" data-reveal="'+i+'" '+(hideAbbr?'title="点开看简写" role="button" tabindex="0" aria-label="点开看 '+esc(w.word)+' 的简写"':"")+'>'+esc(w.abbr)+'</div>'+
+'<div class="zh">'+esc(w.zh)+'</div>'+
+'<button type="button" class="donebtn" data-done="w'+i+'" data-label="'+doneLabel+'" aria-pressed="false">'+doneLabel+'</button></div>';
+}).join("");
+
+/* 标记 / 标记回忆（复习日先遮住标记和例子，想出来再点开） */
+$("symGrid").innerHTML=content.symbols.map(function(x,i){
+var s=x.s, doneLabel=rt?"写出来了":"写三遍了";
+return '<div class="scard"><div class="sym'+(rt?" hidden-sym":"")+'"'+
+(rt?' data-reveal-sym="'+i+'" title="点开看标记" role="button" tabindex="0" aria-label="点开看「'+esc(s[1])+'」的标记"':"")+'>'+esc(s[0])+'</div>'+
+'<div class="mean">'+esc(s[1])+'</div><div class="ex'+(rt?" hidden-ex":"")+'">'+esc(s[2])+'</div>'+
+(x.ago?'<div class="age">'+x.ago+' 天前学过</div>':"")+
+'<button type="button" class="donebtn" data-done="s'+i+'" data-label="'+doneLabel+'" aria-pressed="false">'+doneLabel+'</button></div>';
+}).join("");
+
+/* 句子：英中交错 */
+var sents=[
+{lang:"en",label:"ENGLISH",d:content.en[0].d,ago:content.en[0].ago},{lang:"zh",label:"中文",d:content.zh[0].d,ago:content.zh[0].ago},
+{lang:"en",label:"ENGLISH",d:content.en[1].d,ago:content.en[1].ago},{lang:"zh",label:"中文",d:content.zh[1].d,ago:content.zh[1].ago}
+];
+$("sentGrid").innerHTML=sents.map(function(s,i){
+var kws=s.d[1].split(" · ").map(function(k){return '<span class="kw">'+esc(k)+'</span>';}).join("");
+return '<div class="sentcard"><span class="lang '+s.lang+'">'+s.label+'</span>'+
+(s.ago?'<span class="age">'+s.ago+' 天前练过</span>':"")+
+'<p class="sentence">'+esc(s.d[0])+'</p>'+
+'<textarea id="note'+i+'" placeholder="在这里用简写记下关键词…" aria-label="第 '+(i+1)+' 句速记输入"></textarea>'+
+'<div class="sentactions">'+
+'<button type="button" class="actbtn" data-timer="'+i+'">30 秒计时</button>'+
+'<span class="timer" id="timer'+i+'" aria-live="polite"></span>'+
+'<button type="button" class="actbtn primary" data-reveal-sent="'+i+'" aria-expanded="false">对照参考</button>'+
+'</div>'+
+'<div class="answer" id="ans'+i+'">'+
+'<div class="label">关键词</div><div class="kwchips">'+kws+'</div>'+
+'<div class="label">参考简写</div><div class="refshort">'+esc(s.d[2])+'</div>'+
+'<div class="label">一句话重点</div><div class="point"><b>'+esc(s.d[3])+'</b></div>'+
+'<div class="sentactions">'+
+'<button type="button" class="actbtn ratebtn" data-rate="hit:'+i+'" aria-pressed="false">抓住了重点</button>'+
+'<button type="button" class="actbtn ratebtn miss" data-rate="miss:'+i+'" aria-pressed="false">漏了重点</button>'+
+'</div>'+
+'</div></div>';
+}).join("");
+
+/* 间隔复习（学习日）/ 混合抽查（复习日，抽与单词回忆不重复的旧词） */
+var rev=[];
+if(rt){
+rev=content.extra.map(function(x){return{when:x.ago+" 天前",w:x.w};});
+}else{
+var plan=[[1,2],[3,2],[7,1],[14,1]];
+plan.forEach(function(p){
+var pastWords=practicedWords(addDays(selected,-p[0]));
+for(var i=0;i<p[1];i++) rev.push({when:p[0]+" 天前",w:pastWords[(i*3+p[0])%pastWords.length]});
+});
+}
+$("revGrid").innerHTML=rev.map(function(r,i){
+return '<button type="button" class="revcard" data-rev="'+i+'" aria-expanded="false" aria-label="复习卡：'+esc(r.w.abbr)+'，点开看原词">'+
+'<span class="when">'+r.when+'学过</span>'+
+'<span class="abbr">'+esc(r.w.abbr)+'</span>'+
+'<span class="hint">先读出原词，再点开</span></button>';
+}).join("");
+window._revData=rev;
+
+renderQuiz(content.words.map(function(x){return x.w;}));
+renderArchive();
+updateProgress();
+}
+
+function renderSchedule(rt){
+var html='<div class="schedhead"><div class="schedtitle">复习节奏 · 先密后疏</div>'+
+'<div class="note">学 6 天，复习 1 天；复习日不学新词，整天先回忆再对照。到期重合时按更高一级复习。</div></div><div class="tiers">';
+["short","mid","long"].forEach(function(key){
+var t=TIERS[key],nxt=nextReviewOf(key,selected);
+var when=nxt.inDays===0?"就是今天":"下一次 "+(nxt.date.getMonth()+1)+" 月 "+nxt.date.getDate()+" 日 · 还有 "+nxt.inDays+" 天";
+html+='<div class="tier '+key+(rt&&rt.key===key?" current":"")+'">'+
+'<div class="tname">'+t.label+'</div>'+
+'<div class="tcad">每 '+t.every+' 天 · 回顾'+t.cover+'</div>'+
+'<div class="tnext">'+when+'</div></div>';
+});
+html+='</div>';
+$("sched").innerHTML=html;
+}
+
+function renderQuiz(words){
+words=words||practicedWords(selected);
+var idx=(quiz.round*3+1)%words.length;
+var target=words[idx];
+var rnd=mulberry32(dayNum(selected)*131+quiz.round*17+5);
+var opts=[target.abbr];
+var guard=0;
+while(opts.length<4&&guard++<200){
+var cand=WORDS[Math.floor(rnd()*WORDS.length)].abbr;
+if(opts.indexOf(cand)===-1)opts.push(cand);
+}
+for(var i=opts.length-1;i>0;i--){var j=Math.floor(rnd()*(i+1));var t=opts[i];opts[i]=opts[j];opts[j]=t;}
+quiz.answer=target.abbr; quiz.picked=null; quiz.word=target.word; quiz.zh=target.zh;
+$("quiz").innerHTML=
+'<div class="qhead"><h3>小测验 · 选出正确简写</h3><span class="score">得分 '+quiz.score+' / '+quiz.tried+'</span></div>'+
+'<p class="prompt"><b>'+esc(target.word)+'</b> <span style="color:var(--muted)">（'+esc(target.zh)+'）</span> 的简写是？</p>'+
+'<div class="opts">'+opts.map(function(o){
+return '<button type="button" class="optbtn" data-opt="'+esc(o)+'">'+esc(o)+'</button>';
+}).join("")+'</div>'+
+'<div class="feedback" id="quizFb" aria-live="polite"></div>';
+}
+
+function renderArchive(){
+var html="";
+for(var i=0;i<14;i++){
+var d=addDays(today,-i);
+var c=getDayContent(d);
+var cur=dayNum(d)===dayNum(selected);
+var tags=(i===0?' <span class="tag">今天</span>':"")+
+(c.rt?' <span class="tag tier-'+c.rt.key+'">'+c.rt.label+'</span>':"");
+html+='<button type="button" class="archbtn'+(cur?" current":"")+'" data-arch="'+i+'" aria-current="'+(cur?"date":"false")+'">'+
+'<span class="ad">'+(d.getMonth()+1)+" 月 "+d.getDate()+" 日"+'<span>'+WEEK[d.getDay()]+'</span>'+tags+'</span>'+
+'<span class="aw">'+esc(c.words.slice(0,3).map(function(x){return x.w.abbr;}).join(" · "))+' …</span></button>';
+}
+$("archList").innerHTML=html;
+}
+
+/* 规则（静态渲染一次） */
+$("rules").innerHTML=RULES.map(function(r){
+return '<div class="rule"><h3>'+esc(r[0])+'</h3><p>'+esc(r[1])+'<br><span class="eg">'+esc(r[2])+'</span></p></div>';
+}).join("");
+
+/* ================= 交互 ================= */
+document.addEventListener("click",function(e){
+var el=e.target.closest("[data-done],[data-reveal],[data-reveal-sym],[data-reveal-sent],[data-timer],[data-rate],[data-rev],[data-opt],[data-arch],#quizNext");
+if(!el)return;
+
+if(el.hasAttribute("data-done")){
+var on=el.getAttribute("aria-pressed")!=="true";
+el.setAttribute("aria-pressed",String(on));
+el.textContent=on?"✓ 已练":(el.getAttribute("data-label")||"练过了");
+markDone(el.getAttribute("data-done"),on);
+return;
+}
+if(el.hasAttribute("data-reveal")){
+el.classList.remove("hidden-abbr");
+el.removeAttribute("role");el.removeAttribute("tabindex");
+return;
+}
+if(el.hasAttribute("data-reveal-sym")){
+el.classList.remove("hidden-sym");
+el.removeAttribute("role");el.removeAttribute("tabindex");
+var scard=el.closest(".scard"), ex=scard?scard.querySelector(".ex"):null;
+if(ex)ex.classList.remove("hidden-ex");
+return;
+}
+if(el.hasAttribute("data-reveal-sent")){
+var i=el.getAttribute("data-reveal-sent");
+var ans=$("ans"+i), open=ans.classList.toggle("open");
+el.setAttribute("aria-expanded",String(open));
+el.textContent=open?"收起参考":"对照参考";
+return;
+}
+if(el.hasAttribute("data-timer")){
+var ti=el.getAttribute("data-timer"), disp=$("timer"+ti), left=30;
+clearInterval(timers[ti]);
+disp.textContent=left+"s"; el.disabled=true;
+timers[ti]=setInterval(function(){
+left--;
+if(left<=0){
+clearInterval(timers[ti]); disp.textContent="时间到"; el.disabled=false;
+toast("30 秒到，点「对照参考」看看漏了什么。");
+}else disp.textContent=left+"s";
+},1000);
+return;
+}
+if(el.hasAttribute("data-rate")){
+var parts=el.getAttribute("data-rate").split(":"), kind=parts[0], idx=parts[1];
+var card=el.closest(".sentcard");
+card.querySelectorAll("[data-rate]").forEach(function(b){b.setAttribute("aria-pressed","false");});
+el.setAttribute("aria-pressed","true");
+markDone("sent"+idx,true);
+if(kind==="miss")toast("漏掉的重点记在心里，明天复习卡会再遇到类似的。");
+return;
+}
+if(el.hasAttribute("data-rev")){
+var ri=Number(el.getAttribute("data-rev")), r=window._revData[ri];
+if(el.classList.contains("flipped"))return;
+el.classList.add("flipped");
+el.setAttribute("aria-expanded","true");
+el.innerHTML='<span class="when">'+r.when+'学过</span>'+
+'<span class="abbr">'+esc(r.w.abbr)+'</span>'+
+'<span class="full">'+esc(r.w.word)+'</span>'+
+'<span class="zh">'+esc(r.w.zh)+'</span>';
+markDone("rev"+ri,true);
+return;
+}
+if(el.hasAttribute("data-opt")){
+if(quiz.picked)return;
+quiz.picked=el.getAttribute("data-opt"); quiz.tried++;
+var right=quiz.picked===quiz.answer;
+if(right)quiz.score++;
+document.querySelectorAll("[data-opt]").forEach(function(b){
+if(b.getAttribute("data-opt")===quiz.answer)b.classList.add("right");
+else if(b===el)b.classList.add("wrong");
+b.disabled=true;
+});
+var fb=$("quizFb");
+fb.innerHTML=(right?"✓ 答对了。":"X 不对，")+" <b>"+esc(quiz.word)+"</b> → <span class='mono'>"+esc(quiz.answer)+"</span>"+
+' <button type="button" class="nextbtn" id="quizNext">下一题</button>';
+document.querySelector(".quiz .score").textContent="得分 "+quiz.score+" / "+quiz.tried;
+return;
+}
+if(el.id==="quizNext"){quiz.round++;renderQuiz();return;}
+if(el.hasAttribute("data-arch")){
+selected=addDays(today,-Number(el.getAttribute("data-arch")));
+render(); window.scrollTo({top:0,behavior:"smooth"});
+return;
+}
+});
+document.addEventListener("keydown",function(e){
+if((e.key==="Enter"||e.key===" ")&&e.target.hasAttribute&&(e.target.hasAttribute("data-reveal")||e.target.hasAttribute("data-reveal-sym"))){
+e.preventDefault(); e.target.click();
+}
+});
+
+$("hideToggle").addEventListener("click",function(){
+hideAbbr=!hideAbbr;
+this.setAttribute("aria-pressed",String(hideAbbr));
+this.textContent=hideAbbr?"显示简写":"遮住简写";
+document.querySelectorAll(".wcard .abbr").forEach(function(a){
+a.classList.toggle("hidden-abbr",hideAbbr);
+if(hideAbbr){a.setAttribute("role","button");a.setAttribute("tabindex","0");}
+else{a.removeAttribute("role");a.removeAttribute("tabindex");}
+});
+if(hideAbbr)toast("简写已遮住：先说出简写，再点开核对。");
+});
+$("prevDay").addEventListener("click",function(){selected=addDays(selected,-1);render();});
+$("nextDay").addEventListener("click",function(){selected=addDays(selected,1);render();});
+$("goToday").addEventListener("click",function(){selected=new Date(today.getTime());render();});
+$("datePick").addEventListener("change",function(){
+if(!this.value)return;
+var p=this.value.split("-");
+selected=new Date(Number(p[0]),Number(p[1])-1,Number(p[2]),12);
+render();
+});
+
+$("copyBtn").addEventListener("click",function(){
+var content=getDayContent(selected), rt=content.rt;
+var lines=[];
+lines.push("速记训练 · "+(rt?rt.label+" · ":"")+fmtDate(selected)+" "+WEEK[selected.getDay()]);
+lines.push("");
+lines.push(rt?"【单词回忆】先想简写，再对照":"【今日新词】");
+content.words.forEach(function(x){lines.push(x.w.word+" → "+x.w.abbr+"（"+x.w.zh+"）"+(x.ago?" · "+x.ago+" 天前学过":""));});
+lines.push("");
+lines.push(rt?"【标记回忆】":"【今日速写标记】");
+content.symbols.forEach(function(x){lines.push(x.s[0]+" "+x.s[1]+" 例："+x.s[2]+(x.ago?" · "+x.ago+" 天前学过":""));});
+lines.push("");
+lines.push(rt?"【句子重练】":"【句子速记】");
+content.en.concat(content.zh).forEach(function(x,i){
+lines.push((i+1)+". "+x.d[0]+(x.ago?"（"+x.ago+" 天前练过）":""));
+lines.push(" 关键词："+x.d[1]);
+lines.push(" 参考简写："+x.d[2]);
+});
+if(rt){
+lines.push("");
+lines.push("【混合抽查】只看简写读原词");
+content.extra.forEach(function(x){lines.push(x.w.abbr+" → "+x.w.word+"（"+x.w.zh+"）· "+x.ago+" 天前学过");});
+}
+var text=lines.join("\n");
+function done(){toast("已复制，可以粘贴到笔记里。");}
+function fallback(){
+var ta=document.createElement("textarea");
+ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+document.body.appendChild(ta); ta.select();
+try{document.execCommand("copy");done();}
+catch(err){toast("复制失败，请长按页面手动选取。");}
+document.body.removeChild(ta);
+}
+if(navigator.clipboard&&navigator.clipboard.writeText){
+navigator.clipboard.writeText(text).then(done).catch(fallback);
+}else fallback();
+});
+
+/* ================= 导出全部 ================= */
+function mdCell(s){return String(s).replace(/\|/g,"\\|").replace(/\n/g," ");}
+function sentenceLines(list,label){
+var out=["#### "+label,""];
+list.forEach(function(s,i){
+out.push((i+1)+". "+s[0]);
+out.push("   - 关键词："+s[1]);
+out.push("   - 参考简写："+s[2]);
+out.push("   - 一句话重点："+s[3]);
+});
+out.push("");
+return out;
+}
+function buildExportText(){
+var lines=[];
+lines.push("# 速记训练 · 全部导出");
+lines.push("");
+lines.push("导出日期："+fmtDate(today)+" "+WEEK[today.getDay()]);
+lines.push("");
+lines.push("共 "+WORDS.length+" 个单词、"+SYMBOLS.length+" 个速写标记、"+
+(SENT_EN.length+SENT_ZH.length)+" 个句子（英文 "+SENT_EN.length+" · 中文 "+SENT_ZH.length+"）。");
+lines.push("");
+
+/* 复习安排 */
+lines.push("## 复习安排（记忆曲线：先密后疏）");
+lines.push("");
+lines.push("平时学新词，定期整天复习、不学新词，先回忆再对照：每 7 天短期复习（回顾过去一周），每 28 天中期复习（过去四周），每 84 天长期复习（过去十二周）；到期重合时按更高一级复习。");
+lines.push("");
+["short","mid","long"].forEach(function(key){
+var t=TIERS[key],nxt=nextReviewOf(key,today);
+lines.push("- "+t.label+"（每 "+t.every+" 天）："+(nxt.inDays===0?"就是今天":"下一次 "+fmtDate(nxt.date)+" "+WEEK[nxt.date.getDay()]+"，还有 "+nxt.inDays+" 天"));
+});
+lines.push("");
+
+/* 近 14 天归档（与页面「历史归档」一致，复习日导出回忆内容） */
+lines.push("## 历史归档（近 14 天）");
+lines.push("");
+for(var i=0;i<14;i++){
+var d=addDays(today,-i), c=getDayContent(d);
+lines.push("### "+fmtDate(d)+" "+WEEK[d.getDay()]+(i===0?"（今天）":"")+(c.rt?" · "+c.rt.label:""));
+lines.push("");
+lines.push(c.rt?"#### 单词回忆":"#### 单词");
+lines.push("");
+c.words.forEach(function(x){lines.push("- "+x.w.word+" → "+x.w.abbr+"（"+x.w.zh+"）"+(x.ago?" · "+x.ago+" 天前学过":""));});
+lines.push("");
+lines.push(c.rt?"#### 标记回忆":"#### 速写标记");
+lines.push("");
+c.symbols.forEach(function(x){lines.push("- "+x.s[0]+" "+x.s[1]+"，例："+x.s[2]+(x.ago?" · "+x.ago+" 天前学过":""));});
+lines.push("");
+lines=lines.concat(sentenceLines(c.en.map(function(x){return x.d;}),c.rt?"英文句子重练":"英文句子"));
+lines=lines.concat(sentenceLines(c.zh.map(function(x){return x.d;}),c.rt?"中文句子重练":"中文句子"));
+if(c.rt){
+lines.push("#### 混合抽查");
+lines.push("");
+c.extra.forEach(function(x){lines.push("- "+x.w.abbr+" → "+x.w.word+"（"+x.w.zh+"）· "+x.ago+" 天前学过");});
+lines.push("");
+}
+}
+
+/* 全部词库 */
+lines.push("## 全部单词（"+WORDS.length+"）");
+lines.push("");
+WORD_GROUPS.forEach(function(g){
+lines.push("### "+g[0]);
+lines.push("");
+lines.push("| 单词 | 简写 | 中文 |");
+lines.push("| --- | --- | --- |");
+g[1].forEach(function(w){
+lines.push("| "+mdCell(w[0])+" | "+mdCell(w[1])+" | "+mdCell(w[2])+" |");
+});
+lines.push("");
+});
+
+/* 全部符号 */
+lines.push("## 全部速写标记（"+SYMBOLS.length+"）");
+lines.push("");
+lines.push("| 标记 | 含义 | 例子 |");
+lines.push("| --- | --- | --- |");
+SYMBOLS.forEach(function(s){
+lines.push("| "+mdCell(s[0])+" | "+mdCell(s[1])+" | "+mdCell(s[2])+" |");
+});
+lines.push("");
+
+/* 全部句子 */
+lines.push("## 全部句子（"+(SENT_EN.length+SENT_ZH.length)+"）");
+lines.push("");
+lines=lines.concat(sentenceLines(SENT_EN,"英文句子（"+SENT_EN.length+"）"));
+lines=lines.concat(sentenceLines(SENT_ZH,"中文句子（"+SENT_ZH.length+"）"));
+
+/* 简写规则 */
+lines.push("## 简写规则速查");
+lines.push("");
+RULES.forEach(function(r){
+lines.push("- **"+r[0]+"**："+r[1]+" 例："+r[2]);
+});
+lines.push("");
+return lines.join("\n");
+}
+
+$("exportBtn").addEventListener("click",function(){
+try{
+var blob=new Blob(["\ufeff"+buildExportText()],{type:"text/markdown;charset=utf-8"});
+var url=URL.createObjectURL(blob);
+var a=document.createElement("a");
+a.href=url;
+a.download="速记训练-全部导出-"+isoDate(today)+".md";
+document.body.appendChild(a);
+a.click();
+document.body.removeChild(a);
+setTimeout(function(){URL.revokeObjectURL(url);},1000);
+toast("已导出全部："+WORDS.length+" 词、"+SYMBOLS.length+" 标记、"+
+(SENT_EN.length+SENT_ZH.length)+" 句，已下载为 .md 文件。");
+}catch(err){
+toast("导出失败，请换个浏览器再试一次。");
+}
+});
+
+/* ================= 草稿纸 ================= */
+(function(){
+var canvas=$("pad"), ctx=canvas.getContext("2d"), drawing=false, last=null;
+function inkColor(){
+return getComputedStyle(document.documentElement).getPropertyValue("--ink").trim()||"#17233b";
+}
+function resize(){
+var r=canvas.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
+canvas.width=Math.round(r.width*dpr); canvas.height=Math.round(r.height*dpr);
+ctx.setTransform(dpr,0,0,dpr,0,0);
+ctx.lineWidth=2.4; ctx.lineCap="round"; ctx.lineJoin="round";
+}
+function pos(e){
+var r=canvas.getBoundingClientRect();
+return {x:e.clientX-r.left,y:e.clientY-r.top};
+}
+canvas.addEventListener("pointerdown",function(e){
+drawing=true; last=pos(e);
+canvas.setPointerCapture(e.pointerId);
+ctx.strokeStyle=inkColor();
+ctx.beginPath(); ctx.moveTo(last.x,last.y); ctx.lineTo(last.x+0.1,last.y+0.1); ctx.stroke();
+});
+canvas.addEventListener("pointermove",function(e){
+if(!drawing)return;
+var p=pos(e);
+ctx.strokeStyle=inkColor();
+ctx.beginPath(); ctx.moveTo(last.x,last.y); ctx.lineTo(p.x,p.y); ctx.stroke();
+last=p;
+});
+["pointerup","pointercancel","pointerleave"].forEach(function(ev){
+canvas.addEventListener(ev,function(){drawing=false;});
+});
+$("clearPad").addEventListener("click",function(){
+ctx.clearRect(0,0,canvas.width,canvas.height);
+});
+var rt=null;
+window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(resize,200);});
+resize();
+})();
+
+render();
+</script>
+</body>
+</html>
