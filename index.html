@@ -566,7 +566,7 @@ body{background:#fff}
 
 <!-- ============ 查询 ============ -->
 <div class="page" id="page-lookup">
-<div class="lookupempty" id="lookupEmpty">在下面输入英文单词或短语，点「查询」看简写；查过的会自动记到「记录」里复习。</div>
+<div class="lookupempty" id="lookupEmpty">在下面输入英文单词或短语，点「查询」或键盘上的放大镜看简写；查过的会自动记到「记录」里复习。</div>
 <div id="lookupResult" aria-live="polite"></div>
 <div class="recentbox" id="recentBox" hidden>
 <h2>最近查过</h2>
@@ -3215,10 +3215,15 @@ if(train.idx>=train.deck.length){train.active=false;train.finished=true;}
 renderTrain();
 }
 /* ---- 查词区交互 ---- */
+/* 键盘上的放大镜键（enterkeyhint="search"）和「查询」按钮走同一个 form submit，
+   效果完全一样：查完立刻让输入框失焦，键盘自动收起，不再占屏幕。
+   输入为空时不收键盘，方便直接打字。 */
 $("lookupBtn").addEventListener("mousedown",function(e){e.preventDefault();});
 $("lookupForm").addEventListener("submit",function(e){
 e.preventDefault();
-doLookup($("lookupInput").value,{record:true});
+var v=$("lookupInput").value;
+if(v.trim())$("lookupInput").blur();
+doLookup(v,{record:true});
 });
 document.addEventListener("click",function(e){
 var el=e.target.closest("[data-cand],[data-sugg],[data-hist],[data-histedit],[data-histdel],[data-edit-result],[data-edit-cancel],[data-edit-restore],[data-copy-abbr],[data-goto-pad],[data-train],[data-train-mode]");
