@@ -128,13 +128,7 @@ border-radius:10px;padding:10px 14px;text-align:center;background:color-mix(in s
 .archbtn .tag.tier-short{color:var(--teal)}
 .archbtn .tag.tier-mid{color:var(--amber)}
 .archbtn .tag.tier-long{color:var(--accent)}
-.stats{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 6px}
-.chip{
-background:var(--card);border:1.5px solid var(--line);border-radius:999px;
-padding:6px 14px;font-size:14px;font-weight:600;color:var(--muted);
-}
-.chip b{color:var(--ink);font-family:"IBM Plex Mono",monospace}
-.progressrow{display:flex;align-items:center;gap:14px;margin:14px 0 4px}
+.progressrow{display:flex;align-items:center;gap:14px;margin:20px 0 4px}
 .ptrack{flex:1;height:10px;border-radius:99px;background:var(--line);overflow:hidden}
 .pfill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--teal),var(--blue));transition:width.45s ease}
 .ptext{font-size:14px;font-weight:700;color:var(--muted);white-space:nowrap}
@@ -196,7 +190,6 @@ border:1.5px solid var(--line);border-radius:12px;padding:11px 14px;min-height:4
 .lookupbtn{border:none;background:var(--accent);color:#fff;border-radius:12px;padding:0 24px;font-weight:800;font-size:16px;min-height:48px;white-space:nowrap}
 .lookupbtn:hover{filter:brightness(1.07)}
 @media (prefers-color-scheme: dark){.lookupbtn{color:#0e1524}}
-.lookuphint{color:var(--muted);font-size:13.5px;line-height:1.65;margin-top:10px}
 .lresult{margin-top:16px;background:var(--paper);border:1.5px solid var(--line);border-radius:14px;padding:16px 18px}
 .lresult .src{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.06em;border-radius:6px;padding:2px 9px;background:var(--teal-soft);color:var(--teal)}
 .lresult .src.gen{background:var(--amber-soft);color:var(--amber)}
@@ -219,10 +212,8 @@ border:1.5px solid var(--line);border-radius:12px;padding:11px 14px;min-height:4
 .histhead{display:flex;flex-wrap:wrap;gap:7px 10px;align-items:center;margin-top:22px;border-top:1.5px solid var(--line);padding-top:16px}
 .histhead h3{font-family:"Noto Serif SC",serif;font-size:18px;margin:0}
 .histhead .histcount{color:var(--accent);font-family:"IBM Plex Mono",monospace}
-.histnote{color:var(--faint);font-size:12.5px;line-height:1.55}
 .histhead .spacer{flex:1}
 .histlist{margin-top:11px;display:grid;gap:8px}
-.histempty{color:var(--muted);font-size:14.5px;line-height:1.65;background:var(--paper);border:1.5px dashed var(--line);border-radius:12px;padding:13px 15px}
 .histrow{display:flex;align-items:center;gap:8px;background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:7px 8px 7px 15px}
 .histmain{flex:1;min-width:0;text-align:left;background:none;border:none;color:var(--ink);padding:4px 0;min-height:40px}
 .histmain .hw{font-weight:800;font-size:16px;overflow-wrap:anywhere}
@@ -436,7 +427,6 @@ body{background:#fff}
 </div>
 </header>
 
-<div class="stats" id="stats"></div>
 <div class="progressrow">
 <div class="ptrack"><div class="pfill" id="pfill"></div></div>
 <div class="ptext">今日进度 <b id="ptext">0 / 0</b></div>
@@ -444,7 +434,6 @@ body{background:#fff}
 <section class="lookupsec" aria-labelledby="h-lookup">
 <div class="sechead">
 <span class="no">01</span><h2 id="h-lookup">主动查简写</h2>
-<span class="sub">输入英文单词，立刻给简写；查过的记进历史并保存，用来训练</span>
 </div>
 <div class="lookupcard">
 <form class="lookupform" id="lookupForm">
@@ -452,11 +441,9 @@ body{background:#fff}
 <input id="lookupInput" type="text" placeholder="输入英文单词，如 refrigerator" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" />
 <button class="lookupbtn" type="submit">查简写</button>
 </form>
-<div class="lookuphint">词库里有的直接给固定写法；没有的按简写规则现造几个候选，点哪个就用哪个，以后都按那个写。也可以输入短语，如 follow up。</div>
 <div id="lookupResult" aria-live="polite"></div>
 <div class="histhead">
 <h3>查找历史 <span class="histcount" id="histCount"></span></h3>
-<span class="histnote" id="histNote">保存在这台设备的浏览器里，刷新、隔天打开都还在；换设备或清浏览器数据会没，「复制历史」或「导出全部」可备份</span>
 <span class="spacer"></span>
 <button class="actbtn" id="copyHist" type="button" hidden>复制历史</button>
 <button class="actbtn" id="clearHist" type="button" hidden>清空历史</button>
@@ -1956,18 +1943,6 @@ $("focusBox").innerHTML=rt?REVIEW_FOCUS[rt.key]:FOCUSES[((dayNum(selected)%7)+7)
 $("datePick").value=isoDate(selected);
 $("goToday").disabled=isToday;
 $("copyBtn").textContent=rt?"复制今日复习":"复制今日训练";
-$("stats").innerHTML=rt?
-'<span class="chip">单词回忆 <b>8</b></span>'+
-'<span class="chip">标记回忆 <b>4</b></span>'+
-'<span class="chip">句子重练 <b>4</b>（英 2 · 中 2）</span>'+
-'<span class="chip">混合抽查 <b>6</b></span>'+
-'<span class="chip">覆盖<b>'+rt.cover+'</b></span>':
-'<span class="chip">新词 <b>8</b></span>'+
-'<span class="chip">速写标记 <b>4</b></span>'+
-'<span class="chip">句子 <b>4</b>（英 2 · 中 2）</span>'+
-'<span class="chip">间隔复习 <b>6</b></span>'+
-'<span class="chip">词库 <b>'+WORDS.length+'</b> 词轮换</span>'+
-'<span class="chip">句库 <b>'+(SENT_EN.length+SENT_ZH.length)+'</b> 句轮换（英 '+SENT_EN.length+' · 中 '+SENT_ZH.length+'）</span>';
 $("h-words").textContent=rt?"单词回忆":"今日新词";
 $("wordsSub").textContent=rt?"简写已遮住：先说出简写，再点开核对":"先看简写读一遍，再遮住自测";
 $("h-symbols").textContent=rt?"标记回忆":"今日速写标记";
@@ -2632,17 +2607,10 @@ var train={active:false,finished:false,mode:"word2abbr",deck:[],idx:0,revealed:f
 
 /* ---- 查找历史持久保存（跨刷新、跨天） ----
    每次历史或训练状态变化后（renderHistory / renderTrain 时）同步写入，
-   打开页面时先恢复再渲染。存不了时退回本次会话，并改提示文案说明。 */
+   打开页面时先恢复再渲染。存不了时退回本次会话。 */
 var LOOKUP_STORE_KEY="shorthand-training:lookup-history:v1";
 var LOOKUP_HISTORY_MAX=1000;
 var lookupStorageOK=true, lookupLastSaved=null;
-function updateHistNote(){
-var n=$("histNote");
-if(!n)return;
-n.textContent=lookupStorageOK?
-"保存在这台设备的浏览器里，刷新、隔天打开都还在；换设备或清浏览器数据会没，「复制历史」或「导出全部」可备份":
-"这个浏览器不允许保存，历史只在本次打开期间保留；「复制历史」或「导出全部」可保存下来";
-}
 function lookupPayload(){
 return JSON.stringify({v:1,
 entries:lookupHistory.slice(0,LOOKUP_HISTORY_MAX).map(function(e){
@@ -2663,9 +2631,9 @@ if(payload===lookupLastSaved)return;
 try{
 window.localStorage.setItem(LOOKUP_STORE_KEY,payload);
 lookupLastSaved=payload;
-if(!lookupStorageOK){lookupStorageOK=true;updateHistNote();}
+if(!lookupStorageOK){lookupStorageOK=true;}
 }catch(err){
-if(lookupStorageOK){lookupStorageOK=false;updateHistNote();}
+if(lookupStorageOK){lookupStorageOK=false;}
 }
 }
 function cleanCount(v){
@@ -2744,11 +2712,10 @@ lookupLastSaved=lookupPayload();
 function loadLookupState(){
 var raw=null;
 try{raw=window.localStorage.getItem(LOOKUP_STORE_KEY);}
-catch(err){lookupStorageOK=false;updateHistNote();return;}
+catch(err){lookupStorageOK=false;return;}
 if(!raw){lookupLastSaved=lookupPayload();return;}
 try{applyLookupState(JSON.parse(raw));}
 catch(err){lookupLastSaved=null;/* 存的数据损坏：从空历史开始，下次保存覆盖 */}
-updateHistNote();
 }
 /* 另一个标签页改了历史时，这边同步过来 */
 window.addEventListener("storage",function(e){
@@ -2921,7 +2888,7 @@ $("histCount").textContent=lookupHistory.length?"· "+lookupHistory.length+" 个
 $("copyHist").hidden=!lookupHistory.length;
 $("clearHist").hidden=!lookupHistory.length;
 if(!lookupHistory.length){
-$("histList").innerHTML='<div class="histempty">还没有查过。输入一个你平时总写全称的词，比如 refrigerator、appointment，查完就会记在这里并保存，刷新或明天打开还在，攒几个就能开训练卡。</div>';
+$("histList").innerHTML="";
 return;
 }
 var srcShort={bank:"词库",fixed:"固定写法",gen:"现造",phrase:"短语"};
