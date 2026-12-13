@@ -72,6 +72,14 @@ padding:8px 18px;font-weight:700;font-size:14px;
 }
 .exportbtn:hover{filter:brightness(1.07)}
 @media (prefers-color-scheme: dark){.exportbtn{color:#0e1524}}
+@media (max-width:640px){
+.topbar{flex-direction:column;align-items:stretch;gap:8px;margin-bottom:14px}
+.datenav{flex-wrap:nowrap}
+.datenav .navbtn{flex:1;padding:7px 6px;white-space:nowrap}
+.topactions{flex-wrap:nowrap;gap:7px}
+.topactions input[type="date"]{flex:1 1 auto;min-width:0;padding:7px 8px;font-size:13.5px}
+.copybtn,.exportbtn{flex:0 0 auto;padding:8px 13px;font-size:13.5px;white-space:nowrap}
+}
 
 /* ---------- hero ---------- */
 .hero{display:flex;gap:22px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
@@ -339,9 +347,9 @@ body{background:#fff}
 <button class="navbtn" id="prevDay" type="button" aria-label="前一天">← 前一天</button>
 <button class="navbtn today" id="goToday" type="button">回到今天</button>
 <button class="navbtn" id="nextDay" type="button" aria-label="后一天">后一天 →</button>
-<input type="date" id="datePick" aria-label="选择日期查看那天的训练" />
 </div>
 <div class="topactions">
+<input type="date" id="datePick" aria-label="选择日期查看那天的训练" />
 <button class="copybtn" id="copyBtn" type="button">复制今日训练</button>
 <button class="exportbtn" id="exportBtn" type="button">导出全部</button>
 </div>
