@@ -256,11 +256,26 @@ display:flex;flex-direction:column;gap:2px;min-height:118px;
 
 /* scratch pad */
 .padwrap{background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.padwrap.active{border-color:var(--teal)}
 .padbar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 16px;border-bottom:1.5px solid var(--line);flex-wrap:wrap}
 .padbar .t{font-weight:800;font-size:15px}
 .padbar .hint{font-size:13px;color:var(--muted)}
-#pad{display:block;width:100%;height:260px;touch-action:none;cursor:crosshair;
+.padbar .padbtns{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+#togglePad[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+@media (prefers-color-scheme: dark){#togglePad[aria-pressed="true"]{color:#0e1524}}
+.padstage{position:relative}
+#pad{display:block;width:100%;height:260px;touch-action:pan-y;cursor:default;
 background:repeating-linear-gradient(180deg, transparent 0 35px, var(--rule) 35px 36px), var(--card)}
+.padwrap.active #pad{touch-action:none;cursor:crosshair}
+.padlock{
+position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+pointer-events:none;padding:16px;text-align:center;
+}
+.padlock span{
+background:color-mix(in srgb,var(--card) 88%,transparent);border:1.5px dashed var(--faint);
+color:var(--muted);border-radius:999px;padding:8px 18px;font-size:14px;font-weight:700;
+}
+.padwrap.active .padlock{display:none}
 
 /* rules */
 .rules{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
@@ -399,13 +414,19 @@ body{background:#fff}
 <span class="no">05</span><h2 id="h-pad">草稿纸</h2>
 <span class="sub">用手指或鼠标把今天的简写各写三遍</span>
 </div>
-<div class="padwrap">
+<div class="padwrap" id="padWrap">
 <div class="padbar">
 <span class="t">速写练习区</span>
-<span class="hint">写错了没关系，速度优先</span>
+<span class="hint" id="padHint">已锁定，滑动页面不会误画</span>
+<span class="padbtns">
+<button class="actbtn primary" id="togglePad" type="button" aria-pressed="false">开始手写</button>
 <button class="actbtn" id="clearPad" type="button">清空</button>
+</span>
 </div>
-<canvas id="pad" aria-label="手写练习画布"></canvas>
+<div class="padstage">
+<canvas id="pad" aria-label="手写练习画布，默认锁定，点开始手写后才能画"></canvas>
+<div class="padlock" aria-hidden="true"><span>已锁定 · 点「开始手写」后才能画</span></div>
+</div>
 </div>
 </section>
 
@@ -2265,7 +2286,17 @@ toast("导出失败，请换个浏览器再试一次。");
 
 /* ================= 草稿纸 ================= */
 (function(){
-var canvas=$("pad"), ctx=canvas.getContext("2d"), drawing=false, last=null;
+var canvas=$("pad"), ctx=canvas.getContext("2d"), drawing=false, last=null, padActive=false;
+var padWrap=$("padWrap"), toggleBtn=$("togglePad"), padHint=$("padHint");
+function setPadActive(on){
+padActive=on; drawing=false;
+padWrap.classList.toggle("active",on);
+toggleBtn.setAttribute("aria-pressed",on?"true":"false");
+toggleBtn.textContent=on?"锁定草稿纸":"开始手写";
+padHint.textContent=on?"手写中，页面不会滚动；写完点「锁定草稿纸」":"已锁定，滑动页面不会误画";
+canvas.setAttribute("aria-label",on?"手写练习画布，手写已激活":"手写练习画布，默认锁定，点开始手写后才能画");
+}
+toggleBtn.addEventListener("click",function(){setPadActive(!padActive);});
 function inkColor(){
 return getComputedStyle(document.documentElement).getPropertyValue("--ink").trim()||"#17233b";
 }
@@ -2280,13 +2311,16 @@ var r=canvas.getBoundingClientRect();
 return {x:e.clientX-r.left,y:e.clientY-r.top};
 }
 canvas.addEventListener("pointerdown",function(e){
+if(!padActive)return;
+e.preventDefault();
 drawing=true; last=pos(e);
 canvas.setPointerCapture(e.pointerId);
 ctx.strokeStyle=inkColor();
 ctx.beginPath(); ctx.moveTo(last.x,last.y); ctx.lineTo(last.x+0.1,last.y+0.1); ctx.stroke();
 });
 canvas.addEventListener("pointermove",function(e){
-if(!drawing)return;
+if(!padActive||!drawing)return;
+e.preventDefault();
 var p=pos(e);
 ctx.strokeStyle=inkColor();
 ctx.beginPath(); ctx.moveTo(last.x,last.y); ctx.lineTo(p.x,p.y); ctx.stroke();
