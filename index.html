@@ -167,11 +167,19 @@ padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .lookupcard{background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
 .lookupform{display:flex;gap:10px}
+.lookupinputwrap{position:relative;flex:1;min-width:0;display:flex}
 .lookupform input{
 flex:1;min-width:0;font:inherit;font-family:"IBM Plex Mono",ui-monospace,monospace;
 font-size:18px;font-weight:600;color:var(--ink);background:var(--paper);
-border:1.5px solid var(--line);border-radius:12px;padding:11px 14px;min-height:48px;
+border:1.5px solid var(--line);border-radius:12px;padding:11px 46px 11px 14px;min-height:48px;
 }
+.lookupclear{
+position:absolute;right:5px;top:50%;transform:translateY(-50%);
+border:none;background:none;color:var(--faint);font-size:22px;line-height:1;
+width:38px;height:38px;min-height:38px;border-radius:999px;padding:0;
+}
+.lookupclear:hover,.lookupclear:active{color:var(--accent);background:var(--accent-soft)}
+.lookupclear[hidden]{display:none}
 .lookupform input::placeholder{color:var(--faint);font-family:"Noto Sans SC",sans-serif;font-weight:500;font-size:16px}
 .lookupbtn{border:none;background:var(--accent);color:#fff;border-radius:12px;padding:0 24px;font-weight:800;font-size:16px;min-height:48px;white-space:nowrap}
 .lookupbtn:hover{filter:brightness(1.07)}
@@ -424,7 +432,10 @@ body{background:#fff}
 <div class="lookupcard">
 <form class="lookupform" id="lookupForm">
 <label class="sr-only" for="lookupInput">输入英文单词查简写</label>
+<span class="lookupinputwrap">
 <input id="lookupInput" type="text" placeholder="输入英文单词，如 refrigerator" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" />
+<button class="lookupclear" id="clearLookup" type="button" aria-label="清除输入和结果" title="清除" hidden>×</button>
+</span>
 <button class="lookupbtn" type="submit">查简写</button>
 </form>
 <div id="lookupResult" aria-live="polite"></div>
@@ -2721,7 +2732,7 @@ window.addEventListener("storage",function(e){
 if(e.key!==LOOKUP_STORE_KEY||!e.newValue||e.newValue===lookupLastSaved)return;
 try{applyLookupState(JSON.parse(e.newValue));}catch(err){return;}
 if(lookupCurrentKey&&!lookupEntryByKey(lookupCurrentKey)){
-lookupCurrentKey=null;$("lookupResult").innerHTML="";
+lookupCurrentKey=null;$("lookupResult").innerHTML="";syncLookupClear();
 }
 renderHistory();renderTrain();
 });
@@ -2765,6 +2776,19 @@ var top=cands[0];
 return{word:word,abbr:top.abbr,zh:"",cat:"",source:"gen",
 label:top.label,why:top.why,candidates:cands};
 }
+/* 输入框右侧的清除按钮：有输入或有结果时才出现，点一下两者一起清空（历史和训练不动） */
+function syncLookupClear(){
+$("clearLookup").hidden=!($("lookupInput").value||$("lookupResult").innerHTML);
+}
+$("lookupInput").addEventListener("input",syncLookupClear);
+/* 正在打字时点清除不抢焦点，键盘不收起；没在输入时点清除也不弹键盘 */
+$("clearLookup").addEventListener("mousedown",function(e){e.preventDefault();});
+$("clearLookup").addEventListener("click",function(){
+$("lookupInput").value="";
+$("lookupResult").innerHTML="";
+lookupCurrentKey=null;
+syncLookupClear();
+});
 function doLookup(raw,opts){
 opts=opts||{};
 var input=String(raw||"").trim().replace(/\s+/g," ");
@@ -2781,6 +2805,7 @@ return '<button type="button" class="suggbtn" data-sugg="'+esc(w.word)+'">'+esc(
 }).join("")+'</div>':
 '<div class="lwhy">词库里没找到对应的英文。请输入英文单词，我按简写规则给你现造。</div>')+
 '</div>';
+syncLookupClear();
 return;
 }
 var key=input.toLowerCase();
@@ -2880,6 +2905,7 @@ html+='<div class="lactions">'+
 '<button type="button" class="actbtn" data-goto-pad="1">去草稿纸写三遍</button>'+
 '</div></div>';
 $("lookupResult").innerHTML=html;
+syncLookupClear();
 }
 function fmtHistTime(d){
 function p(n){return (n<10?"0":"")+n;}
@@ -3025,7 +3051,7 @@ return;
 if(el.hasAttribute("data-histdel")){
 var dk=el.getAttribute("data-histdel");
 lookupHistory=lookupHistory.filter(function(x){return x.key!==dk;});
-if(lookupCurrentKey===dk){lookupCurrentKey=null;$("lookupResult").innerHTML="";}
+if(lookupCurrentKey===dk){lookupCurrentKey=null;$("lookupResult").innerHTML="";syncLookupClear();}
 renderHistory();renderTrain();
 toast("已从查找历史删除。");
 return;
@@ -3071,7 +3097,7 @@ return;
 }
 clearHistArmed=false;this.textContent="清空历史";
 lookupHistory=[];lookupCurrentKey=null;
-$("lookupResult").innerHTML="";
+$("lookupResult").innerHTML="";syncLookupClear();
 train.active=false;train.finished=false;
 renderHistory();renderTrain();
 toast("查找历史已清空。");
@@ -3079,6 +3105,7 @@ toast("查找历史已清空。");
 loadLookupState(); /* 先恢复上次保存的历史与训练进度，再渲染 */
 renderHistory();
 renderTrain();
+syncLookupClear();
 
 /* ================= 草稿纸 ================= */
 (function(){
