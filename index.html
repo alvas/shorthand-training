@@ -2910,7 +2910,7 @@ syncLookupClear();
 function doLookup(raw,opts){
 opts=opts||{};
 var input=String(raw||"").trim().replace(/\s+/g," ");
-if(!input){$("lookupInput").focus();toast("先输入一个英文单词。");return;}
+if(!input){toast("先输入一个英文单词。");return;}
 /* 中文输入：从词库中文释义反查英文，不记历史，点选后再查 */
 if(/[\u4e00-\u9fff]/.test(input)){
 var hits=WORDS.filter(function(w){return w.zh.indexOf(input)>=0;}).slice(0,8);
@@ -3451,14 +3451,14 @@ document.querySelectorAll("nav.tabs button[data-page]").forEach(function(btn){
 btn.addEventListener("click",function(){
 var name=btn.getAttribute("data-page");
 if(name==="lookup"&&currentPage==="lookup"){
-/* 已在查询页再点「查询」：有新输入就直接查，没有就把光标放回输入框 */
+/* 已在查询页再点「查询」：有新输入就直接查；不自动激活输入框，
+   输入框就在底部，想输入自己点它 */
 var v=$("lookupInput").value.trim();
 if(v&&v.toLowerCase()!==lookupCurrentKey)doLookup(v,{record:true});
-else $("lookupInput").focus();
 return;
 }
 switchPage(name);
-if(name==="lookup")$("lookupInput").focus();
+/* 切到查询页不自动聚焦输入框、不弹键盘，自己点输入框才激活 */
 });
 });
 /* 键盘弹起时把外壳缩到可视高度，输入框+查询/清除+底部栏贴在键盘上方，
