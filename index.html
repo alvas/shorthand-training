@@ -188,6 +188,7 @@ width:38px;height:38px;min-height:38px;border-radius:999px;padding:0;
 .lresult .src{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.06em;border-radius:6px;padding:2px 9px;background:var(--teal-soft);color:var(--teal)}
 .lresult .src.gen{background:var(--amber-soft);color:var(--amber)}
 .lresult .src.fixed{background:var(--blue-soft);color:var(--blue)}
+.lresult .src.custom{background:var(--teal-soft);color:var(--teal)}
 .lresult .lword{font-size:21px;font-weight:900;margin-top:9px;overflow-wrap:anywhere}
 .lresult .labbr{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:42px;color:var(--accent);line-height:1.2;overflow-wrap:anywhere}
 .lresult .lzh{color:var(--muted);font-size:15px;line-height:1.6}
@@ -203,18 +204,49 @@ width:38px;height:38px;min-height:38px;border-radius:999px;padding:0;
 .suggrow{margin-top:12px;color:var(--muted);font-size:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .suggbtn{border:1.5px solid var(--line);background:var(--card);color:var(--blue);border-radius:999px;padding:5px 14px;font-weight:700;font-size:14px;min-height:38px}
 .lactions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}
-.histhead{display:flex;flex-wrap:wrap;gap:7px 10px;align-items:center;margin-top:22px;border-top:1.5px solid var(--line);padding-top:16px}
-.histhead h3{font-family:"Noto Serif SC",serif;font-size:18px;margin:0}
-.histhead .histcount{color:var(--accent);font-family:"IBM Plex Mono",monospace}
-.histhead .spacer{flex:1}
+.histhead{margin-top:18px;border-top:1.5px solid var(--line);padding-top:14px}
+.histtoggle{
+width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;
+background:var(--paper);border:1.5px solid var(--line);border-radius:12px;
+padding:11px 15px;color:var(--ink);font-weight:800;font-size:16px;text-align:left;min-height:48px;
+}
+.histtoggle:hover:not(:disabled){border-color:var(--faint)}
+.histtoggle:disabled{opacity:.65;cursor:default}
+.histtoggle .histcount{color:var(--accent);font-family:"IBM Plex Mono",monospace;font-size:14px;white-space:nowrap}
+.histtoggle .histopen{color:var(--blue);font-size:14px;font-weight:700;white-space:nowrap}
+.histtoggle[aria-expanded="true"]{border-color:var(--blue);background:var(--blue-soft)}
+.histpanel[hidden]{display:none}
+.histtools{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:11px}
 .histlist{margin-top:11px;display:grid;gap:8px}
-.histrow{display:flex;align-items:center;gap:8px;background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:7px 8px 7px 15px}
+.histrow{display:flex;align-items:center;gap:7px;background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:7px 8px 7px 15px}
 .histmain{flex:1;min-width:0;text-align:left;background:none;border:none;color:var(--ink);padding:4px 0;min-height:40px}
 .histmain .hw{font-weight:800;font-size:16px;overflow-wrap:anywhere}
 .histmain .ha{font-family:"IBM Plex Mono",monospace;font-weight:700;color:var(--accent);font-size:16px;margin-left:9px;overflow-wrap:anywhere}
 .histmain .hm{display:block;color:var(--muted);font-size:12.5px;margin-top:1px}
-.histdel{border:none;background:none;color:var(--faint);font-size:19px;line-height:1;padding:8px 10px;min-height:40px;border-radius:9px}
-.histdel:hover{color:var(--accent)}
+.customtag{display:inline-block;background:var(--teal-soft);color:var(--teal);font-size:11.5px;font-weight:800;border-radius:6px;padding:1px 7px;margin-left:8px;vertical-align:2px;white-space:nowrap}
+.histedit,.histdel{
+border:1.5px solid var(--line);background:var(--card);font-size:13.5px;font-weight:700;
+padding:5px 11px;min-height:36px;border-radius:999px;white-space:nowrap;flex:0 0 auto;
+}
+.histedit{color:var(--blue)}
+.histedit:hover{background:var(--blue-soft)}
+.histdel{color:var(--accent)}
+.histdel:hover{background:var(--accent-soft)}
+.editform{
+display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;
+background:var(--blue-soft);border:1.5px solid color-mix(in srgb,var(--blue) 35%,transparent);
+border-radius:12px;padding:11px 12px;
+}
+.histitem .editform{margin-top:8px}
+.editform label{flex:1 0 100%;font-size:13.5px;font-weight:700;color:var(--muted)}
+.editform input{
+flex:1;min-width:130px;font:inherit;font-family:"IBM Plex Mono",ui-monospace,monospace;
+font-size:18px;font-weight:700;color:var(--ink);background:var(--card);
+border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px;
+}
+.editform .actbtn{min-height:40px}
+.editform .actbtn.save{background:var(--blue);border-color:var(--blue);color:#fff}
+@media (prefers-color-scheme: dark){.editform .actbtn.save{color:#0e1524}}
 .trainbox{margin-top:16px;background:var(--blue-soft);border:1.5px solid color-mix(in srgb,var(--blue) 35%,transparent);border-radius:14px;padding:16px 18px}
 .trainbox .thead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
 .trainbox h3{margin:0;font-size:16px}
@@ -440,13 +472,19 @@ body{background:#fff}
 </form>
 <div id="lookupResult" aria-live="polite"></div>
 <div class="histhead">
-<h3>查找历史 <span class="histcount" id="histCount"></span></h3>
-<span class="spacer"></span>
-<button class="actbtn" id="copyHist" type="button" hidden>复制历史</button>
-<button class="actbtn" id="clearHist" type="button" hidden>清空历史</button>
+<button class="histtoggle" id="histToggle" type="button" aria-expanded="false" aria-controls="histPanel" disabled>
+<span>我查过的简写 <span class="histcount" id="histCount"></span></span>
+<span class="histopen" id="histToggleLabel">查词后记在这里</span>
+</button>
+</div>
+<div class="histpanel" id="histPanel" hidden>
+<div class="histtools">
+<button class="actbtn" id="copyHist" type="button" hidden>复制记录</button>
+<button class="actbtn" id="clearHist" type="button" hidden>清空记录</button>
 </div>
 <div class="histlist" id="histList"></div>
 <div id="histTrain"></div>
+</div>
 </div>
 </section>
 
@@ -2219,7 +2257,7 @@ content.extra.forEach(function(x){lines.push(x.w.abbr+" → "+x.w.word+"（"+x.w
 }
 if(lookupHistory.length){
 lines.push("");
-lines.push("【主动查找历史】");
+lines.push("【我查过的简写】");
 lookupHistory.forEach(function(e){lines.push(e.word+" → "+e.abbr+(e.zh?"（"+e.zh+"）":"")+" · 查过 "+e.count+" 次");});
 }
 var text=lines.join("\n");
@@ -2298,12 +2336,12 @@ lines.push("");
 
 /* 主动查找历史（持久保存，跨刷新/跨天） */
 if(lookupHistory.length){
-lines.push("## 主动查找历史（共 "+lookupHistory.length+" 个词）");
+lines.push("## 我查过的简写（共 "+lookupHistory.length+" 个词）");
 lines.push("");
 lines.push("| 单词 | 简写 | 中文 | 查过次数 | 最近查找 | 训练想起 | 训练没想起 |");
 lines.push("| --- | --- | --- | --- | --- | --- | --- |");
 lookupHistory.forEach(function(e){
-lines.push("| "+mdCell(e.word)+" | "+mdCell(e.abbr)+" | "+mdCell(e.zh||"")+" | "+e.count+
+lines.push("| "+mdCell(e.word)+" | "+mdCell(e.abbr+(e.custom?"（我的写法）":""))+" | "+mdCell(e.zh||"")+" | "+e.count+
 " | "+isoDate(e.last)+" | "+(e.known||0)+" | "+(e.unknown||0)+" |");
 });
 lines.push("");
@@ -2568,8 +2606,10 @@ return prev[n];
 }
 
 /* ================= 主动查简写 =================
-   词库有的给固定写法；没有的按规则现造候选，用户点选后记入查找历史，
-   历史可直接开训练卡（看词想简写 / 看简写想原词）。
+   词库有的给固定写法；没有的按规则现造候选，用户点选后记入「我查过的简写」。
+   记录默认收起，点「打开记录」展开：可看列表复习、逐条删除、把简写改成
+   自己想要的写法（custom，保存后复习/训练都按自己的写，不被覆盖），
+   也可直接开训练卡（看词想简写 / 看简写想原词）。
    历史、选定的写法、查过次数、训练进度都持久保存在这台设备的
    浏览器里（localStorage），刷新、隔天打开自动恢复，练到一半的
    卡组也能接着练；删除、清空同样会保存。 */
@@ -2590,6 +2630,8 @@ if(!clean&&c)clean=c.toLowerCase();
 if(clean&&!lookupBankMap[key])lookupBankMap[key]=clean;
 });
 var lookupCurrentKey=null;
+var histOpen=false; /* 记录列表默认收起，点「打开记录」展开复习/删除/编辑 */
+var editingKey=null, editingResult=false; /* 正在编辑哪条记录的简写（列表里 / 结果里，二选一） */
 var train={active:false,finished:false,mode:"word2abbr",deck:[],idx:0,revealed:false,known:0,unknown:0,missed:[]};
 
 /* ---- 查找历史持久保存（跨刷新、跨天） ----
@@ -2602,7 +2644,7 @@ function lookupPayload(){
 return JSON.stringify({v:1,
 entries:lookupHistory.slice(0,LOOKUP_HISTORY_MAX).map(function(e){
 return{key:e.key,word:e.word,abbr:e.abbr,zh:e.zh||"",cat:e.cat||"",
-source:e.source,label:e.label||"",why:e.why||"",
+source:e.source,custom:!!e.custom,label:e.label||"",why:e.why||"",
 candidates:e.candidates||null,breakdown:e.breakdown||null,
 count:e.count||0,known:e.known||0,unknown:e.unknown||0,
 last:(e.last instanceof Date?e.last:new Date(e.last)).toISOString()};
@@ -2656,7 +2698,7 @@ return{word:String(b.word).trim().slice(0,120),abbr:String(b.abbr).trim().slice(
 }).filter(function(b){return !!b;});
 if(!breakdown.length)breakdown=null;
 }
-return{key:key,word:word,abbr:abbr,
+return{key:key,word:word,abbr:abbr,custom:!!raw.custom,
 zh:String(raw.zh||"").slice(0,200),cat:String(raw.cat||"").slice(0,60),
 source:["bank","fixed","gen","phrase"].indexOf(raw.source)>=0?raw.source:"gen",
 label:String(raw.label||"").slice(0,60),why:String(raw.why||"").slice(0,500),
@@ -2667,6 +2709,7 @@ last:last};
 /* 词库写法更新后（如 nothing 改成 ∅ / nthng），已保存的历史同步成新写法，
    查过次数和训练成绩保留；用户自己选定的现造写法（gen）不动。 */
 function refreshLookupEntry(entry){
+if(entry.custom)return false; /* 用户自己定的写法永远优先，不被词库更新覆盖 */
 var changed=false;
 if(entry.source==="bank"&&lookupWordMap[entry.key]){
 var fresh=singleWordResult(entry.key);
@@ -2732,8 +2775,9 @@ window.addEventListener("storage",function(e){
 if(e.key!==LOOKUP_STORE_KEY||!e.newValue||e.newValue===lookupLastSaved)return;
 try{applyLookupState(JSON.parse(e.newValue));}catch(err){return;}
 if(lookupCurrentKey&&!lookupEntryByKey(lookupCurrentKey)){
-lookupCurrentKey=null;$("lookupResult").innerHTML="";syncLookupClear();
+lookupCurrentKey=null;editingResult=false;$("lookupResult").innerHTML="";syncLookupClear();
 }
+if(editingKey&&!lookupEntryByKey(editingKey))editingKey=null;
 renderHistory();renderTrain();
 });
 
@@ -2786,7 +2830,7 @@ $("clearLookup").addEventListener("mousedown",function(e){e.preventDefault();});
 $("clearLookup").addEventListener("click",function(){
 $("lookupInput").value="";
 $("lookupResult").innerHTML="";
-lookupCurrentKey=null;
+lookupCurrentKey=null;editingResult=false;
 syncLookupClear();
 });
 function doLookup(raw,opts){
@@ -2831,7 +2875,7 @@ built.breakdown=null;
 }
 entry={key:key,word:built.word,abbr:built.abbr,zh:built.zh,cat:built.cat,
 source:built.source,label:built.label,why:built.why,candidates:built.candidates,
-breakdown:built.breakdown,count:0,known:0,unknown:0,last:new Date()};
+breakdown:built.breakdown,custom:false,count:0,known:0,unknown:0,last:new Date()};
 lookupHistory.unshift(entry);
 if(lookupHistory.length>LOOKUP_HISTORY_MAX)lookupHistory=lookupHistory.slice(0,LOOKUP_HISTORY_MAX);
 }else{
@@ -2845,23 +2889,87 @@ entry.count++;
 entry.last=new Date();
 }
 lookupCurrentKey=key;
+editingKey=null;editingResult=false;
 renderLookupResult(entry);
 renderHistory();
 renderTrain();
 if(opts.record!==false){
-toast(isNew?"已记入查找历史并保存，可以用它训练了。":"查过 "+entry.count+" 次了，已移到历史最前。");
+toast(isNew?"已记入「我查过的简写」并保存，点打开记录可复习。":"查过 "+entry.count+" 次了，已移到记录最前。");
 }
 if(opts.scroll)$("lookupResult").scrollIntoView({behavior:"smooth",block:"nearest"});
 }
+/* ---- 编辑简写：不满意生成的写法，自己改，保存后复习都按自己的写 ---- */
+function editFormHTML(entry){
+return '<form class="editform" data-edit-form="'+esc(entry.key)+'">'+
+'<label for="editAbbrInput">改成你想要的写法（'+esc(entry.word)+'），保存后打开记录复习、训练都按这个写</label>'+
+'<input id="editAbbrInput" data-edit-input type="text" value="'+esc(entry.abbr)+'" maxlength="60" '+
+'autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" '+
+'aria-label="'+esc(entry.word)+' 的简写" />'+
+'<button type="submit" class="actbtn save">保存</button>'+
+'<button type="button" class="actbtn" data-edit-cancel="1">取消</button>'+
+(entry.custom?'<button type="button" class="actbtn" data-edit-restore="'+esc(entry.key)+'">恢复原写法</button>':"")+
+'</form>';
+}
+function focusEditInput(){
+var inp=document.querySelector(".lookupsec [data-edit-input]");
+if(inp){inp.focus();inp.select();}
+}
+function saveCustomAbbr(entry,raw){
+var value=String(raw||"").trim().replace(/\s+/g," ");
+if(!value){toast("简写不能为空，写一个你想要的写法。");focusEditInput();return;}
+if(value.length>60){toast("简写太长了，控制在 60 个字符以内。");focusEditInput();return;}
+entry.abbr=value;
+entry.custom=true;
+entry.label="我的写法";
+entry.why="你自己定的写法。以后再查这个词、打开记录复习、用历史训练，都按这个写，不会被生成的写法覆盖。";
+editingKey=null;editingResult=false;
+if(lookupCurrentKey===entry.key)renderLookupResult(entry);
+renderHistory();renderTrain();
+var clash=null;
+var rev=lookupAbbrIndex[value.toLowerCase()];
+if(rev)rev.forEach(function(w){if(w!==entry.key&&!clash)clash=w;});
+if(!clash)lookupHistory.forEach(function(e){
+if(e.key!==entry.key&&e.abbr.toLowerCase()===value.toLowerCase())clash=e.word;
+});
+toast(clash?("已保存为 "+value+"。注意它和 "+clash+" 的简写撞写，靠上下文区分。")
+:("已保存："+entry.word+" → "+value+"，下次复习就按这个写。"));
+}
+function restoreDefaultAbbr(entry){
+var built;
+if(entry.source==="phrase"){
+var parts=entry.key.split(/[\s-]+/).filter(function(x){return x.length>0;});
+var breakdown=parts.map(function(x){
+var r=singleWordResult(x.replace(/[^a-z']/g,""));
+return{word:x,abbr:r.abbr};
+});
+var joiner=entry.key.indexOf("-")>=0&&entry.key.indexOf(" ")===-1?"-":" ";
+built={abbr:breakdown.map(function(b){return primaryAbbr(b.abbr);}).join(joiner),
+zh:"",cat:"",source:"phrase",label:"短语逐词缩写",
+why:"逐词缩写拼起来，有符号的词只写符号（如 nothing → ∅）。真写句子时，冠词和助动词可以直接省掉，只留实词。",
+candidates:null,breakdown:breakdown};
+}else{
+built=singleWordResult(entry.key.replace(/[^a-z'-]/g,""));
+built.breakdown=null;
+}
+entry.abbr=built.abbr;entry.zh=built.zh;entry.cat=built.cat;
+entry.source=built.source;entry.label=built.label;entry.why=built.why;
+entry.candidates=built.candidates;entry.breakdown=built.breakdown;
+entry.custom=false;
+editingKey=null;editingResult=false;
+if(lookupCurrentKey===entry.key)renderLookupResult(entry);
+renderHistory();renderTrain();
+toast("已恢复原写法："+entry.word+" → "+entry.abbr+"。");
+}
 function renderLookupResult(entry){
-var srcLabel={bank:"词库已有",fixed:"高频固定写法",gen:"按规则现造",phrase:"短语逐词缩写"}[entry.source];
-var html='<div class="lresult"><span class="src '+(entry.source==="gen"?"gen":entry.source==="bank"?"":"fixed")+'">'+srcLabel+
+var srcLabel=entry.custom?"我的写法":
+{bank:"词库已有",fixed:"高频固定写法",gen:"按规则现造",phrase:"短语逐词缩写"}[entry.source];
+var html='<div class="lresult"><span class="src '+(entry.custom?"custom":entry.source==="gen"?"gen":entry.source==="bank"?"":"fixed")+'">'+srcLabel+
 (entry.cat?" · "+esc(entry.cat):"")+'</span>'+
 '<div class="lword">'+esc(entry.word)+'</div>'+
 '<div class="labbr">'+esc(entry.abbr)+'</div>'+
 (entry.zh?'<div class="lzh">'+esc(entry.zh)+'</div>':"")+
 '<div class="lwhy"><b>'+esc(entry.label)+'：</b>'+esc(entry.why)+'</div>';
-if(entry.breakdown){
+if(entry.breakdown&&!entry.custom){
 html+='<div class="suggrow">'+entry.breakdown.map(function(b){
 return '<span class="kw">'+esc(b.word)+' → '+esc(b.abbr)+'</span>';
 }).join("")+'</div>';
@@ -2901,9 +3009,12 @@ return '<button type="button" class="suggbtn" data-sugg="'+esc(w.word)+'">'+esc(
 }
 }
 html+='<div class="lactions">'+
+'<button type="button" class="actbtn" data-edit-result="1">编辑简写</button>'+
 '<button type="button" class="actbtn" data-copy-abbr="'+esc(entry.abbr)+'">复制简写</button>'+
 '<button type="button" class="actbtn" data-goto-pad="1">去草稿纸写三遍</button>'+
-'</div></div>';
+'</div>'+
+(editingResult?editFormHTML(entry):"")+
+'</div>';
 $("lookupResult").innerHTML=html;
 syncLookupClear();
 }
@@ -2914,9 +3025,13 @@ return (d.getMonth()+1)+" 月 "+d.getDate()+" 日 "+p(d.getHours())+":"+p(d.getM
 }
 function renderHistory(){
 saveLookupState(); /* 历史一变就持久保存，刷新/隔天打开恢复 */
-var total=0;
-lookupHistory.forEach(function(e){total+=e.count;});
-$("histCount").textContent=lookupHistory.length?"· "+lookupHistory.length+" 个词 · 查过 "+total+" 次":"";
+if(!lookupHistory.length){histOpen=false;editingKey=null;}
+$("histCount").textContent=lookupHistory.length?"· "+lookupHistory.length+" 个词":"· 0 个词";
+var toggle=$("histToggle");
+toggle.disabled=!lookupHistory.length;
+toggle.setAttribute("aria-expanded",histOpen?"true":"false");
+$("histToggleLabel").textContent=!lookupHistory.length?"查词后记在这里":(histOpen?"收起 ▴":"打开记录 ▾");
+$("histPanel").hidden=!histOpen;
 $("copyHist").hidden=!lookupHistory.length;
 $("clearHist").hidden=!lookupHistory.length;
 if(!lookupHistory.length){
@@ -2925,13 +3040,17 @@ return;
 }
 var srcShort={bank:"词库",fixed:"固定写法",gen:"现造",phrase:"短语"};
 $("histList").innerHTML=lookupHistory.map(function(e){
-return '<div class="histrow">'+
+return '<div class="histitem"><div class="histrow">'+
 '<button type="button" class="histmain" data-hist="'+esc(e.key)+'" aria-label="查看 '+esc(e.word)+' 的简写">'+
 '<span class="hw">'+esc(e.word)+'</span><span class="ha">'+esc(e.abbr)+'</span>'+
-'<span class="hm">'+(e.zh?esc(e.zh)+" · ":"")+srcShort[e.source]+" · 查过 "+e.count+" 次 · "+fmtHistTime(e.last)+
+(e.custom?'<span class="customtag">我的写法</span>':"")+
+'<span class="hm">'+(e.zh?esc(e.zh)+" · ":"")+(e.custom?"自己定的写法":srcShort[e.source])+" · 查过 "+e.count+" 次 · "+fmtHistTime(e.last)+
 ((e.known||e.unknown)?" · 练过 想起 "+(e.known||0)+" 没想起 "+(e.unknown||0):"")+'</span>'+
 '</button>'+
-'<button type="button" class="histdel" data-histdel="'+esc(e.key)+'" aria-label="从历史删除 '+esc(e.word)+'">×</button>'+
+'<button type="button" class="histedit" data-histedit="'+esc(e.key)+'" aria-label="编辑 '+esc(e.word)+' 的简写">编辑</button>'+
+'<button type="button" class="histdel" data-histdel="'+esc(e.key)+'" aria-label="从记录删除 '+esc(e.word)+'">删除</button>'+
+'</div>'+
+(editingKey===e.key?editFormHTML(e):"")+
 '</div>';
 }).join("");
 }
@@ -2962,7 +3081,7 @@ function renderTrain(){
 saveLookupState(); /* 训练进度（卡组/第几张/想起没想起）一并保存，可接着练 */
 var box=$("histTrain");
 if(!lookupHistory.length){box.innerHTML="";train.active=false;train.finished=false;return;}
-var html='<div class="trainbox"><div class="thead"><h3>用查找历史训练</h3>';
+var html='<div class="trainbox"><div class="thead"><h3>用这些记录训练</h3>';
 if(train.active)html+='<span class="tscore">第 '+(train.idx+1)+' / '+train.deck.length+' · 想起来 '+train.known+' · 没想起 '+train.unknown+'</span>';
 else if(train.finished)html+='<span class="tscore">想起来 '+train.known+' · 没想起 '+train.unknown+'</span>';
 html+='</div><div class="trainmodes">'+
@@ -3020,15 +3139,16 @@ e.preventDefault();
 doLookup($("lookupInput").value,{record:true});
 });
 document.querySelector(".lookupsec").addEventListener("click",function(e){
-var el=e.target.closest("[data-cand],[data-sugg],[data-hist],[data-histdel],[data-copy-abbr],[data-goto-pad],[data-train],[data-train-mode]");
+var el=e.target.closest("[data-cand],[data-sugg],[data-hist],[data-histedit],[data-histdel],[data-edit-result],[data-edit-cancel],[data-edit-restore],[data-copy-abbr],[data-goto-pad],[data-train],[data-train-mode]");
 if(!el)return;
 if(el.hasAttribute("data-cand")){
 var entry=lookupEntryByKey(lookupCurrentKey);
 if(!entry||!entry.candidates)return;
 var abbr=el.getAttribute("data-cand");
 entry.candidates.forEach(function(c){
-if(c.abbr===abbr){entry.abbr=c.abbr;entry.label=c.label;entry.why=c.why;}
+if(c.abbr===abbr){entry.abbr=c.abbr;entry.label=c.label;entry.why=c.why;entry.custom=false;}
 });
+editingResult=false;
 renderLookupResult(entry);renderHistory();renderTrain();
 toast("已改用 "+abbr+"，以后都按这个写。");
 return;
@@ -3039,21 +3159,55 @@ $("lookupInput").value=w;
 doLookup(w,{record:true,scroll:true});
 return;
 }
+if(el.hasAttribute("data-edit-result")){
+var ce=lookupEntryByKey(lookupCurrentKey);
+if(!ce)return;
+editingKey=null;
+editingResult=!editingResult;
+renderLookupResult(ce);renderHistory();
+if(editingResult)focusEditInput();
+return;
+}
+if(el.hasAttribute("data-histedit")){
+var ee=lookupEntryByKey(el.getAttribute("data-histedit"));
+if(!ee)return;
+editingResult=false;
+editingKey=(editingKey===ee.key?null:ee.key);
+renderHistory();
+var cur=lookupEntryByKey(lookupCurrentKey);
+if(cur)renderLookupResult(cur);
+if(editingKey)focusEditInput();
+return;
+}
+if(el.hasAttribute("data-edit-cancel")){
+editingKey=null;editingResult=false;
+renderHistory();
+var cur2=lookupEntryByKey(lookupCurrentKey);
+if(cur2)renderLookupResult(cur2);
+return;
+}
+if(el.hasAttribute("data-edit-restore")){
+var re=lookupEntryByKey(el.getAttribute("data-edit-restore"));
+if(re)restoreDefaultAbbr(re);
+return;
+}
 if(el.hasAttribute("data-hist")){
 var he=lookupEntryByKey(el.getAttribute("data-hist"));
 if(!he)return;
 lookupCurrentKey=he.key;
+editingKey=null;editingResult=false;
 $("lookupInput").value=he.word;
-renderLookupResult(he);
+renderLookupResult(he);renderHistory();
 $("lookupResult").scrollIntoView({behavior:"smooth",block:"nearest"});
 return;
 }
 if(el.hasAttribute("data-histdel")){
 var dk=el.getAttribute("data-histdel");
 lookupHistory=lookupHistory.filter(function(x){return x.key!==dk;});
-if(lookupCurrentKey===dk){lookupCurrentKey=null;$("lookupResult").innerHTML="";syncLookupClear();}
+if(editingKey===dk)editingKey=null;
+if(lookupCurrentKey===dk){lookupCurrentKey=null;editingResult=false;$("lookupResult").innerHTML="";syncLookupClear();}
 renderHistory();renderTrain();
-toast("已从查找历史删除。");
+toast("已从记录里删除。");
 return;
 }
 if(el.hasAttribute("data-copy-abbr")){
@@ -3078,12 +3232,33 @@ else if(act==="reveal"){train.revealed=true;renderTrain();}
 else if(act==="known")trainGrade(true);
 else if(act==="unknown")trainGrade(false);
 });
-$("copyHist").addEventListener("click",function(){
-var lines=["速记训练 · 主动查找历史（"+fmtDate(today)+"）",""];
-lookupHistory.forEach(function(e){
-lines.push(e.word+" → "+e.abbr+(e.zh?"（"+e.zh+"）":"")+" · 查过 "+e.count+" 次");
+$("histToggle").addEventListener("click",function(){
+if(!lookupHistory.length)return;
+histOpen=!histOpen;
+if(!histOpen)editingKey=null;
+renderHistory();
 });
-copyText(lines.join("\n"),"查找历史已复制，可以粘贴到笔记里保存。");
+document.querySelector(".lookupsec").addEventListener("submit",function(e){
+var form=e.target.closest("[data-edit-form]");
+if(!form)return;
+e.preventDefault();
+var entry=lookupEntryByKey(form.getAttribute("data-edit-form"));
+var inp=form.querySelector("[data-edit-input]");
+if(entry&&inp)saveCustomAbbr(entry,inp.value);
+});
+document.querySelector(".lookupsec").addEventListener("keydown",function(e){
+if(e.key!=="Escape"||!e.target.closest("[data-edit-form]"))return;
+editingKey=null;editingResult=false;
+renderHistory();
+var cur=lookupEntryByKey(lookupCurrentKey);
+if(cur)renderLookupResult(cur);
+});
+$("copyHist").addEventListener("click",function(){
+var lines=["速记训练 · 我查过的简写（"+fmtDate(today)+"）",""];
+lookupHistory.forEach(function(e){
+lines.push(e.word+" → "+e.abbr+(e.zh?"（"+e.zh+"）":"")+(e.custom?" · 我的写法":"")+" · 查过 "+e.count+" 次");
+});
+copyText(lines.join("\n"),"记录已复制，可以粘贴到笔记里保存。");
 });
 var clearHistArmed=false,clearHistTimer=null;
 $("clearHist").addEventListener("click",function(){
@@ -3092,17 +3267,18 @@ clearHistArmed=true;
 this.textContent="确定清空？再点一次";
 clearTimeout(clearHistTimer);
 var btn=this;
-clearHistTimer=setTimeout(function(){clearHistArmed=false;btn.textContent="清空历史";},3000);
+clearHistTimer=setTimeout(function(){clearHistArmed=false;btn.textContent="清空记录";},3000);
 return;
 }
-clearHistArmed=false;this.textContent="清空历史";
-lookupHistory=[];lookupCurrentKey=null;
+clearHistArmed=false;this.textContent="清空记录";
+lookupHistory=[];lookupCurrentKey=null;editingKey=null;editingResult=false;histOpen=false;
 $("lookupResult").innerHTML="";syncLookupClear();
 train.active=false;train.finished=false;
 renderHistory();renderTrain();
-toast("查找历史已清空。");
+toast("记录已清空。");
 });
 loadLookupState(); /* 先恢复上次保存的历史与训练进度，再渲染 */
+if(train.active)histOpen=true; /* 练到一半的卡组直接打开记录接着练 */
 renderHistory();
 renderTrain();
 syncLookupClear();
