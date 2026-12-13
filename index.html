@@ -245,6 +245,73 @@ border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44
 .lresult .labbr{font-size:35px}
 }
 
+/* ---------- 复习三种模式：每日训练 / 闪卡 / 考试（闪卡与考试同查词复习） ---------- */
+.modeswitch{display:flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px;margin-bottom:14px;box-shadow:var(--shadow)}
+.modeswitch button{flex:1;border:0;background:transparent;border-radius:999px;min-height:44px;font-size:15.5px;font-weight:700;color:var(--muted);padding:0 4px}
+.modeswitch button.on{background:var(--blue);color:#fff}
+@media (prefers-color-scheme: dark){.modeswitch button.on{color:#0b1224}}
+.modeprog{display:flex;align-items:center;gap:14px;margin:0 2px 12px}
+.flashcard{
+background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);
+min-height:308px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+text-align:center;padding:26px 22px;cursor:pointer;user-select:none;-webkit-user-select:none;
+}
+.flashcard.revealed{cursor:default}
+.flabel,.examq .qlabel{color:var(--muted);font-size:13px;font-weight:700;letter-spacing:.08em;margin-bottom:14px}
+.ffront{font-size:40px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
+.ffront.abbr{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:44px;color:var(--accent)}
+.ffront.sym{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:56px;color:var(--blue)}
+.ffront.mean{font-size:30px}
+.ffront.sent{font-size:20.5px;font-weight:600;line-height:1.65}
+.fsub{color:var(--muted);font-size:15.5px;margin-top:9px;line-height:1.6}
+.fback{display:none;width:100%;margin-top:20px;padding-top:18px;border-top:1.5px dashed var(--line)}
+.flashcard.revealed .fback{display:block}
+.backmain{font-size:32px;font-weight:800;line-height:1.3;overflow-wrap:anywhere}
+.backmain.abbr{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:38px;color:var(--accent)}
+.backmain.sym{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:52px;color:var(--blue)}
+.backsub{color:var(--muted);font-size:15px;margin-top:7px;line-height:1.6;overflow-wrap:anywhere}
+.backsub.mono{font-family:"IBM Plex Mono",monospace}
+.fhint{color:var(--faint);font-size:14px;font-weight:600;margin-top:24px}
+.flashcard.revealed .fhint{display:none}
+.sentback{text-align:left}
+.sentback .label{font-size:12.5px;font-weight:800;color:var(--faint);letter-spacing:.08em;margin:10px 0 5px}
+.sentback .label:first-child{margin-top:0}
+.judge{display:none;gap:12px;margin-top:14px}
+.judge.show{display:flex}
+.judge button{flex:1;border:0;border-radius:16px;min-height:58px;font-size:17px;font-weight:800;padding:6px 4px}
+.judge button small{display:block;font-size:12px;font-weight:600;opacity:.85;margin-top:2px}
+.judge .no{background:var(--accent-soft);color:var(--accent)}
+.judge .yes{background:var(--teal);color:#fff}
+@media (prefers-color-scheme: dark){.judge .yes{color:#0e1524}}
+.examq{background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:26px 20px;text-align:center}
+.examq .qfront{font-size:36px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
+.examq .qfront.abbr{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:40px;color:var(--accent)}
+.examq .qfront.sym{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:48px;color:var(--blue)}
+.examq .qfront.mean{font-size:26px}
+.examq .qsub{color:var(--muted);font-size:15px;margin-top:8px}
+.examopts{display:grid;gap:10px;margin-top:14px}
+.examopt{
+text-align:left;background:var(--card);color:var(--ink);border:1.5px solid var(--line);
+border-radius:14px;padding:13px 16px;font-size:17px;font-weight:600;min-height:54px;overflow-wrap:anywhere;
+}
+.examopt.mono{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:18px}
+.examopt.right{border-color:var(--teal);background:var(--teal-soft);color:var(--teal)}
+.examopt.wrong{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.examopt:disabled{opacity:1}
+.examfoot{margin-top:14px}
+.examfb{text-align:center;font-size:15px;font-weight:700;line-height:1.6;overflow-wrap:anywhere}
+.examfb .mono{color:var(--accent)}
+.modebtn{border:0;background:var(--blue);color:#fff;border-radius:999px;font-weight:800;font-size:16px;min-height:52px;padding:0 24px;flex:1}
+@media (prefers-color-scheme: dark){.modebtn{color:#0b1224}}
+.modebtn.ghost{background:var(--card);color:var(--blue);border:1.5px solid var(--line)}
+.modeend{background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:30px 22px;text-align:center}
+.modeend .big{font-size:24px;font-weight:800;margin-bottom:8px}
+.modeend p{color:var(--muted);font-size:15px;line-height:1.65;margin:0 auto 18px;max-width:440px}
+.modeend .wronglist{text-align:left;max-width:440px;margin:0 auto 18px;display:grid;gap:7px}
+.modeend .wronglist div{background:var(--accent-soft);color:var(--ink);border-radius:10px;padding:8px 13px;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.modeend .wronglist .mono{color:var(--accent);font-weight:700}
+.modebtns{display:flex;gap:10px;max-width:440px;margin:0 auto}
+
 /* quiz */
 .quiz{
 margin-top:14px;background:var(--blue-soft);border:1.5px solid color-mix(in srgb,var(--blue) 35%,transparent);
@@ -440,8 +507,9 @@ nav.tabs button.on{color:var(--blue)}
 .setbtns .copybtn,.setbtns .exportbtn{min-height:48px;padding:0 22px;font-size:15px}
 .routine{margin-top:0}
 @media print{
-.topbar,.quiz,nav.tabs,.lookupdock,.padwrap,.routine,.toast,.donebtn,.sentactions,.togglebtn{display:none!important}
+.topbar,.quiz,nav.tabs,.lookupdock,.padwrap,.routine,.toast,.donebtn,.sentactions,.togglebtn,.modeswitch,#flashMode,#examMode{display:none!important}
 .page{display:block!important}
+#dailyMode{display:block!important}
 body{height:auto;overflow:visible}
 .wrap{overflow:visible}
 body{background:#fff}
@@ -469,6 +537,13 @@ body{background:#fff}
 <input type="date" id="datePick" aria-label="选择日期查看那天的训练" />
 </div>
 
+<div class="modeswitch" role="group" aria-label="复习模式">
+<button type="button" data-mode="daily" class="on" aria-pressed="true">每日训练</button>
+<button type="button" data-mode="flash" aria-pressed="false">闪卡</button>
+<button type="button" data-mode="exam" aria-pressed="false">考试</button>
+</div>
+
+<div id="dailyMode">
 <header class="hero">
 <div>
 <div class="dateline" id="dateLine"></div>
@@ -549,6 +624,10 @@ body{background:#fff}
 </div>
 </div>
 </section>
+</div><!-- /dailyMode -->
+
+<div id="flashMode" hidden></div>
+<div id="examMode" hidden></div>
 </div>
 
 <!-- ============ 查询 ============ -->
@@ -1992,6 +2071,8 @@ var selected=new Date(today.getTime());
 var hideAbbr=false;
 var completed=new Set();
 var quiz={round:0,answer:null,picked:null,score:0,tried:0};
+var reviewMode="daily"; /* daily 每日训练 / flash 闪卡 / exam 考试 */
+var dayContent=null, dayRev=[]; /* render() 存下当天内容，闪卡与考试从这里出题 */
 var timers={};
 var lookupHistory=[];
 
@@ -2124,10 +2205,15 @@ return '<button type="button" class="revcard" data-rev="'+i+'" aria-expanded="fa
 '<span class="hint">先读出原词，再点开</span></button>';
 }).join("");
 window._revData=rev;
+dayContent=content;
+dayRev=rev;
 
 renderQuiz(content.words.map(function(x){return x.w;}));
 renderArchive();
 updateProgress();
+/* 换日期时闪卡/考试按新一天的内容重新出题 */
+if(reviewMode==="flash")startFlash();
+else if(reviewMode==="exam")startExam();
 }
 
 function renderQuiz(words){
@@ -2152,6 +2238,233 @@ $("quiz").innerHTML=
 return '<button type="button" class="optbtn" data-opt="'+esc(o)+'">'+esc(o)+'</button>';
 }).join("")+'</div>'+
 '<div class="feedback" id="quizFb" aria-live="polite"></div>';
+}
+
+/* ================= 闪卡与考试（同查词复习的两种模式） =================
+   都用所选日期当天的内容出题：8 个词 + 4 个速写标记 + 4 句 + 6 张间隔复习卡。
+   闪卡含句子（看句想关键词与简写）；考试只考词和标记的选择题，一轮 10 题。
+   只在本轮内记记得/得分，不改每日训练的进度和复习安排。 */
+function shuffleArr(a){
+a=a.slice();
+for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}
+return a;
+}
+function dayItems(includeSentences){
+var c=dayContent, items=[];
+if(!c)return items;
+c.words.forEach(function(x){items.push({kind:"word",w:x.w,ago:x.ago});});
+c.symbols.forEach(function(x){items.push({kind:"sym",s:x.s,ago:x.ago});});
+if(includeSentences){
+items.push({kind:"sent",lang:"en",label:"ENGLISH",d:c.en[0].d,ago:c.en[0].ago});
+items.push({kind:"sent",lang:"zh",label:"中文",d:c.zh[0].d,ago:c.zh[0].ago});
+items.push({kind:"sent",lang:"en",label:"ENGLISH",d:c.en[1].d,ago:c.en[1].ago});
+items.push({kind:"sent",lang:"zh",label:"中文",d:c.zh[1].d,ago:c.zh[1].ago});
+}
+dayRev.forEach(function(r){items.push({kind:"rev",w:r.w,when:r.when});});
+return items;
+}
+function setReviewMode(mode){
+reviewMode=mode;
+document.querySelectorAll(".modeswitch button[data-mode]").forEach(function(b){
+var on=b.getAttribute("data-mode")===mode;
+b.classList.toggle("on",on);
+b.setAttribute("aria-pressed",String(on));
+});
+$("dailyMode").hidden=mode!=="daily";
+$("flashMode").hidden=mode!=="flash";
+$("examMode").hidden=mode!=="exam";
+$("scrollWrap").scrollTop=0;
+if(mode==="flash")startFlash();
+else if(mode==="exam")startExam();
+}
+document.querySelectorAll(".modeswitch button[data-mode]").forEach(function(b){
+b.addEventListener("click",function(){setReviewMode(b.getAttribute("data-mode"));});
+});
+
+/* ---------- 闪卡 ---------- */
+var flashSession=null;
+function startFlash(){
+var pool=shuffleArr(dayItems(true));
+flashSession={queue:pool,total:pool.length,done:0,forgotIds:{},revealed:false,retried:{}};
+renderFlash();
+}
+function flashFace(it){
+var ago=it.ago?it.ago+" 天前学过 · ":"";
+if(it.kind==="word")return{
+label:ago+"单词 · 先想简写",front:it.w.word,frontClass:"",sub:it.w.zh,
+back:'<div class="backmain abbr">'+esc(it.w.abbr)+'</div><div class="backsub">'+esc(it.w.zh)+" · "+esc(it.w.cat)+"</div>"};
+if(it.kind==="rev")return{
+label:it.when+"学过 · 间隔复习，先读原词",front:it.w.abbr,frontClass:"abbr",sub:"",
+back:'<div class="backmain">'+esc(it.w.word)+'</div><div class="backsub">'+esc(it.w.zh)+"</div>"};
+if(it.kind==="sym")return{
+label:ago+"速写标记 · 先想标记",front:it.s[1],frontClass:"mean",sub:"",
+back:'<div class="backmain sym">'+esc(it.s[0])+'</div><div class="backsub mono">'+esc(it.s[2])+"</div>"};
+var kws=it.d[1].split(" · ").map(function(k){return '<span class="kw">'+esc(k)+"</span>";}).join("");
+return{
+label:(it.ago?it.ago+" 天前练过 · ":"")+it.label+"句子 · 先想关键词和简写",
+front:it.d[0],frontClass:"sent",sub:"",
+back:'<div class="sentback"><div class="label">关键词</div><div class="kwchips">'+kws+"</div>"+
+'<div class="label">参考简写</div><div class="refshort">'+esc(it.d[2])+"</div>"+
+'<div class="label">一句话重点</div><div class="point"><b>'+esc(it.d[3])+"</b></div></div>"};
+}
+function renderFlash(){
+var box=$("flashMode"), s=flashSession;
+if(!s.queue.length){
+var forgotCards=Object.keys(s.forgotIds).length;
+box.innerHTML='<div class="modeend"><div class="big">闪卡完成</div>'+
+"<p>这一轮 "+s.total+" 张：一次记得 "+(s.total-forgotCards)+" 张，中途不记得 "+forgotCards+" 张。"+
+(forgotCards?"不记得的已经在本轮里又出现过，隔天再刷一轮会更牢。":"全部记得，今天的内容已经很熟了。")+"</p>"+
+'<div class="modebtns"><button type="button" class="modebtn" id="flashAgain">再来一轮</button>'+
+'<button type="button" class="modebtn ghost" id="flashToExam">去考试</button></div></div>';
+$("flashAgain").addEventListener("click",startFlash);
+$("flashToExam").addEventListener("click",function(){setReviewMode("exam");});
+return;
+}
+var face=flashFace(s.queue[0]);
+var pct=Math.round(s.done/Math.max(1,s.total+Object.keys(s.retried).length)*100);
+box.innerHTML=
+'<div class="modeprog"><div class="ptrack"><div class="pfill" style="width:'+pct+'%"></div></div>'+
+'<div class="ptext">已完成 <b>'+s.done+" / "+s.total+"</b> · 还剩 "+s.queue.length+" 张</div></div>"+
+'<div class="flashcard'+(s.revealed?" revealed":"")+'" id="flashCard"'+
+(s.revealed?"":' role="button" tabindex="0" aria-label="点开看答案"')+">"+
+'<div class="flabel">'+esc(face.label)+"</div>"+
+'<div class="ffront '+face.frontClass+'">'+esc(face.front)+"</div>"+
+(face.sub?'<div class="fsub">'+esc(face.sub)+"</div>":"")+
+'<div class="fback">'+face.back+"</div>"+
+'<div class="fhint">想好了点卡片看答案</div></div>'+
+'<div class="judge'+(s.revealed?" show":"")+'">'+
+'<button type="button" class="no" id="judgeNo">不记得<small>稍后再出现</small></button>'+
+'<button type="button" class="yes" id="judgeYes">记得<small>下一张</small></button></div>';
+if(!s.revealed){
+var card=$("flashCard");
+card.addEventListener("click",function(){s.revealed=true;renderFlash();});
+card.addEventListener("keydown",function(e){
+if(e.key==="Enter"||e.key===" "){e.preventDefault();s.revealed=true;renderFlash();}
+});
+}else{
+$("judgeNo").addEventListener("click",function(){judgeFlash(false);});
+$("judgeYes").addEventListener("click",function(){judgeFlash(true);});
+}
+}
+function judgeFlash(remembered){
+var s=flashSession, it=s.queue.shift();
+if(remembered){
+s.done++;
+}else{
+/* 不记得的隔几张再出现一次，最多重试两次（同查词复习） */
+var id=it.kind+":"+(it.w?it.w.word:it.s?it.s[0]:it.d[0]);
+s.forgotIds[id]=true;
+var tries=s.retried[id]||0;
+if(tries<2){
+s.retried[id]=tries+1;
+s.queue.splice(Math.min(s.queue.length,3),0,it);
+}else s.done++;
+}
+s.revealed=false;
+renderFlash();
+}
+
+/* ---------- 考试 ---------- */
+var examState=null;
+function examDistractors(answer,pool,valid,count){
+var out=[], seen={};
+seen[answer]=true;
+shuffleArr(pool).forEach(function(v){
+if(out.length<count&&v&&!seen[v]&&valid(v)){seen[v]=true;out.push(v);}
+});
+return out;
+}
+function makeExamQ(it,poolWords){
+if(it.kind==="sym"){
+var s=it.s;
+if(Math.random()<0.5)return{
+label:"速写标记 · 这个含义用哪个标记？",front:s[1],frontClass:"mean",sub:"",
+answer:s[0],mono:true,explain:s[0]+" "+s[1]+" · 例："+s[2],
+options:shuffleArr([s[0]].concat(examDistractors(s[0],
+SYMBOLS.map(function(x){return x[0];}),function(){return true;},3)))};
+return{
+label:"速写标记 · 这个标记是什么意思？",front:s[0],frontClass:"sym",sub:"",
+answer:s[1],mono:false,explain:s[0]+" "+s[1]+" · 例："+s[2],
+options:shuffleArr([s[1]].concat(examDistractors(s[1],
+SYMBOLS.map(function(x){return x[1];}),function(){return true;},3)))};
+}
+var w=it.w, targetSym=symbolHead(w.abbr);
+var poolAbbr=poolWords.map(function(x){return x.abbr;})
+.concat(WORDS.map(function(x){return x.abbr;}));
+var poolWord=poolWords.map(function(x){return x.word;})
+.concat(WORDS.map(function(x){return x.word;}));
+if(Math.random()<0.6)return{
+label:"单词 · 选出正确简写",front:w.word,frontClass:"",sub:w.zh,
+answer:w.abbr,mono:true,explain:w.word+" → "+w.abbr+"（"+w.zh+"）",
+/* 与正确答案共用同一符号的词不做干扰项，免得符号对了却判错 */
+options:shuffleArr([w.abbr].concat(examDistractors(w.abbr,poolAbbr,
+function(v){return !(targetSym&&symbolHead(v)===targetSym);},3)))};
+return{
+label:"简写 · 选出原词",front:w.abbr,frontClass:"abbr",sub:"",
+answer:w.word,mono:false,explain:w.abbr+" → "+w.word+"（"+w.zh+"）",
+options:shuffleArr([w.word].concat(examDistractors(w.word,poolWord,
+function(){return true;},3)))};
+}
+function startExam(){
+var seen={}, items=[];
+dayItems(false).forEach(function(it){
+var id=it.kind==="sym"?"s:"+it.s[0]:"w:"+it.w.word;
+if(!seen[id]){seen[id]=true;items.push(it);}
+});
+var poolWords=items.filter(function(it){return it.w;}).map(function(it){return it.w;});
+var picked=shuffleArr(items).slice(0,Math.min(10,items.length));
+examState={
+qs:picked.map(function(it){return makeExamQ(it,poolWords);}),
+idx:0,score:0,answered:false,wrong:[]};
+renderExam();
+}
+function renderExam(){
+var box=$("examMode"), ex=examState;
+if(ex.idx>=ex.qs.length){
+var pct=Math.round(ex.score/ex.qs.length*100);
+box.innerHTML='<div class="modeend"><div class="big">考试完成：'+ex.score+" / "+ex.qs.length+"</div>"+
+"<p>正确率 "+pct+"%。"+(ex.wrong.length?"下面是答错的，先看一遍再考一次。":"全对，今天的词和标记都记得很牢。")+"</p>"+
+(ex.wrong.length?'<div class="wronglist">'+ex.wrong.map(function(t){
+return "<div>"+esc(t)+"</div>";}).join("")+"</div>":"")+
+'<div class="modebtns"><button type="button" class="modebtn" id="examAgain">再考一次</button>'+
+'<button type="button" class="modebtn ghost" id="examToFlash">去闪卡</button></div></div>';
+$("examAgain").addEventListener("click",startExam);
+$("examToFlash").addEventListener("click",function(){setReviewMode("flash");});
+return;
+}
+var q=ex.qs[ex.idx];
+box.innerHTML=
+'<div class="modeprog"><div class="ptrack"><div class="pfill" style="width:'+
+Math.round(ex.idx/ex.qs.length*100)+'%"></div></div>'+
+'<div class="ptext">第 <b>'+(ex.idx+1)+" / "+ex.qs.length+'</b> 题 · 得分 <span id="examScore">'+ex.score+"</span></div></div>"+
+'<div class="examq"><div class="qlabel">'+esc(q.label)+"</div>"+
+'<div class="qfront '+q.frontClass+'">'+esc(q.front)+"</div>"+
+(q.sub?'<div class="qsub">'+esc(q.sub)+"</div>":"")+"</div>"+
+'<div class="examopts">'+q.options.map(function(o,i){
+return '<button type="button" class="examopt'+(q.mono?" mono":"")+'" data-exam-opt="'+i+'" aria-label="选项 '+esc(o)+'">'+esc(o)+"</button>";
+}).join("")+"</div>"+
+'<div class="examfoot" id="examFoot"></div>';
+box.querySelectorAll("[data-exam-opt]").forEach(function(btn){
+btn.addEventListener("click",function(){answerExam(Number(btn.getAttribute("data-exam-opt")));});
+});
+}
+function answerExam(pickedIdx){
+var ex=examState;
+if(ex.answered)return;
+ex.answered=true;
+var q=ex.qs[ex.idx], right=q.options[pickedIdx]===q.answer;
+if(right)ex.score++; else ex.wrong.push(q.explain);
+$("examScore").textContent=ex.score;
+$("examMode").querySelectorAll("[data-exam-opt]").forEach(function(b,i){
+b.disabled=true;
+if(q.options[i]===q.answer)b.classList.add("right");
+else if(i===pickedIdx)b.classList.add("wrong");
+});
+$("examFoot").innerHTML='<div class="examfb" aria-live="polite">'+
+(right?"✓ 答对了 · ":"X 不对 · ")+esc(q.explain)+"</div>"+
+'<div class="modebtns" style="margin-top:12px"><button type="button" class="modebtn" id="examNext">'+
+(ex.idx+1>=ex.qs.length?"看成绩":"下一题")+"</button></div>";
+$("examNext").addEventListener("click",function(){ex.idx++;ex.answered=false;renderExam();});
 }
 
 /* 历史归档滚筒：共 14 天分两筒，每筒 7 天。默认露最近 7 天，
