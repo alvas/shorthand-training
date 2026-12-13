@@ -40,8 +40,8 @@ padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
 @media (max-width:720px){
 body{background:repeating-linear-gradient(180deg, transparent 0 31px, var(--rule) 31px 32px), var(--paper)}
 }
-.wrap{max-width:1080px;margin:0 auto;padding:20px 20px 64px 76px}
-@media (max-width:720px){.wrap{padding:14px 14px 56px}}
+.wrap{max-width:1080px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) 64px max(76px,env(safe-area-inset-left,0px))}
+@media (max-width:720px){.wrap{padding:calc(14px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) 56px max(14px,env(safe-area-inset-left,0px))}}
 button{font:inherit;cursor:pointer;min-height:40px}
 button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 55%,transparent);outline-offset:2px}
 .mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
@@ -438,6 +438,8 @@ body{background:#fff}
 
 <script>
 "use strict";
+/* 每次打开都从页面最顶部开始，不恢复上次的滚动位置 */
+if("scrollRestoration" in history)history.scrollRestoration="manual";
 /* ================= 数据 ================= */
 var WORD_GROUPS = [
 ["连接词",[["about","abt","关于；大约"],["because","b/c","因为"],["before","b4","在…之前"],["between","btwn","在…之间"],["through","thru","通过；穿过"],["with","w/","和；带着"],["without","w/o","没有"],["people","ppl","人们"],["something","sth","某事；某物"],["someone","sb","某人"],["important","imp /!","重要的"],["necessary","nec","必要的"],["possible","poss","可能的"],["available","avail","可用的；有空的"],["different","diff","不同的"],["similar","sim","相似的"],["increase","↑ / inc","增加"],["decrease","↓ / dec","减少"],["example","ex / e.g.","例子"],["approximately","approx","大约"]]],
