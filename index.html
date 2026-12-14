@@ -420,6 +420,12 @@ border-radius:12px;padding:8px 10px;min-height:44px;overflow-wrap:anywhere;
 margin-top:8px;border:none;background:var(--blue);color:#fff;border-radius:999px;
 padding:7px 18px;font-weight:700;font-size:14px;
 }
+.quiz .qdone{font-size:15.5px;margin:8px 0 0;line-height:1.6}
+.quiz .wronglist{display:grid;gap:7px;margin-top:10px}
+.quiz .wronglist div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.quiz .wronglist .mono{color:var(--accent);font-weight:700}
+.quiz .wronglist .picked{color:var(--muted);font-size:13.5px;font-weight:500}
+.quiz .qrestart{margin-top:12px;min-height:44px;padding:9px 22px;font-size:15px}
 @media (prefers-color-scheme: dark){.quiz .nextbtn{color:#0e1524}}
 
 /* sentences */
@@ -2253,7 +2259,13 @@ var today=new Date(); today=new Date(today.getFullYear(),today.getMonth(),today.
 var selected=new Date(today.getTime());
 var hideAbbr=false;
 var completed=new Set();
-var quiz={round:0,answer:null,picked:null,score:0,tried:0};
+/* 小测验一轮 = 当天每个词只出一次（2026-12-14）：做完停在结果页，
+   不再取模循环重复出题；只有点「重新做一轮」才重新开始（换顺序）。 */
+function freshQuiz(cycle){
+return{round:0,total:0,order:null,cycle:cycle||0,answer:null,picked:null,
+score:0,tried:0,wrong:[],done:false,word:null};
+}
+var quiz=freshQuiz(0);
 var reviewMode="daily"; /* daily 每日训练 / flash 闪卡 / exam 考试 */
 var dayContent=null, dayRev=[]; /* render() 存下当天内容，闪卡与考试从这里出题 */
 var timers={};
@@ -2283,8 +2295,14 @@ if(card.classList.contains("revcard")&&!card.classList.contains("flipped"))
 card.setAttribute("aria-label","复习卡："+abbr+"，点开看原词");
 });
 if(dayContent)renderArchive();
-/* 小测验还没答且正确答案的写法刚被改掉时，按新写法重出这一题 */
-if(quiz.word&&!quiz.picked&&dayContent){
+/* 小测验还没答且正确答案的写法刚被改掉时，按新写法重出这一题；
+   本轮已做完时只更新结果页里答错词的写法，不重新出题 */
+if(quiz.done&&dayContent){
+quiz.wrong.forEach(function(wr){
+dayContent.words.forEach(function(x){if(x.w.word===wr.word)wr.answer=effAbbr(x.w);});
+});
+renderQuizDone();
+}else if(quiz.word&&!quiz.picked&&dayContent){
 var t=null;
 dayContent.words.forEach(function(x){if(x.w.word===quiz.word)t=x.w;});
 if(t&&effAbbr(t)!==quiz.answer)renderQuiz(dayContent.words.map(function(x){return x.w;}));
@@ -2838,7 +2856,7 @@ Object.keys(timers).forEach(function(k){clearInterval(timers[k]);});
 timers={};
 revealedSet={};abbrShownAll=false;
 completed=new Set();
-quiz={round:0,answer:null,picked:null,score:0,tried:0};
+quiz=freshQuiz(0);
 var content=getDayContent(selected);
 var rt=content.rt;
 var isToday=dayNum(selected)===dayNum(today);
@@ -2958,11 +2976,43 @@ if(reviewMode==="flash")startFlash();
 else if(reviewMode==="exam")startExam();
 }
 
+/* 一轮的出题顺序：当天词的下标洗牌，每个词恰好出现一次；
+   种子带 cycle，手动重做时顺序和上一轮不同 */
+function quizOrder(total,seed){
+var order=[],rnd=mulberry32(seed),i,j,t;
+for(i=0;i<total;i++)order.push(i);
+for(i=order.length-1;i>0;i--){j=Math.floor(rnd()*(i+1));t=order[i];order[i]=order[j];order[j]=t;}
+return order;
+}
+function quizScoreText(){
+return "第 "+Math.min(quiz.round+1,quiz.total)+" / "+quiz.total+" 题 · 得分 "+quiz.score+" / "+quiz.tried;
+}
+function quizNextLabel(){
+return quiz.tried>=quiz.total?"完成这一轮":"下一题";
+}
+function renderQuizDone(){
+var total=quiz.total||quiz.tried;
+var summary=quiz.wrong.length?
+"答对 "+quiz.score+" / "+total+" 题。答错的在下面，记住它们就好；这一轮到此为止，不会自动重复。":
+total+" 题全对，这一轮做完了，不会自动重复。";
+$("quiz").innerHTML=
+'<div class="qhead"><h3>小测验 · 本轮完成</h3><span class="score">得分 '+quiz.score+' / '+total+'</span></div>'+
+'<p class="qdone">'+summary+'</p>'+
+(quiz.wrong.length?'<div class="wronglist">'+quiz.wrong.map(function(wr){
+return '<div>'+esc(wr.word)+' <span class="picked">（'+esc(wr.zh)+'）</span> → <span class="mono">'+esc(wr.answer)+'</span>'+
+' <span class="picked">你选了 '+esc(wr.picked)+'</span></div>';
+}).join("")+'</div>':"")+
+'<button type="button" class="nextbtn qrestart" id="quizRestart">重新做一轮</button>';
+}
 function renderQuiz(words){
+if(quiz.done){renderQuizDone();return;}
 words=words||practicedWords(selected);
-var idx=(quiz.round*3+1)%words.length;
-var target=words[idx];
-var rnd=mulberry32(dayNum(selected)*131+quiz.round*17+5);
+quiz.total=words.length;
+if(!quiz.order||quiz.order.length!==words.length)
+quiz.order=quizOrder(words.length,dayNum(selected)*131+quiz.cycle*997+5);
+if(quiz.round>=words.length){quiz.done=true;renderQuizDone();return;}
+var target=words[quiz.order[quiz.round]];
+var rnd=mulberry32(dayNum(selected)*131+quiz.cycle*997+quiz.round*17+5);
 var opts=[effAbbr(target)];
 var targetSym=symbolHead(effAbbr(target));
 var guard=0;
@@ -2979,7 +3029,7 @@ if(dayContent)dayContent.words.forEach(function(x){
 if(x.w.word===target.word)quiz.ago=x.ago;
 });
 $("quiz").innerHTML=
-'<div class="qhead"><h3>小测验 · 选出正确简写</h3><span class="score">得分 '+quiz.score+' / '+quiz.tried+'</span></div>'+
+'<div class="qhead"><h3>小测验 · 选出正确简写</h3><span class="score">'+quizScoreText()+'</span></div>'+
 '<p class="prompt"><b>'+esc(target.word)+'</b> <span style="color:var(--muted)">（'+esc(target.zh)+'）</span> 的简写是？</p>'+
 '<div class="opts">'+opts.map(function(o){
 return '<button type="button" class="optbtn" data-opt="'+esc(o)+'">'+esc(o)+'</button>';
@@ -3335,7 +3385,7 @@ item.session="daily-"+isoDate(selected);
 logMemory(item);
 }
 document.addEventListener("click",function(e){
-var el=e.target.closest("[data-done],[data-missdone],[data-reveal],[data-reveal-sym],[data-reveal-sent],[data-timer],[data-rate],[data-revgrade],[data-rev],[data-opt],[data-arch],[data-edit-word],[data-wedit-cancel],[data-wedit-restore],#quizNext");
+var el=e.target.closest("[data-done],[data-missdone],[data-reveal],[data-reveal-sym],[data-reveal-sent],[data-timer],[data-rate],[data-revgrade],[data-rev],[data-opt],[data-arch],[data-edit-word],[data-wedit-cancel],[data-wedit-restore],#quizNext,#quizRestart");
 if(!el)return;
 
 if(el.hasAttribute("data-edit-word")){
@@ -3487,10 +3537,11 @@ markDone("rev"+ri,true);
 return;
 }
 if(el.hasAttribute("data-opt")){
-if(quiz.picked)return;
+if(quiz.picked||quiz.done)return;
 quiz.picked=el.getAttribute("data-opt"); quiz.tried++;
 var right=quiz.picked===quiz.answer;
 if(right)quiz.score++;
+else quiz.wrong.push({word:quiz.word,zh:quiz.zh,answer:quiz.answer,picked:quiz.picked});
 if(quiz.target){
 var qitem=memItemWord(quiz.target,quiz.ago,"word");
 qitem.mode="quiz";qitem.dir="w2a";
@@ -3507,11 +3558,17 @@ b.disabled=true;
 });
 var fb=$("quizFb");
 fb.innerHTML=(right?"✓ 答对了。":"X 不对，")+" <b>"+esc(quiz.word)+"</b> → <span class='mono'>"+esc(quiz.answer)+"</span>"+
-' <button type="button" class="nextbtn" id="quizNext">下一题</button>';
-document.querySelector(".quiz .score").textContent="得分 "+quiz.score+" / "+quiz.tried;
+' <button type="button" class="nextbtn" id="quizNext">'+quizNextLabel()+'</button>';
+document.querySelector(".quiz .score").textContent=quizScoreText();
 return;
 }
-if(el.id==="quizNext"){quiz.round++;renderQuiz();return;}
+if(el.id==="quizNext"){
+/* 最后一题答完就停在结果页，不循环回第一题 */
+if(quiz.round+1>=quiz.total){quiz.done=true;renderQuizDone();}
+else{quiz.round++;renderQuiz();}
+return;
+}
+if(el.id==="quizRestart"){quiz=freshQuiz(quiz.cycle+1);renderQuiz();return;}
 if(el.hasAttribute("data-arch")){
 selected=addDays(today,-Number(el.getAttribute("data-arch")));
 render(); switchPage("review"); $("scrollWrap").scrollTo({top:0,behavior:"smooth"});
@@ -5052,7 +5109,10 @@ $("lookupInput").addEventListener("blur",function(){setTimeout(syncKb,60);});
      同行不孤行；句子空计时不占位、对照参考右对齐；小测验选项等宽两列
    - 记忆日志与分析（2026-12-14）：每次训练/考试结果入日志并随
      shorthand.json 同步；正确率只算每天第一次回忆（重试答对不算记住）；
-     日志合并按 id 并集、清空时间戳防旧设备复活；分析区不横滚 */
+     日志合并按 id 并集、清空时间戳防旧设备复活；分析区不横滚
+   - 小测验一轮做完不循环（2026-12-14）：以前取模轮转，做完 8 题又从头
+     重复；现在每词一轮只出一次，做完停在结果页（列答错的），只有点
+     「重新做一轮」才重开且换顺序 */
 $("runSelfCheck").addEventListener("click",function(){
 var results=[];
 function check(name,fn){
@@ -5185,8 +5245,10 @@ var card=document.querySelector(".sentcard"),ta=card.querySelector("textarea").g
 var prim=card.querySelector(".sentactions .primary").getBoundingClientRect();
 var timer=card.querySelector(".timer");
 var sentOk=Math.abs(prim.right-ta.right)<=2&&(!timer.textContent?timer.getBoundingClientRect().width===0:true);
-var opts=document.querySelectorAll(".quiz .optbtn"),quizOk=opts.length===4;
-if(quizOk){
+var opts=document.querySelectorAll(".quiz .optbtn");
+/* 小测验本轮已做完时停在结果页、没有选项，也算对齐契约成立 */
+var quizOk=opts.length===4||(opts.length===0&&!!$("quizRestart"));
+if(opts.length===4){
 var o=[0,1,2,3].map(function(i){return opts[i].getBoundingClientRect();});
 quizOk=Math.abs(mid(o[0])-mid(o[1]))<o[0].height&&Math.abs(o[0].width-o[1].width)<=2&&
 Math.abs(o[0].left-o[2].left)<=2&&Math.abs(o[1].left-o[3].left)<=2;
@@ -5270,6 +5332,32 @@ var rev=document.querySelector(".revcard[data-rev]");
 ok=ok&&!!rev&&rev.getAttribute("role")==="button";
 $("dailyMode").hidden=wasHidden;switchPage(back);
 return ok?true:{ok:false,note:"分析区宽 "+(box?box.scrollWidth+"/"+box.clientWidth:"无")};
+});
+check("小测验一轮做完不循环：每词只出一次、完成停住、手动重做",function(){
+/* 出题顺序是当天词的排列：每个下标恰好一次，不取模重复 */
+var seeds=[5,1002,1999],permOk=true;
+seeds.forEach(function(seed){
+var order=quizOrder(8,seed),seen={};
+if(order.length!==8)permOk=false;
+order.forEach(function(i){if(seen[i]||i<0||i>7)permOk=false;seen[i]=1;});
+});
+/* 最后一题的按钮是「完成这一轮」；完成态没有选项、只有手动重做钮。
+   测完恢复原小测验状态和 DOM，不记记忆日志、不动进度 */
+var savedQuiz=quiz,savedHTML=$("quiz").innerHTML,labelOk=false,doneOk=false;
+try{
+quiz=freshQuiz(0);quiz.total=8;quiz.round=7;quiz.tried=8;quiz.score=6;
+quiz.wrong=[{word:"humidity",zh:"湿度",answer:"humdty",picked:"tdy"}];
+labelOk=quizNextLabel()==="完成这一轮";
+quiz.done=true;renderQuizDone();
+doneOk=document.querySelectorAll(".quiz .optbtn").length===0&&
+!!$("quizRestart")&&$("quiz").textContent.indexOf("本轮完成")!==-1&&
+$("quiz").textContent.indexOf("humdty")!==-1;
+renderQuiz(); /* done 时重渲染也只能停在结果页，不能自己出新题 */
+doneOk=doneOk&&document.querySelectorAll(".quiz .optbtn").length===0;
+}catch(e){quiz=savedQuiz;$("quiz").innerHTML=savedHTML;throw e;}
+quiz=savedQuiz;$("quiz").innerHTML=savedHTML;
+return permOk&&labelOk&&doneOk?true:
+{ok:false,note:"排列不重复 "+permOk+" / 完成按钮 "+labelOk+" / 完成停住 "+doneOk};
 });
 check("删掉的红点徽标没回来",function(){
 return !document.querySelector("nav.tabs .badge,nav.tabs .dot,nav.tabs .count");
