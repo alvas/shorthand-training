@@ -158,19 +158,20 @@ font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:25px;color:var(-
 line-height:1.25;min-height:31px;overflow-wrap:anywhere;
 }
 .wcard .abbr.hidden-abbr{filter:blur(9px);cursor:pointer;user-select:none}
-/* 简写行：简写 + ✎ 编辑钮同一行对齐，不另占一行（2026-12-14） */
-.wcard .abbrrow{display:flex;align-items:center;gap:8px}
-.wcard .abbrrow .abbr{flex:1;min-width:0}
+/* 简写行：简写 + ✎ 编辑钮同一行对齐，不另占一行（2026-12-14；
+   每日新词卡和间隔复习卡共用） */
+.abbrrow{display:flex;align-items:center;gap:8px}
+.abbrrow .abbr{flex:1;min-width:0}
 .editabbrbtn{flex:none;width:34px;height:34px;min-height:34px;border:1.5px solid var(--line);
 background:var(--card);color:var(--blue);border-radius:50%;font-size:15px;line-height:1;
 display:flex;align-items:center;justify-content:center;padding:0}
 .editabbrbtn:hover{background:var(--blue-soft)}
 .editabbrbtn[aria-expanded="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
 @media (prefers-color-scheme: dark){.editabbrbtn[aria-expanded="true"]{color:#0b1224}}
-.wcard .weditbox:empty{display:none}
-.wcard .editform{margin-top:9px;padding:10px}
-.wcard .editform label{font-size:12.5px}
-.wcard .editform input{flex:1 1 100%;font-size:17px}
+.wcard .weditbox:empty,.revcard .weditbox:empty{display:none}
+.wcard .editform,.revcard .editform{margin-top:9px;padding:10px}
+.wcard .editform label,.revcard .editform label{font-size:12.5px}
+.wcard .editform input,.revcard .editform input{flex:1 1 100%;font-size:17px}
 .customtag[hidden]{display:none}
 .wcard .zh{color:var(--muted);font-size:14px;line-height:1.5;flex:1}
 .donebtn{
@@ -2321,7 +2322,7 @@ var timers={};
 var revealedSet={}; /* 本轮已点开看过答案的卡（w0/s0…）：看过再点「想起来了」不算回忆成功 */
 var abbrShownAll=false; /* 复习日把简写全部显示出来过，同样不算回忆 */
 var lookupHistory=[];
-/* 我的写法覆盖（2026-12-14）：在每日新词卡点 ✎ 改的写法存进同一份
+/* 我的写法覆盖（2026-12-14）：在每日新词卡/间隔复习卡点 ✎ 改的写法存进同一份
    lookupHistory（custom=true），本地保存 + GitHub 同步 shorthand.json，
    之后每日训练、间隔复习、闪卡、考试、小测验和查询都按自己的写，
    不再被自动生成的写法覆盖（如 guarantee 自动 guarant → 改 guarnt）。 */
@@ -2360,6 +2361,24 @@ if(t&&effAbbr(t)!==quiz.answer)renderQuiz(dayContent.words.map(function(x){retur
 function closeWordEdits(){
 document.querySelectorAll("[data-wedit]").forEach(function(b){b.innerHTML="";});
 document.querySelectorAll("[data-edit-word]").forEach(function(b){b.setAttribute("aria-expanded","false");});
+}
+/* 间隔复习卡内容（未翻开/翻开共用）：简写旁 ✎ 可直接改成我的写法
+   （2026-12-14），未翻开时编辑框不显示原词，不剧透回忆；翻开后
+   ✎ 和编辑框保留在评分按钮上方。 */
+function revCardInner(r,i,flipped){
+var ce=customEntryFor(r.w.word);
+var html='<span class="when">'+r.when+'学过'+
+'<span class="customtag" data-customtag'+(ce?"":" hidden")+'>我的写法</span></span>'+
+'<span class="abbrrow"><span class="abbr">'+esc(effAbbr(r.w))+'</span>'+
+'<button type="button" class="editabbrbtn" data-edit-word="'+esc(r.w.word)+'" aria-expanded="false" aria-label="编辑这个简写，改成我的写法" title="改成我的写法">✎</button></span>';
+if(flipped)html+='<span class="full">'+esc(r.w.word)+'</span><span class="zh">'+esc(r.w.zh)+'</span>';
+else html+='<span class="hint">先读出原词，再点开</span>';
+html+='<div class="weditbox" data-wedit></div>';
+if(flipped)html+='<span class="revgrade">'+
+'<button type="button" class="yes" data-revgrade="'+i+'" data-revgrade-val="1" aria-pressed="false">记得</button>'+
+'<button type="button" class="no" data-revgrade="'+i+'" data-revgrade-val="0" aria-pressed="false">没想起</button>'+
+'</span>';
+return html;
 }
 
 var $=function(id){return document.getElementById(id);};
@@ -3008,9 +3027,7 @@ for(var i=0;i<p[1];i++) rev.push({when:p[0]+" 天前",w:pastWords[(i*3+p[0])%pas
 }
 $("revGrid").innerHTML=rev.map(function(r,i){
 return '<div class="revcard" data-rev="'+i+'" data-word="'+esc(r.w.word)+'" data-orig="'+esc(r.w.abbr)+'" role="button" tabindex="0" aria-expanded="false" aria-label="复习卡：'+esc(effAbbr(r.w))+'，点开看原词">'+
-'<span class="when">'+r.when+'学过</span>'+
-'<span class="abbr">'+esc(effAbbr(r.w))+'</span>'+
-'<span class="hint">先读出原词，再点开</span></div>';
+revCardInner(r,i,false)+'</div>';
 }).join("");
 window._revData=rev;
 window._sentData=sents;
@@ -3402,21 +3419,23 @@ var el=e.target.closest("[data-done],[data-missdone],[data-reveal],[data-reveal-
 if(!el)return;
 
 if(el.hasAttribute("data-edit-word")){
-var wcard=el.closest(".wcard"), wbox=wcard?wcard.querySelector("[data-wedit]"):null;
+var wcard=el.closest(".wcard,.revcard"), wbox=wcard?wcard.querySelector("[data-wedit]"):null;
 if(!wbox)return;
 if(wbox.innerHTML){closeWordEdits();return;}
 closeWordEdits();
 var wname=el.getAttribute("data-edit-word");
 var wce=customEntryFor(wname);
 var wcur=wce?wce.abbr:(wcard.getAttribute("data-orig")||"");
-wbox.innerHTML='<form class="editform" data-wedit-form="'+esc(wname)+'">'+
-'<label>改成你想要的写法（'+esc(wname)+'），保存后下次都按这个写</label>'+
+/* 未翻开的间隔复习卡：编辑框和保存提示都不出现原词，不剧透回忆 */
+var wquiet=wcard.classList.contains("revcard")&&!wcard.classList.contains("flipped");
+wbox.innerHTML='<form class="editform" data-wedit-form="'+esc(wname)+'"'+(wquiet?' data-wedit-quiet="1"':"")+'>'+
+'<label>'+(wquiet?"改成你想要的写法，保存后下次都按这个写":"改成你想要的写法（"+esc(wname)+"），保存后下次都按这个写")+'</label>'+
 '<input data-wedit-input type="text" value="'+esc(wcur)+'" maxlength="60" '+
 'autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" '+
-'aria-label="'+esc(wname)+' 的简写" />'+
+'aria-label="'+(wquiet?"简写":esc(wname)+" 的简写")+'" />'+
 '<button type="submit" class="actbtn save">保存</button>'+
 '<button type="button" class="actbtn" data-wedit-cancel="1">取消</button>'+
-(wce?'<button type="button" class="actbtn" data-wedit-restore="'+esc(wname)+'">恢复原写法</button>':"")+
+(wce?'<button type="button" class="actbtn" data-wedit-restore="'+esc(wname)+'"'+(wquiet?' data-wedit-quiet="1"':"")+'>恢复原写法</button>':"")+
 '</form>';
 el.setAttribute("aria-expanded","true");
 var winp=wbox.querySelector("[data-wedit-input]");
@@ -3426,7 +3445,7 @@ return;
 if(el.hasAttribute("data-wedit-cancel")){closeWordEdits();return;}
 if(el.hasAttribute("data-wedit-restore")){
 var wre=lookupEntryByKey(el.getAttribute("data-wedit-restore").toLowerCase());
-if(wre)restoreDefaultAbbr(wre); else closeWordEdits();
+if(wre)restoreDefaultAbbr(wre,el.hasAttribute("data-wedit-quiet")); else closeWordEdits();
 return;
 }
 if(el.hasAttribute("data-done")){
@@ -3534,18 +3553,12 @@ if(!remembered)toast("没想起的已记下来，记忆分析里会重点盯它�
 return;
 }
 if(el.hasAttribute("data-rev")){
+if(e.target.closest("[data-wedit]"))return; /* 编辑框里点输入/保存不翻卡 */
 var ri=Number(el.getAttribute("data-rev")), r=window._revData[ri];
 if(el.classList.contains("flipped"))return;
 el.classList.add("flipped");
 el.setAttribute("aria-expanded","true");
-el.innerHTML='<span class="when">'+r.when+'学过</span>'+
-'<span class="abbr">'+esc(effAbbr(r.w))+'</span>'+
-'<span class="full">'+esc(r.w.word)+'</span>'+
-'<span class="zh">'+esc(r.w.zh)+'</span>'+
-'<span class="revgrade">'+
-'<button type="button" class="yes" data-revgrade="'+ri+'" data-revgrade-val="1" aria-pressed="false">记得</button>'+
-'<button type="button" class="no" data-revgrade="'+ri+'" data-revgrade-val="0" aria-pressed="false">没想起</button>'+
-'</span>';
+el.innerHTML=revCardInner(r,ri,true);
 markDone("rev"+ri,true);
 return;
 }
@@ -4529,7 +4542,7 @@ function focusEditInput(){
 var inp=document.querySelector("[data-edit-input]");
 if(inp){inp.focus();inp.select();}
 }
-function saveCustomAbbr(entry,raw){
+function saveCustomAbbr(entry,raw,quiet){
 var value=String(raw||"").trim().replace(/\s+/g," ");
 if(!value){toast("简写不能为空，写一个你想要的写法。");focusEditInput();return;}
 if(value.length>60){toast("简写太长了，控制在 60 个字符以内。");focusEditInput();return;}
@@ -4552,11 +4565,12 @@ if(!clash)lookupHistory.forEach(function(e){
 if(e.key!==entry.key&&e.abbr.toLowerCase()===value.toLowerCase())clash=e.word;
 });
 toast(clash?("已保存为 "+value+"。注意它和 "+clash+" 的简写撞写，靠上下文区分。")
+:quiet?("已保存为 "+value+"，下次训练和查询都按这个写。")
 :/[\u4e00-\u9fff]/.test(entry.key)
 ?("已保存："+entry.word+" → "+value+"，下次查这个词按这个写。")
 :("已保存："+entry.word+" → "+value+"，下次训练和查询都按这个写。"));
 }
-function restoreDefaultAbbr(entry){
+function restoreDefaultAbbr(entry,quiet){
 if(/[\u4e00-\u9fff]/.test(entry.key))return; /* 中文简记是自己选的，没有原写法可恢复 */
 var built;
 if(entry.source==="phrase"){
@@ -4584,7 +4598,7 @@ closeWordEdits();
 if(lookupCurrentKey===entry.key)renderEntryResult(entry);
 renderHistory();
 refreshWordAbbrDOM();
-toast("已恢复原写法："+entry.word+" → "+entry.abbr+"。");
+toast(quiet?"已恢复原写法："+entry.abbr+"。":"已恢复原写法："+entry.word+" → "+entry.abbr+"。");
 }
 function renderLookupResult(entry){
 var srcLabel=entry.custom?"我的写法":
@@ -4815,7 +4829,7 @@ var winp=wform.querySelector("[data-wedit-input]");
 var wval=winp?String(winp.value||"").trim().replace(/\s+/g," "):"";
 if(!wval){toast("简写不能为空，写一个你想要的写法。");if(winp){winp.focus();winp.select();}return;}
 if(wval.length>60){toast("简写太长了，控制在 60 个字符以内。");if(winp){winp.focus();winp.select();}return;}
-saveCustomAbbr(ensureEntryForWord(wform.getAttribute("data-wedit-form")),wval);
+saveCustomAbbr(ensureEntryForWord(wform.getAttribute("data-wedit-form")),wval,wform.hasAttribute("data-wedit-quiet"));
 return;
 }
 var form=e.target.closest("[data-edit-form]");
@@ -5332,6 +5346,8 @@ $("lookupInput").addEventListener("blur",function(){setTimeout(syncKb,60);});
    - 速写练习区标题与按钮同一行、无「已锁定」提示（2026-12-14）
    - 每日新词卡 ✎ 改我的写法并复现（2026-12-14）：guarantee 改 guarnt 后
      训练/复习/闪卡/考试/查询都按 guarnt，不被自动写法覆盖
+   - 间隔复习卡 ✎ 编辑（2026-12-14）：以前复习卡只能翻开评分、改不了
+     简写；现在简写旁有 ✎，未翻开也能改且编辑框不露原词，点编辑不翻卡
    - 全面排查不对齐/浪费空间（2026-12-14）：头卡无重复日期印章、标题
      一行、进度并进头卡；所有小节标题行单行；记忆曲线一行；设置三按钮
      同行不孤行；句子空计时不占位、对照参考右对齐；小测验选项等宽两列
@@ -5507,6 +5523,35 @@ ok=br.height>0&&Math.abs(mid(br)-mid(ar))<Math.max(br.height,ar.height);
 }
 $("dailyMode").hidden=wasHidden;switchPage(back);
 return ok?true:{ok:false,note:"找不到 ✎ 或与简写不在同一行"};
+});
+check("间隔复习卡有 ✎ 编辑钮、点编辑不翻卡且不露原词",function(){
+var back=currentPage,wasHidden=$("dailyMode").hidden;
+switchPage("review");$("dailyMode").hidden=false;
+closeWordEdits();
+var cards=document.querySelectorAll(".revcard[data-rev]");
+var ok=cards.length>0,note="";
+for(var i=0;i<cards.length&&ok;i++){
+var b=cards[i].querySelector("[data-edit-word]");
+ok=!!b&&b.textContent.trim()==="✎"&&!!cards[i].querySelector("[data-wedit]")&&
+!!cards[i].querySelector(".abbrrow .abbr");
+if(!ok)note="第 "+(i+1)+" 张复习卡缺 ✎/编辑框/简写行";
+}
+var fresh=null;
+for(var j=0;j<cards.length;j++)if(!cards[j].classList.contains("flipped")){fresh=cards[j];break;}
+if(ok&&fresh){
+var word=fresh.getAttribute("data-word");
+var origFocus=HTMLElement.prototype.focus;
+HTMLElement.prototype.focus=function(){};
+try{fresh.querySelector("[data-edit-word]").click();}catch(e){}
+HTMLElement.prototype.focus=origFocus;
+var box=fresh.querySelector("[data-wedit]");
+ok=!fresh.classList.contains("flipped")&&!!box.querySelector("[data-wedit-form]")&&
+box.textContent.indexOf(word)===-1;
+if(!ok)note="点 ✎ 后翻卡了或编辑框露了原词";
+closeWordEdits();
+}
+$("dailyMode").hidden=wasHidden;switchPage(back);
+return ok?true:{ok:false,note:note||"找不到间隔复习卡"};
 });
 check("我的写法覆盖自动写法（guarantee → guarnt 复现）",function(){
 var saved=lookupHistory;
