@@ -510,35 +510,27 @@ background:repeating-linear-gradient(180deg, transparent 0 35px, var(--rule) 35p
 .rule p{margin:0;color:var(--muted);font-size:14.5px;line-height:1.65}
 .rule .eg{font-family:"IBM Plex Mono",monospace;color:var(--accent);font-weight:600}
 
-/* archive：滚筒，一次露 7 天，拖动吸附到下 7 天（最近 7 天 ⇄ 更早 7 天） */
-.archdrum{position:relative}
+/* archive：一次显示 7 天，往前/往后按钮翻页（最近 7 天 ⇄ 更早 7 天），
+   不用内层滚动，避免和页面滚动打架（2026-12-14 改掉滚筒双滚动） */
 .archlist{
-display:block;height:calc(7 * 50px);overflow-y:auto;
-scroll-snap-type:y mandatory;
--webkit-overflow-scrolling:touch;scrollbar-width:thin;
 background:var(--card);border:1.5px solid var(--line);border-radius:18px;box-shadow:var(--shadow);
+overflow:hidden;
 }
-@media (pointer:coarse){.archlist{scrollbar-width:none}.archlist::-webkit-scrollbar{display:none}}
-.archpage{height:100%;display:flex;flex-direction:column;scroll-snap-align:start;scroll-snap-stop:always}
 .archbtn{
-flex:1 1 0;min-height:0;display:flex;justify-content:space-between;align-items:center;gap:14px;
+display:flex;justify-content:space-between;align-items:center;gap:14px;height:50px;
 text-align:left;width:100%;background:transparent;border:none;border-bottom:1px solid var(--rule);
-border-radius:0;padding:0 28px 0 16px;color:var(--ink);will-change:transform,opacity;
+border-radius:0;padding:0 16px;color:var(--ink);
 }
-.archpage .archbtn:last-child{border-bottom:none}
+.archlist .archbtn:last-child{border-bottom:none}
 .archbtn:hover{background:color-mix(in srgb,var(--blue-soft) 45%,transparent)}
 .archbtn.current{background:var(--accent-soft)}
 .archbtn .ad{flex:0 0 auto;font-weight:800;font-size:15px;white-space:nowrap}
 .archbtn .ad span{color:var(--muted);font-weight:600;font-size:13px;margin-left:7px}
 .archbtn .aw{font-family:"IBM Plex Mono",monospace;color:var(--muted);font-size:13.5px;text-align:right;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .archbtn .tag{font-size:12px;font-weight:800;color:var(--accent);white-space:nowrap}
-.archfade{position:absolute;left:1.5px;right:1.5px;height:50px;pointer-events:none;z-index:2}
-.archfade.top{top:1.5px;border-radius:17px 17px 0 0;background:linear-gradient(180deg,color-mix(in srgb,var(--card) 42%,transparent),transparent)}
-.archfade.bottom{bottom:1.5px;border-radius:0 0 17px 17px;background:linear-gradient(0deg,color-mix(in srgb,var(--card) 42%,transparent),transparent)}
-.archdots{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;z-index:3;pointer-events:none}
-.archdots span{width:6px;height:6px;border-radius:99px;background:var(--line);transition:height .25s ease,background .25s ease}
-.archdots span.on{background:var(--accent);height:18px}
-@media (prefers-reduced-motion: reduce){.archdots span{transition:none}}
+.archpager{display:flex;align-items:center;gap:10px;margin-top:10px}
+.archpager .navbtn{flex:1;padding:7px 4px;white-space:nowrap}
+.archpager .archpg{flex:0 0 auto;color:var(--muted);font-size:13.5px;font-weight:700;white-space:nowrap}
 
 .routine{
 margin-top:14px;background:var(--ink);color:var(--paper);border-radius:var(--radius);
@@ -634,10 +626,9 @@ body{height:auto;overflow:visible}
 body{background:#fff}
 .wrap{padding:10px}
 .answer{display:block}
-.archlist{height:auto;overflow:visible;box-shadow:none}
-.archpage{height:auto}
-.archbtn{min-height:48px;transform:none!important;opacity:1!important}
-.archfade,.archdots{display:none}
+.archlist{box-shadow:none}
+.archbtn{min-height:48px}
+.archpager{display:none}
 .wcard,.scard,.sentcard,.revcard,.rule{box-shadow:none;break-inside:avoid}
 }
 </style>
@@ -772,13 +763,13 @@ body{background:#fff}
 <section aria-labelledby="h-archive">
 <div class="sechead">
 <h2 id="h-archive">历史归档</h2>
-<span class="sub" id="archSub" aria-live="polite">最近 7 天 · 上滑看更早 7 天</span>
+<span class="sub" id="archSub" aria-live="polite">最近 7 天 · 点任意一天回去复习</span>
 </div>
-<div class="archdrum">
-<div class="archlist" id="archList" tabindex="0" role="region" aria-label="历史归档滚筒：显示最近七天，上滑看更早七天，下滑回最近七天，点任意一天回去复习"></div>
-<div class="archfade top" aria-hidden="true"></div>
-<div class="archfade bottom" aria-hidden="true"></div>
-<div class="archdots" id="archDots" aria-hidden="true"><span class="on"></span><span></span></div>
+<div class="archlist" id="archList" role="region" aria-label="历史归档：一次显示七天，用下面按钮往前或往后翻页，点任意一天回去复习"></div>
+<div class="archpager">
+<button class="navbtn" id="archEarlier" type="button" aria-label="往前翻页，看更早七天">← 更早 7 天</button>
+<span class="archpg" id="archPg" aria-live="polite">第 1 / 2 页</span>
+<button class="navbtn" id="archLater" type="button" aria-label="往后翻页，回最近七天" disabled>最近 7 天 →</button>
 </div>
 </section>
 </div>
@@ -3341,15 +3332,15 @@ $("examFoot").innerHTML='<div class="examfb" aria-live="polite">'+
 $("examNext").addEventListener("click",function(){ex.idx++;ex.answered=false;renderExam();});
 }
 
-/* 历史归档滚筒：共 14 天分两筒，每筒 7 天。默认露最近 7 天，
-   上滑吸附到更早 7 天，下滑回最近 7 天，不再把页面拖长。 */
+/* 历史归档：共 14 天分两页，每页 7 天。默认最近 7 天，
+   点「更早 7 天 / 最近 7 天」按钮翻页，不用内层滚动，
+   免得和页面滚动打架（2026-12-14 改掉滚筒双滚动）。 */
 var archPage=0;
 function renderArchive(){
+archPage=Math.max(0,Math.min(1,archPage));
 var html="";
-for(var p=0;p<2;p++){
-html+='<div class="archpage">';
 for(var j=0;j<7;j++){
-var i=p*7+j;
+var i=archPage*7+j;
 var d=addDays(today,-i);
 var c=getDayContent(d);
 var cur=dayNum(d)===dayNum(selected);
@@ -3359,52 +3350,14 @@ html+='<button type="button" class="archbtn'+(cur?" current":"")+'" data-arch="'
 '<span class="ad">'+(d.getMonth()+1)+" 月 "+d.getDate()+" 日"+'<span>'+WEEK[d.getDay()]+'</span>'+tags+'</span>'+
 '<span class="aw">'+esc(c.words.slice(0,2).map(function(x){return effAbbr(x.w);}).join(" · "))+' …</span></button>';
 }
-html+='</div>';
+$("archList").innerHTML=html;
+$("archSub").textContent=(archPage===0?"最近 7 天":"更早 7 天")+" · 点任意一天回去复习";
+$("archPg").textContent="第 "+(archPage+1)+" / 2 页";
+$("archEarlier").disabled=archPage>=1;
+$("archLater").disabled=archPage<=0;
 }
-var list=$("archList");
-list.innerHTML=html;
-if(list.clientHeight)list.scrollTop=archPage*list.clientHeight;
-updateArchDrum();
-}
-function updateArchDrum(){
-var list=$("archList");
-if(!list||!list.clientHeight)return; /* 记录页没打开时高度为 0，打开时再校准 */
-var pageH=list.clientHeight;
-archPage=Math.max(0,Math.min(1,Math.round(list.scrollTop/pageH)));
-var dots=$("archDots").children;
-for(var i=0;i<dots.length;i++)dots[i].classList.toggle("on",i===archPage);
-$("archSub").textContent=archPage===0?"最近 7 天 · 上滑看更早 7 天":"更早 7 天 · 下滑回最近 7 天";
-/* 滚筒感：离中心越远的行越倾斜、越淡，中心行平直清晰 */
-var center=list.scrollTop+pageH/2,rowH=pageH/7;
-var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-list.querySelectorAll(".archbtn").forEach(function(b,idx){
-if(reduced){b.style.transform="";b.style.opacity="";return;}
-var t=((idx+0.5)*rowH-center)/(3.5*rowH);
-t=Math.max(-1,Math.min(1,t));
-var a=Math.abs(t);
-b.style.transform="perspective(720px) rotateX("+(-t*16).toFixed(2)+"deg) scale("+(1-a*0.025).toFixed(3)+")";
-b.style.opacity=(1-a*0.2).toFixed(3);
-});
-}
-var archRaf=false;
-$("archList").addEventListener("scroll",function(){
-if(archRaf)return;
-archRaf=true;
-requestAnimationFrame(function(){archRaf=false;updateArchDrum();});
-},{passive:true});
-$("archList").addEventListener("keydown",function(e){
-var dir=0;
-if(e.key==="ArrowDown"||e.key==="PageDown")dir=1;
-else if(e.key==="ArrowUp"||e.key==="PageUp")dir=-1;
-else if(e.key==="Home")dir=-99;
-else if(e.key==="End")dir=99;
-else return;
-e.preventDefault();
-var list=$("archList");
-var target=dir===99?1:dir===-99?0:Math.max(0,Math.min(1,archPage+dir));
-list.scrollTo({top:target*list.clientHeight,
-behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
-});
+$("archEarlier").addEventListener("click",function(){archPage=1;renderArchive();});
+$("archLater").addEventListener("click",function(){archPage=0;renderArchive();});
 
 /* 规则（静态渲染一次） */
 $("rules").innerHTML=RULES.map(function(r){
@@ -5102,10 +5055,6 @@ $("lookupDock").hidden=name!=="lookup";
 $("scrollWrap").scrollTop=pageScroll[name]||0;
 if(name==="history"){
 renderMemoryAnalysis();
-/* 归档滚筒在隐藏时高度为 0，打开后回到上次那筒（首次是最近 7 天）并校准倾斜 */
-var al=$("archList");
-al.scrollTop=archPage*al.clientHeight;
-updateArchDrum();
 }
 }
 document.querySelectorAll("nav.tabs button[data-page]").forEach(function(btn){
@@ -5163,7 +5112,9 @@ $("lookupInput").addEventListener("blur",function(){setTimeout(syncKb,60);});
    - 短词不进训练（2026-12-14）：两三个字母的词（如 how、gym）本身够短，
      以前还会出现在间隔复习卡上；现在训练池只留 4 字母以上 + 经典强
      缩写例外（why→y、you→u、see→c、and→&、or→/、for→4、to→2、at→@、
-     数字词→数字），只省一个字母的 day→dy、tax→tx 也不练；查询仍可查 */
+     数字词→数字），只省一个字母的 day→dy、tax→tx 也不练；查询仍可查
+   - 历史归档双滚动（2026-12-14）：以前归档是内层滚筒，和页面滚动打架；
+     现在一次显示 7 天，「更早 7 天 / 最近 7 天」按钮翻页，无内层滚动 */
 $("runSelfCheck").addEventListener("click",function(){
 var results=[];
 function check(name,fn){
@@ -5456,6 +5407,28 @@ singleWordResult("for",true).abbr==="4";
 });
 check("删掉的红点徽标没回来",function(){
 return !document.querySelector("nav.tabs .badge,nav.tabs .dot,nav.tabs .count");
+});
+check("历史归档无双滚动：一次 7 天、按钮翻页",function(){
+var list=$("archList"),earlier=$("archEarlier"),later=$("archLater");
+if(!list||!earlier||!later)return{ok:false,note:"没找到归档列表或翻页按钮"};
+var oy=getComputedStyle(list).overflowY;
+if(oy==="auto"||oy==="scroll")return{ok:false,note:"归档又有内层滚动了（overflow-y:"+oy+"）"};
+if(document.querySelector(".archdrum,.archfade,.archdots"))
+return{ok:false,note:"旧滚筒元素回来了"};
+var saved=archPage;
+archPage=0;renderArchive();
+var rows=list.querySelectorAll(".archbtn");
+var first0=rows.length?rows[0].getAttribute("data-arch"):"";
+var ok0=rows.length===7&&first0==="0"&&!earlier.disabled&&later.disabled;
+earlier.click();
+rows=list.querySelectorAll(".archbtn");
+var ok1=rows.length===7&&rows[0].getAttribute("data-arch")==="7"&&
+earlier.disabled&&!later.disabled&&$("archPg").textContent.indexOf("2")!==-1;
+later.click();
+rows=list.querySelectorAll(".archbtn");
+var ok2=rows.length===7&&rows[0].getAttribute("data-arch")==="0";
+archPage=saved;renderArchive();
+return (ok0&&ok1&&ok2)?true:{ok:false,note:"最近页 "+ok0+" / 更早页 "+ok1+" / 翻回 "+ok2};
 });
 var manual=[
 "真机：在句子速记框打拼音，候选栏有中文候选词可选",
