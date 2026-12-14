@@ -173,14 +173,18 @@ padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;
 .lookupform input{
 flex:1;min-width:0;font:inherit;font-family:"IBM Plex Mono",ui-monospace,monospace;
 font-size:17px;font-weight:600;color:var(--ink);background:var(--paper);
-border:1.5px solid var(--line);border-radius:999px;padding:0 18px;height:48px;
+border:1.5px solid var(--line);border-radius:999px;padding:0 46px 0 18px;height:48px;
 }
+/* 清除同查词复习：输入框右端内嵌一个小 ✕ 圆钮，不再占一颗药丸按钮的宽度 */
 .lookupclear{
-border:1.5px solid var(--line);background:var(--card);color:var(--muted);
-border-radius:999px;width:72px;height:48px;flex:none;padding:0;
-font-weight:700;font-size:15px;white-space:nowrap;
+position:absolute;right:9px;top:50%;transform:translateY(-50%);
+width:30px;height:30px;min-height:30px;border:0;border-radius:50%;padding:0;
+background:var(--blue-soft);color:var(--blue);
+font-size:14px;font-weight:700;line-height:1;
+display:flex;align-items:center;justify-content:center;
 }
-.lookupclear:active{color:var(--accent);background:var(--accent-soft);border-color:var(--accent)}
+.lookupclear:active{background:var(--blue);color:#fff}
+@media (prefers-color-scheme: dark){.lookupclear:active{color:#0b1224}}
 .lookupclear:disabled{opacity:.42;cursor:default}
 .lookupform input::placeholder{color:var(--faint);font-family:"Noto Sans SC",sans-serif;font-weight:500;font-size:16px}
 .lookupbtn{border:none;background:var(--blue);color:#fff;border-radius:999px;width:84px;height:48px;flex:none;padding:0;font-weight:800;font-size:16px;white-space:nowrap}
@@ -240,7 +244,6 @@ border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44
 @media (max-width:640px){
 .wcard .abbr{font-size:23px}
 .lookupform input{font-size:16px}
-.lookupclear{width:64px}
 .lookupbtn{width:76px}
 .lresult .labbr{font-size:35px}
 }
@@ -698,8 +701,8 @@ body{background:#fff}
 <label class="sr-only" for="lookupInput">输入英文单词查简写</label>
 <span class="lookupinputwrap">
 <input id="lookupInput" type="text" placeholder="输入英文单词" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" />
+<button class="lookupclear" id="clearLookup" type="button" aria-label="清除输入和结果" title="清除输入和结果" disabled>✕</button>
 </span>
-<button class="lookupclear" id="clearLookup" type="button" aria-label="清除输入和结果" disabled>清除</button>
 <button class="lookupbtn" id="lookupBtn" type="submit">查询</button>
 </form>
 </div>
@@ -3212,7 +3215,7 @@ var top=cands[0];
 return{word:word,abbr:top.abbr,zh:"",cat:"",source:"gen",
 label:top.label,why:top.why,candidates:cands};
 }
-/* 底部清除按钮：有输入或有结果时可用，点一下两者一起清空（记录和训练不动） */
+/* 输入框里的 ✕ 清除按钮（同查词复习）：有输入或有结果时可用，点一下两者一起清空（记录和训练不动） */
 function syncLookupClear(){
 $("clearLookup").disabled=!($("lookupInput").value||$("lookupResult").innerHTML);
 $("lookupEmpty").hidden=!!$("lookupResult").innerHTML;
