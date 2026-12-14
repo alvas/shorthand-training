@@ -342,6 +342,60 @@ border-radius:14px;padding:10px 14px;font-size:17px;font-weight:600;min-height:4
 .modeend .wronglist .mono{color:var(--accent);font-weight:700}
 .modebtns{display:flex;gap:10px;max-width:440px;margin:0 auto}
 
+/* ---------- 记忆日志与分析（2026-12-14）：记录页顶部，紧凑条形图，
+   标签+条+数值同一行，手机上不横滚、不占两行 ---------- */
+.memcard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:13px 16px 14px}
+.memempty{color:var(--muted);font-size:14.5px;line-height:1.65}
+.memchips{display:flex;flex-wrap:wrap;gap:8px}
+.memchip{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:7px 12px;font-size:13px;color:var(--muted);font-weight:600}
+.memchip b{font-family:"IBM Plex Mono",monospace;font-size:16px;color:var(--ink);margin-right:3px}
+.memcard h4{margin:15px 0 5px;font-size:14.5px;font-weight:800}
+.memcard h4:first-child{margin-top:2px}
+.memcard h4 .sub{color:var(--faint);font-size:12.5px;font-weight:600;margin-left:7px}
+.mrow{display:flex;align-items:center;gap:9px;padding:3.5px 0}
+.mrow .mlab{flex:0 0 88px;font-size:13.5px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow .mtrack{flex:1;min-width:0;height:10px;background:var(--line);border-radius:99px;overflow:hidden}
+.mrow .mfill{height:100%;border-radius:99px;background:var(--teal)}
+.mrow .mfill.mid{background:var(--amber)}
+.mrow .mfill.low{background:var(--accent)}
+.mrow .mval{flex:none;min-width:92px;text-align:right;font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:700;white-space:nowrap}
+.mrow .mval span{color:var(--faint);font-weight:500}
+.memweak{display:grid}
+.memweak .wrow{display:flex;align-items:baseline;gap:9px;padding:6px 0;border-top:1px solid var(--rule)}
+.memweak .wrow:first-child{border-top:none}
+.memweak .wmain{flex:1;min-width:0;font-size:15px;font-weight:700;overflow-wrap:anywhere}
+.memweak .wmain .wa{font-family:"IBM Plex Mono",monospace;color:var(--accent);font-weight:700;margin-left:7px}
+.memweak .wmain .wz{color:var(--muted);font-size:13px;font-weight:500;margin-left:7px}
+.memweak .wmeta{flex:none;font-size:12.5px;color:var(--muted);font-weight:600;white-space:nowrap}
+.memweak .wmeta b{color:var(--accent)}
+.memtrend{display:flex;align-items:flex-end;gap:4px;margin-top:4px}
+.memtrend .tcol{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px}
+.memtrend .tpct{font-family:"IBM Plex Mono",monospace;font-size:10px;font-weight:700;color:var(--muted);white-space:nowrap}
+.memtrend .tbar{width:100%;max-width:24px;border-radius:4px 4px 2px 2px;background:var(--teal);min-height:3px}
+.memtrend .tbar.mid{background:var(--amber)}
+.memtrend .tbar.low{background:var(--accent)}
+.memtrend .tbar.none{background:var(--line)}
+.memtrend .tdate{font-size:10px;color:var(--faint);white-space:nowrap}
+.meminsights{margin:4px 0 0;padding-left:19px;color:var(--muted);font-size:14px;line-height:1.65}
+.meminsights li{margin:3px 0}
+.meminsights b{color:var(--ink)}
+.memnote{color:var(--faint);font-size:12.5px;line-height:1.6;margin-top:9px}
+.membtns{display:flex;gap:8px;flex-wrap:nowrap;margin-top:13px}
+.membtns>*{flex:1;white-space:nowrap;min-height:44px;padding:0 6px;font-size:14px}
+/* 间隔复习卡翻开后的记得/没想起：同行两颗小按钮，只在翻开后出现 */
+.revcard{cursor:pointer}
+.revgrade{display:flex;gap:8px;margin-top:9px}
+.revgrade button{flex:1;border:1.5px solid var(--line);background:var(--card);color:var(--muted);
+border-radius:999px;min-height:38px;font-size:13.5px;font-weight:800;padding:4px 6px;white-space:nowrap}
+.revgrade button[aria-pressed="true"].yes{background:var(--teal-soft);border-color:var(--teal);color:var(--teal)}
+.revgrade button[aria-pressed="true"].no{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.revgrade button:disabled{opacity:.45;cursor:default}
+.revgrade button[aria-pressed="true"]:disabled{opacity:1}
+/* 词卡/标记卡按钮行：复习日「想起来了 + 没想起」同一行，不另占一行 */
+.cardactions{display:flex;gap:8px;flex-wrap:wrap;margin-top:7px}
+.cardactions .donebtn{margin-top:0}
+.donebtn.miss[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+
 /* quiz */
 .quiz{
 margin-top:14px;background:var(--blue-soft);border:1.5px solid color-mix(in srgb,var(--blue) 35%,transparent);
@@ -689,11 +743,25 @@ body{background:#fff}
 
 <!-- ============ 记录 ============ -->
 <div class="page" id="page-history">
+<section aria-labelledby="h-memory">
+<div class="sechead">
+<h2 id="h-memory">记忆分析</h2>
+<span class="sub" id="memSub">每次训练、考试的结果自动记下来</span>
+</div>
+<div class="memcard" id="memoryAnalysis"></div>
+</section>
+
+<section aria-labelledby="h-lookuphist">
+<div class="sechead">
+<h2 id="h-lookuphist">我查过的简写</h2>
+<span class="sub">点一条看简写，可编辑、删除</span>
+</div>
 <div class="histtools">
 <button class="actbtn" id="copyHist" type="button" hidden>复制记录</button>
 <button class="actbtn" id="clearHist" type="button" hidden>清空记录</button>
 </div>
 <div class="histlist" id="histList"></div>
+</section>
 
 <section aria-labelledby="h-archive">
 <div class="sechead">
@@ -713,7 +781,7 @@ body{background:#fff}
 <div class="page" id="page-settings">
 <div class="setcard">
 <h3>GitHub 同步（和查词复习共用一个仓库）</h3>
-<p>记录同步到查词复习共用的私有仓库 <strong>alvas/word-review-data</strong>，存成 <code>shorthand.json</code>（查词是 <code>records.json</code>，互不覆盖）。令牌用同一个，粘贴到下面即可；只保存在这台设备，不会上传。</p>
+<p>查过的简写和记忆日志同步到查词复习共用的私有仓库 <strong>alvas/word-review-data</strong>，存成 <code>shorthand.json</code>（查词是 <code>records.json</code>，互不覆盖）。令牌用同一个，粘贴到下面即可；只保存在这台设备，不会上传。</p>
 <div class="ghfield">
 <label for="ghRepo">私有仓库（用户名/仓库名）</label>
 <input id="ghRepo" type="text" value="alvas/word-review-data" placeholder="alvas/word-review-data" autocomplete="off" autocapitalize="off" spellcheck="false" />
@@ -2189,6 +2257,8 @@ var quiz={round:0,answer:null,picked:null,score:0,tried:0};
 var reviewMode="daily"; /* daily 每日训练 / flash 闪卡 / exam 考试 */
 var dayContent=null, dayRev=[]; /* render() 存下当天内容，闪卡与考试从这里出题 */
 var timers={};
+var revealedSet={}; /* 本轮已点开看过答案的卡（w0/s0…）：看过再点「想起来了」不算回忆成功 */
+var abbrShownAll=false; /* 复习日把简写全部显示出来过，同样不算回忆 */
 var lookupHistory=[];
 /* 我的写法覆盖（2026-12-14）：在每日新词卡点 ✎ 改的写法存进同一份
    lookupHistory（custom=true），本地保存 + GitHub 同步 shorthand.json，
@@ -2244,10 +2314,529 @@ if(on)completed.add(key);else completed.delete(key);
 updateProgress();
 }
 
+/* ================= 记忆日志与分析（2026-12-14） =================
+   每次训练/考试的结果都记成一条事件：闪卡记得/不记得、考试对错、
+   小测验对错、句子抓没抓住重点、间隔复习卡记得/没想起、复习日
+   想起来了/没想起；学习日的「练过了」和翻卡只记练习次数（无对错）。
+   每条带：模式、类型、方向、间隔天数（距上次练这个条目/距学过）、
+   词长、是否有符号、是不是我的写法、类目、用时。日志存本机
+   localStorage，并随 shorthand.json 同步到同一个 GitHub 私有仓库
+   （memoryEvents 字段，和 entries 并排）；合并按事件 id 取并集，
+   清空日志用 memoryClearedAt 时间戳防旧设备把日志同步回来。
+   分析只用「每个条目每天第一次回忆」算正确率：同一天重试答对、
+   重考答对不算记住，免得把记忆高估。 */
+var MEMORY_STORE_KEY="shorthand-training:memory-log:v1";
+var MEMORY_MAX=5000;
+var memoryEvents=[], memoryClearedAt=0;
+var MEM_MODES=["daily","flash","exam","quiz"];
+var MEM_KINDS=["word","rev","sym","sent"];
+var MEM_DIRS=["w2a","a2w","m2s","s2m","sent"];
+var MEM_KIND_LABEL={word:"单词",rev:"间隔复习卡",sym:"速写标记",sent:"句子"};
+var MEM_DIR_LABEL={w2a:"词 → 简写",a2w:"简写 → 词",m2s:"含义 → 标记",s2m:"标记 → 含义",sent:"句子抓重点"};
+var MEM_MODE_LABEL={daily:"每日训练",flash:"闪卡",exam:"考试",quiz:"小测验"};
+function memClampNum(v,max){
+var n=Math.floor(Number(v));
+return isFinite(n)&&n>=0?Math.min(n,max):null;
+}
+function cleanMemoryEvent(raw){
+if(!raw||typeof raw!=="object")return null;
+var ts=Math.floor(Number(raw.ts));
+var label=String(raw.label||"").trim().slice(0,120);
+if(!isFinite(ts)||ts<=0||!label)return null;
+var d=new Date(ts);
+var date=/^\d{4}-\d{2}-\d{2}$/.test(String(raw.date||""))?String(raw.date):isoDate(d);
+return{
+id:String(raw.id||("x"+ts+"-"+label)).slice(0,60),
+ts:ts,date:date,
+contentDate:/^\d{4}-\d{2}-\d{2}$/.test(String(raw.contentDate||""))?String(raw.contentDate):date,
+mode:MEM_MODES.indexOf(raw.mode)>=0?raw.mode:"daily",
+kind:MEM_KINDS.indexOf(raw.kind)>=0?raw.kind:"word",
+dir:MEM_DIRS.indexOf(raw.dir)>=0?raw.dir:"w2a",
+itemId:String(raw.itemId||label).slice(0,160),
+label:label,
+answer:String(raw.answer||"").slice(0,120),
+zh:String(raw.zh||"").slice(0,120),
+cat:String(raw.cat||"").slice(0,60),
+result:(raw.result===1||raw.result===0)?raw.result:null,
+grade:String(raw.grade||"").slice(0,30),
+attempt:memClampNum(raw.attempt,99)||1,
+latencyMs:memClampNum(raw.latencyMs,600000),
+learnedAgo:memClampNum(raw.learnedAgo,3650),
+intervalDays:memClampNum(raw.intervalDays,3650),
+gapDays:memClampNum(raw.gapDays,3650),
+len:memClampNum(raw.len,500),
+abbrLen:memClampNum(raw.abbrLen,200),
+symbol:!!raw.symbol,custom:!!raw.custom,
+picked:String(raw.picked||"").slice(0,120),
+session:String(raw.session||"").slice(0,40)
+};
+}
+function serializeMemoryEvent(e){
+return cleanMemoryEvent(e);
+}
+function memSortEvents(list){
+return list.slice().sort(function(a,b){
+return a.ts-b.ts||(a.id<b.id?-1:a.id>b.id?1:0);
+});
+}
+function pruneMemoryEvents(list){
+list=memSortEvents(list);
+if(list.length<=MEMORY_MAX)return list;
+var excess=list.length-MEMORY_MAX, kept=[];
+/* 超上限先丢最旧的无对错练习记录，带对错的结果留得久一点 */
+list.forEach(function(e){
+if(excess>0&&e.result===null){excess--;return;}
+kept.push(e);
+});
+return kept.slice(kept.length-MEMORY_MAX);
+}
+function saveMemoryLocal(){
+try{
+window.localStorage.setItem(MEMORY_STORE_KEY,JSON.stringify({
+events:memoryEvents.map(serializeMemoryEvent),clearedAt:memoryClearedAt}));
+}catch(err){}
+}
+function loadMemoryState(){
+try{
+var raw=window.localStorage.getItem(MEMORY_STORE_KEY);
+if(!raw)return;
+var data=JSON.parse(raw);
+memoryClearedAt=memClampNum(data&&data.clearedAt,9007199254740991)||0;
+var list=[];
+(data&&Array.isArray(data.events)?data.events:[]).forEach(function(r){
+var e=cleanMemoryEvent(r);
+if(e&&e.ts>memoryClearedAt)list.push(e);
+});
+memoryEvents=pruneMemoryEvents(list);
+}catch(err){memoryEvents=[];}
+}
+function memDaysBetween(a,b){
+function p(s){var x=String(s).split("-");return Date.UTC(Number(x[0]),Number(x[1])-1,Number(x[2]));}
+return Math.round((p(b)-p(a))/86400000);
+}
+function memItemWord(w,ago,kind){
+var ab=effAbbr(w);
+return{itemId:"w:"+String(w.word).toLowerCase(),kind:kind||"word",
+label:w.word,answer:ab,zh:w.zh||"",cat:w.cat||"",
+len:String(w.word).length,abbrLen:primaryAbbr(ab).length,
+symbol:!!symbolHead(ab),custom:!!customEntryFor(w.word),
+learnedAgo:(ago==null?0:ago)};
+}
+function memItemSym(s,ago){
+return{itemId:"s:"+s[1],kind:"sym",label:s[1],answer:s[0],zh:"",cat:"速写标记",
+len:String(s[0]).length,abbrLen:String(s[0]).length,symbol:true,custom:false,
+learnedAgo:(ago==null?0:ago)};
+}
+function memItemSent(lang,d,ago){
+return{itemId:"sent:"+lang+":"+String(d[0]).slice(0,60),kind:"sent",
+label:String(d[0]).slice(0,120),answer:String(d[2]).slice(0,120),zh:"",
+cat:lang==="en"?"英文句子":"中文句子",len:String(d[0]).length,abbrLen:null,
+symbol:false,custom:false,learnedAgo:(ago==null?0:ago)};
+}
+function logMemory(partial){
+var now=Date.now(), date=isoDate(new Date(now));
+/* 间隔 = 距上次练这个条目的天数（只看更早的日期：同一天刚翻开
+   答案再评分，间隔不能被算成 0）；从没练过就用距学过的天数。 */
+var lastDate=null;
+memoryEvents.forEach(function(e){
+if(e.itemId===partial.itemId&&e.date<date&&(!lastDate||e.date>lastDate))lastDate=e.date;
+});
+var intervalDays=lastDate?memDaysBetween(lastDate,date):null;
+var ev=cleanMemoryEvent({
+id:now.toString(36)+"-"+Math.floor(Math.random()*1e9).toString(36),
+ts:now,date:date,contentDate:isoDate(selected),
+mode:partial.mode,kind:partial.kind,dir:partial.dir,itemId:partial.itemId,
+label:partial.label,answer:partial.answer,zh:partial.zh,cat:partial.cat,
+result:partial.result,grade:partial.grade,attempt:partial.attempt,
+latencyMs:partial.latencyMs,learnedAgo:partial.learnedAgo,
+intervalDays:intervalDays,
+gapDays:intervalDays!=null?intervalDays:(partial.learnedAgo!=null?partial.learnedAgo:0),
+len:partial.len,abbrLen:partial.abbrLen,symbol:partial.symbol,
+custom:partial.custom,picked:partial.picked,session:partial.session
+});
+if(!ev)return null;
+memoryEvents.push(ev);
+memoryEvents=pruneMemoryEvents(memoryEvents);
+saveMemoryLocal();
+if(!ghApplyingRemote)scheduleGhSync();
+renderMemoryAnalysis();
+return ev;
+}
+/* 合并远程记忆日志：按 id 取并集；清空时间戳取两边较大的，
+   清空之前的事件一律丢掉，旧设备不会把清掉的日志同步回来。 */
+function mergeMemoryRemote(remote){
+var remoteCleared=memClampNum(remote&&remote.memoryClearedAt,9007199254740991)||0;
+memoryClearedAt=Math.max(memoryClearedAt,remoteCleared);
+var byId={}, had={};
+memoryEvents.forEach(function(e){byId[e.id]=e;had[e.id]=1;});
+var added=0;
+(remote&&Array.isArray(remote.memoryEvents)?remote.memoryEvents:[]).forEach(function(raw){
+var e=cleanMemoryEvent(raw);
+if(!e)return;
+if(!byId[e.id]){byId[e.id]=e;if(!had[e.id])added++;}
+});
+memoryEvents=pruneMemoryEvents(Object.keys(byId).map(function(k){return byId[k];})
+.filter(function(e){return e.ts>memoryClearedAt;}));
+saveMemoryLocal();
+renderMemoryAnalysis();
+return added;
+}
+function memoryCorePart(events,clearedAt){
+var list=pruneMemoryEvents((events||[]).map(cleanMemoryEvent)
+.filter(function(e){return e&&e.ts>(clearedAt||0);}));
+return{memoryEvents:list.map(serializeMemoryEvent),memoryClearedAt:clearedAt||0};
+}
+window.addEventListener("storage",function(e){
+if(e.key!==MEMORY_STORE_KEY||!e.newValue)return;
+try{
+var data=JSON.parse(e.newValue);
+mergeMemoryRemote({memoryEvents:data.events,memoryClearedAt:data.clearedAt});
+}catch(err){}
+});
+
+/* ---- 分析（纯函数，可单独测）：正确率只算每个条目每天第一次回忆 ---- */
+function memStat(rows){
+var ok=0;
+rows.forEach(function(e){if(e.result===1)ok++;});
+return{n:rows.length,ok:ok,pct:rows.length?Math.round(ok/rows.length*100):null};
+}
+function memGroup(rows,keyFn){
+var map={},order=[];
+rows.forEach(function(e){
+var k=keyFn(e);
+if(k==null)return;
+if(!map[k]){map[k]=[];order.push(k);}
+map[k].push(e);
+});
+return order.map(function(k){
+var s=memStat(map[k]);s.key=k;return s;
+});
+}
+function analyzeMemory(events,endDate){
+var sorted=memSortEvents((events||[]).map(cleanMemoryEvent).filter(function(e){return !!e;}));
+var graded=sorted.filter(function(e){return e.result!==null;});
+/* 每个条目每天第一次（总体）与每种模式内第一次（分模式看） */
+var seen={},seenMode={},firsts=[],firstsMode=[];
+graded.forEach(function(e){
+var k=e.itemId+"|"+e.date;
+if(!seen[k]){seen[k]=1;firsts.push(e);}
+var km=k+"|"+e.mode;
+if(!seenMode[km]){seenMode[km]=1;firstsMode.push(e);}
+});
+var gapBuckets=[
+{key:"当天",test:function(g){return g<=0;}},
+{key:"隔 1 天",test:function(g){return g===1;}},
+{key:"隔 2–3 天",test:function(g){return g>=2&&g<=3;}},
+{key:"隔 4–7 天",test:function(g){return g>=4&&g<=7;}},
+{key:"隔 8–14 天",test:function(g){return g>=8&&g<=14;}},
+{key:"隔 15 天+",test:function(g){return g>=15;}}
+];
+var byGap=gapBuckets.map(function(b){
+var s=memStat(firsts.filter(function(e){return b.test(e.gapDays||0);}));
+s.key=b.key;return s;
+});
+function ordered(rows,keys,labelMap){
+var g=memGroup(rows,function(e){return e._k;});
+return keys.map(function(k){
+var found=null;
+g.forEach(function(x){if(x.key===k)found=x;});
+return{key:k,label:labelMap?labelMap[k]:k,n:found?found.n:0,
+ok:found?found.ok:0,pct:found?found.pct:null};
+});
+}
+function withKey(rows,fn){
+return rows.map(function(e){var c={};Object.keys(e).forEach(function(k){c[k]=e[k];});c._k=fn(e);return c;});
+}
+var byKind=ordered(withKey(firsts,function(e){return e.kind;}),
+["word","rev","sym","sent"],MEM_KIND_LABEL);
+var byDir=ordered(withKey(firsts,function(e){return e.dir;}),
+["w2a","a2w","m2s","s2m","sent"],MEM_DIR_LABEL);
+var byMode=ordered(withKey(firstsMode,function(e){return e.mode;}),
+["daily","flash","exam","quiz"],MEM_MODE_LABEL);
+var wordFirsts=firsts.filter(function(e){return e.kind==="word"||e.kind==="rev";});
+function pair(label,aRows,bRows){
+return{label:label,a:memStat(aRows),b:memStat(bRows)};
+}
+var features=[
+pair("长词（9 字母+）/ 短词",
+wordFirsts.filter(function(e){return (e.len||0)>=9;}),
+wordFirsts.filter(function(e){return (e.len||0)<9;})),
+pair("有符号 / 纯字母简写",
+wordFirsts.filter(function(e){return e.symbol;}),
+wordFirsts.filter(function(e){return !e.symbol;})),
+pair("我的写法 / 自动·词库写法",
+wordFirsts.filter(function(e){return e.custom;}),
+wordFirsts.filter(function(e){return !e.custom;}))
+];
+features[0].aLabel="长词 9 字母+";features[0].bLabel="短词";
+features[1].aLabel="有符号";features[1].bLabel="纯字母";
+features[2].aLabel="我的写法";features[2].bLabel="自动·词库";
+var byCat=memGroup(firsts.filter(function(e){return e.cat;}),
+function(e){return e.cat;})
+.filter(function(s){return s.n>=5;})
+.sort(function(a,b){return a.pct-b.pct||b.n-a.n;}).slice(0,6);
+/* 复习频率：第几次测这个条目（按天数）时还记不记得 */
+var priorCount={},freqRows={0:[],1:[],2:[],3:[]};
+firsts.forEach(function(e){
+var p=priorCount[e.itemId]||0;
+freqRows[Math.min(p,3)].push(e);
+priorCount[e.itemId]=p+1;
+});
+var byFreq=[0,1,2,3].map(function(i){
+var s=memStat(freqRows[i]);
+s.key=["第 1 次测","第 2 次测","第 3 次测","第 4 次+"][i];return s;
+});
+/* 忘了之后下一次测，恢复得怎么样 */
+var prevByItem={},recoveryRows=[];
+firsts.forEach(function(e){
+if(prevByItem[e.itemId]===0)recoveryRows.push(e);
+prevByItem[e.itemId]=e.result;
+});
+var recovery=memStat(recoveryRows);
+/* 容易忘的条目：按首次回忆的忘次数和正确率排 */
+var itemMap={};
+sorted.forEach(function(e){
+if(!itemMap[e.itemId])itemMap[e.itemId]={itemId:e.itemId,label:e.label,
+answer:e.answer,zh:e.zh,cat:e.cat,firsts:[],attempts:0,last:null,lastGraded:null};
+var it=itemMap[e.itemId];
+it.label=e.label;it.answer=e.answer;it.zh=e.zh;it.cat=e.cat;it.last=e;
+if(e.result!==null){it.attempts++;it.lastGraded=e;}
+});
+firsts.forEach(function(e){itemMap[e.itemId].firsts.push(e);});
+var weak=Object.keys(itemMap).map(function(k){
+var it=itemMap[k],s=memStat(it.firsts);
+it.n=s.n;it.ok=s.ok;it.pct=s.pct;it.wrong=s.n-s.ok;
+return it;
+}).filter(function(it){
+return it.wrong>=1||(it.n>=2&&it.pct<70);
+}).sort(function(a,b){
+return b.wrong-a.wrong||a.pct-b.pct||
+(b.lastGraded?b.lastGraded.ts:0)-(a.lastGraded?a.lastGraded.ts:0);
+});
+/* 用时：答对和答错分别平均多久想出来 */
+function avgLatency(rows){
+var vals=rows.map(function(e){return e.latencyMs;})
+.filter(function(v){return v!=null&&v>=300&&v<=120000;});
+if(!vals.length)return{n:0,sec:null};
+var sum=0;vals.forEach(function(v){sum+=v;});
+return{n:vals.length,sec:Math.round(sum/vals.length/100)/10};
+}
+var latency={ok:avgLatency(graded.filter(function(e){return e.result===1;})),
+no:avgLatency(graded.filter(function(e){return e.result===0;}))};
+/* 最近 14 天趋势 */
+var end=endDate||today, trend=[];
+for(var i=13;i>=0;i--){
+var d=addDays(end,-i), ds=isoDate(d);
+var s=memStat(firsts.filter(function(e){return e.date===ds;}));
+trend.push({date:ds,day:d.getDate(),month:d.getMonth()+1,n:s.n,ok:s.ok,pct:s.pct});
+}
+var activeDays={};
+graded.forEach(function(e){activeDays[e.date]=1;});
+var overall=memStat(firsts);
+var insights=[];
+function statOf(rows){return memStat(rows);}
+var early=statOf(firsts.filter(function(e){return (e.gapDays||0)<=3;}));
+var late=statOf(firsts.filter(function(e){return (e.gapDays||0)>=7;}));
+if(early.n>=8&&late.n>=8){
+if(early.pct-late.pct>=15)insights.push("间隔拉到 <b>一周以上</b>明显更容易忘：隔 3 天内正确率 "+early.pct+"%（"+early.n+" 次），隔 7 天+ 只剩 "+late.pct+"%（"+late.n+" 次）。新词别等满一周才复习，第 3 天先测一次；忘了的词次日再测。");
+else if(late.pct>=early.pct)insights.push("隔一周以上还能记住（"+late.pct+"%，"+late.n+" 次），不比短间隔差——间隔可以继续拉长，把时间省给新词和薄弱词。");
+}
+var w2a=byDir[0],a2w=byDir[1];
+if(w2a.n>=8&&a2w.n>=8&&Math.abs(w2a.pct-a2w.pct)>=15){
+insights.push(a2w.pct<w2a.pct?
+"「简写 → 词」比「词 → 简写」弱（"+a2w.pct+"% 对 "+w2a.pct+"%）：写得出但读不回来。闪卡和间隔复习里多先读原词再翻卡。":
+"「词 → 简写」比「简写 → 词」弱（"+w2a.pct+"% 对 "+a2w.pct+"%）：认得出但写不出。遮住简写自己写一遍再对照，比只看更管用。");
+}
+var longF=features[0];
+if(longF.a.n>=8&&longF.b.n>=8&&longF.b.pct-longF.a.pct>=15)
+insights.push("长词（9 字母+）明显更容易忘（"+longF.a.pct+"% 对短词 "+longF.b.pct+"%）。长词拆词根/后缀记，或改一个更短的「我的写法」。");
+var symF=features[1];
+if(symF.a.n>=8&&symF.b.n>=8&&Math.abs(symF.a.pct-symF.b.pct)>=15)
+insights.push(symF.a.pct>symF.b.pct?
+"有符号的写法记得更牢（"+symF.a.pct+"% 对纯字母 "+symF.b.pct+"%），一两笔原则是对的，继续优先用符号。":
+"有符号的写法反而更容易忘（"+symF.a.pct+"% 对纯字母 "+symF.b.pct+"%）：符号和词的联想还不够，写的时候默念一遍原词。");
+var custF=features[2];
+if(custF.a.n>=8&&custF.b.n>=8&&Math.abs(custF.a.pct-custF.b.pct)>=15)
+insights.push(custF.a.pct>custF.b.pct?
+"你自己定的写法记得更牢（"+custF.a.pct+"% 对自动写法 "+custF.b.pct+"%）。别扭的自动简写就改成自己的。":
+"自己定的写法反而更容易忘（"+custF.a.pct+"% 对自动写法 "+custF.b.pct+"%）：可能改完没练够，改过的词当天在草稿纸多写几遍。");
+if(byFreq[0].n>=8&&byFreq[3].n>=5)
+insights.push("测到第 4 次以上的条目正确率 "+byFreq[3].pct+"%（"+byFreq[3].n+" 次），第 1 次测是 "+byFreq[0].pct+"%（"+byFreq[0].n+" 次）——"+
+(byFreq[3].pct>byFreq[0].pct?"重复测确实在把记忆垫牢，坚持间隔复习。":"重复测没有明显变牢，说明只是在看答案；下次先自己想出声再翻卡。"));
+if(recovery.n>=5)
+insights.push("忘了之后下一次测，"+recovery.pct+"% 能想起来（"+recovery.n+" 次）。"+
+(recovery.pct<60?"忘了的词恢复得慢：当天睡前和次日各再测一次，别等下一轮间隔。":"忘了之后补测一次基本能救回来，继续这样。"));
+if(latency.ok.n>=8&&latency.no.n>=8&&latency.no.sec>=latency.ok.sec*1.8)
+insights.push("答错时平均想了 "+latency.no.sec+" 秒，答对只要 "+latency.ok.sec+" 秒：想很久还错就是没记牢。翻卡前给自己 5 秒，想不出就翻开看答案、复述一遍，比硬想更有效。");
+var weakCat=byCat.filter(function(s){return s.pct<70;})[0];
+if(weakCat)insights.push("「"+esc(weakCat.key)+"」这一类最弱（"+weakCat.pct+"%，"+weakCat.n+" 次），可以单独把这类词多刷一轮闪卡。");
+return{total:sorted.length,graded:graded.length,firsts:firsts,overall:overall,
+items:Object.keys(itemMap).length,weak:weak,byGap:byGap,byKind:byKind,
+byDir:byDir,byMode:byMode,features:features,byCat:byCat,byFreq:byFreq,
+recovery:recovery,latency:latency,trend:trend,insights:insights.slice(0,5),
+activeDays:Object.keys(activeDays).length,
+firstDate:graded.length?graded[0].date:null,
+lastDate:graded.length?graded[graded.length-1].date:null};
+}
+function memBarRow(label,s){
+var cls=s.pct==null?"":(s.pct>=80?"":(s.pct>=60?" mid":" low"));
+return '<div class="mrow"><span class="mlab" title="'+esc(label)+'">'+esc(label)+'</span>'+
+'<span class="mtrack"><span class="mfill'+cls+'" style="display:block;width:'+(s.pct||0)+'%"></span></span>'+
+'<span class="mval">'+(s.pct==null?"—":s.pct+"%")+' <span>'+s.ok+"/"+s.n+" 次</span></span></div>";
+}
+var memClearArmed=false,memClearTimer=null;
+function renderMemoryAnalysis(){
+var box=$("memoryAnalysis");
+if(!box)return;
+var a=analyzeMemory(memoryEvents);
+$("memSub").textContent=a.total?
+"已记录 "+a.total+" 次 · 正确率只算每天第一次回忆":
+"每次训练、考试的结果自动记下来";
+if(!a.graded){
+box.innerHTML='<div class="memempty">'+
+(a.total?"已记录 "+a.total+" 次练习，还没有对错结果。":"还没有记忆结果。")+
+"从现在开始，闪卡的记得/不记得、考试和小测验的对错、句子抓没抓住重点、间隔复习卡的记得/没想起，都会自动记下来。攒几天这里就能看出：哪些容易忘、隔多久开始忘、是方向还是难度的问题。</div>"+
+(a.total?'<div class="membtns"><button type="button" class="actbtn" data-memcopy="1">复制分析报告</button>'+
+'<button type="button" class="actbtn danger" data-memclear="1">清空记忆日志</button></div>':"");
+return;
+}
+var html='<div class="memchips">'+
+'<span class="memchip"><b>'+a.overall.pct+"%</b>首次回忆正确率（"+a.overall.ok+"/"+a.overall.n+"）</span>"+
+'<span class="memchip"><b>'+a.total+"</b>条日志</span>"+
+'<span class="memchip"><b>'+a.items+"</b>个条目</span>"+
+'<span class="memchip"><b>'+a.activeDays+"</b>天有记录</span></div>";
+if(a.weak.length){
+html+="<h4>容易忘的<span class=\"sub\">按忘的次数排，先攻这些</span></h4>"+
+'<div class="memweak">'+a.weak.slice(0,8).map(function(it){
+var last=it.lastGraded;
+return '<div class="wrow"><span class="wmain">'+esc(it.label)+
+(it.answer?'<span class="wa">'+esc(it.answer)+"</span>":"")+
+(it.zh?'<span class="wz">'+esc(it.zh)+"</span>":"")+"</span>"+
+'<span class="wmeta">忘 <b>'+it.wrong+"</b>/"+it.n+" 次 · "+it.pct+"%"+
+(last?" · 最近"+(last.result===1?"记得":"没想起"):"")+"</span></div>";
+}).join("")+"</div>";
+}
+html+="<h4>按间隔<span class=\"sub\">隔多久开始忘</span></h4>"+
+a.byGap.map(function(s){return memBarRow(s.key,s);}).join("");
+html+="<h4>按类型与方向</h4>"+
+a.byKind.filter(function(s){return s.n;}).map(function(s){return memBarRow(s.label,s);}).join("")+
+a.byDir.filter(function(s){return s.n;}).map(function(s){return memBarRow(s.label,s);}).join("")+
+a.byMode.filter(function(s){return s.n;}).map(function(s){return memBarRow(s.label,s);}).join("");
+var featureRows=[];
+a.features.forEach(function(f){
+if(f.a.n>=3)featureRows.push(memBarRow(f.aLabel,f.a));
+if(f.b.n>=3)featureRows.push(memBarRow(f.bLabel,f.b));
+});
+a.byCat.forEach(function(s){featureRows.push(memBarRow("类目 · "+s.key,s));});
+if(featureRows.length)html+="<h4>难度特征</h4>"+featureRows.join("");
+html+="<h4>复习频率<span class=\"sub\">第几次测还记得</span></h4>"+
+a.byFreq.map(function(s){return memBarRow(s.key,s);}).join("");
+html+="<h4>最近 14 天<span class=\"sub\">每天首次回忆正确率</span></h4>"+
+'<div class="memtrend">'+a.trend.map(function(t){
+var cls=t.pct==null?" none":(t.pct>=80?"":(t.pct>=60?" mid":" low"));
+var h=t.pct==null?3:Math.round(4+t.pct/100*42);
+return '<span class="tcol" title="'+t.month+"月"+t.day+"日 · "+
+(t.pct==null?"没记录":t.pct+"%（"+t.ok+"/"+t.n+"）")+'">'+
+'<span class="tpct">'+(t.pct==null?"·":t.pct)+"</span>"+
+'<span class="tbar'+cls+'" style="height:'+h+'px"></span>'+
+'<span class="tdate">'+t.day+"</span></span>";
+}).join("")+"</div>";
+if(a.insights.length)
+html+="<h4>看出的规律</h4>"+'<ul class="meminsights">'+
+a.insights.map(function(t){return "<li>"+t+"</li>";}).join("")+"</ul>";
+html+='<p class="memnote">正确率只算每个条目每天第一次回忆，同一天重试答对不算记住；'+
+(a.overall.n<30?"现在样本还少（"+a.overall.n+" 次），先看趋势，攒到 30 次以上结论更可靠。":
+"括号里是样本次数，次数太少的分组别太当真。")+
+"日志随 GitHub 同步保存在 shorthand.json 里，换手机不丢。</p>"+
+'<div class="membtns"><button type="button" class="actbtn" data-memcopy="1">复制分析报告</button>'+
+'<button type="button" class="actbtn danger" data-memclear="1">清空记忆日志</button></div>';
+box.innerHTML=html;
+}
+function buildMemoryReport(){
+var a=analyzeMemory(memoryEvents);
+function strip(t){return String(t).replace(/<[^>]+>/g,"");}
+function table(title,rows){
+var out=["### "+title,"","| 分组 | 正确率 | 对/次 |","| --- | --- | --- |"];
+rows.forEach(function(r){
+out.push("| "+mdCell(r.label||r.key)+" | "+(r.pct==null?"—":r.pct+"%")+" | "+r.ok+"/"+r.n+" |");
+});
+out.push("");return out;
+}
+var lines=["## 速记训练 · 记忆分析报告","",
+"导出日期："+fmtDate(today)+" "+WEEK[today.getDay()],
+"日志 "+a.total+" 条（带对错 "+a.graded+" 条），条目 "+a.items+" 个，活跃 "+a.activeDays+" 天"+
+(a.firstDate?"，记录从 "+a.firstDate+" 到 "+a.lastDate:"")+"。",
+"首次回忆正确率（每个条目每天第一次）："+
+(a.overall.pct==null?"暂无":a.overall.pct+"%（"+a.overall.ok+"/"+a.overall.n+"）")+"。",""];
+if(a.weak.length){
+lines.push("### 容易忘的条目（前 20）","","| 条目 | 简写/答案 | 中文 | 忘/测 | 正确率 | 最近 |","| --- | --- | --- | --- | --- | --- |");
+a.weak.slice(0,20).forEach(function(it){
+lines.push("| "+mdCell(it.label)+" | "+mdCell(it.answer||"")+" | "+mdCell(it.zh||"")+
+" | "+it.wrong+"/"+it.n+" | "+it.pct+"% | "+
+(it.lastGraded?(it.lastGraded.result===1?"记得":"没想起")+" "+it.lastGraded.date:"")+" |");
+});
+lines.push("");
+}
+lines=lines.concat(table("按间隔（距上次练/学过）",a.byGap));
+lines=lines.concat(table("按类型",a.byKind));
+lines=lines.concat(table("按方向",a.byDir));
+lines=lines.concat(table("按模式",a.byMode));
+var featRows=[];
+a.features.forEach(function(f){
+featRows.push({label:f.aLabel,pct:f.a.pct,ok:f.a.ok,n:f.a.n});
+featRows.push({label:f.bLabel,pct:f.b.pct,ok:f.b.ok,n:f.b.n});
+});
+lines=lines.concat(table("难度特征",featRows));
+if(a.byCat.length)lines=lines.concat(table("按类目（5 次以上，最弱在前）",a.byCat));
+lines=lines.concat(table("复习频率（第几次测）",a.byFreq));
+lines.push("忘了之后下一次测的恢复率："+
+(a.recovery.pct==null?"暂无":a.recovery.pct+"%（"+a.recovery.ok+"/"+a.recovery.n+"）")+"。");
+lines.push("平均想出用时：答对 "+(a.latency.ok.sec==null?"暂无":a.latency.ok.sec+" 秒（"+a.latency.ok.n+" 次）")+
+"，答错 "+(a.latency.no.sec==null?"暂无":a.latency.no.sec+" 秒（"+a.latency.no.n+" 次）")+"。");
+lines.push("","### 最近 14 天","","| 日期 | 正确率 | 对/次 |","| --- | --- | --- |");
+a.trend.forEach(function(t){
+lines.push("| "+t.date+" | "+(t.pct==null?"—":t.pct+"%")+" | "+t.ok+"/"+t.n+" |");
+});
+if(a.insights.length){
+lines.push("","### 看出的规律","");
+a.insights.forEach(function(t){lines.push("- "+strip(t));});
+}
+lines.push("","（正确率只算每个条目每天第一次回忆；同一天重试答对不算记住。）");
+return lines.join("\n");
+}
+$("memoryAnalysis").addEventListener("click",function(e){
+var copyBtn=e.target.closest("[data-memcopy]");
+var clearBtn=e.target.closest("[data-memclear]");
+if(copyBtn){
+copyText(buildMemoryReport(),"分析报告已复制，可以粘贴给 Muse 一起看规律。");
+return;
+}
+if(clearBtn){
+if(!memClearArmed){
+memClearArmed=true;
+clearBtn.textContent="确定清空？再点一次";
+clearTimeout(memClearTimer);
+memClearTimer=setTimeout(function(){
+memClearArmed=false;renderMemoryAnalysis();
+},3000);
+return;
+}
+clearTimeout(memClearTimer);memClearArmed=false;
+memoryEvents=[];memoryClearedAt=Date.now();
+saveMemoryLocal();
+if(!ghApplyingRemote)scheduleGhSync();
+renderMemoryAnalysis();
+toast("记忆日志已清空，之后的结果重新开始记。");
+}
+});
+loadMemoryState();
+renderMemoryAnalysis();
+
 /* ================= 渲染 ================= */
 function render(){
 Object.keys(timers).forEach(function(k){clearInterval(timers[k]);});
 timers={};
+revealedSet={};abbrShownAll=false;
 completed=new Set();
 quiz={round:0,answer:null,picked:null,score:0,tried:0};
 var content=getDayContent(selected);
@@ -2295,7 +2884,9 @@ return '<div class="wcard" data-word="'+esc(w.word)+'" data-orig="'+esc(w.abbr)+
 '<button type="button" class="editabbrbtn" data-edit-word="'+esc(w.word)+'" aria-expanded="false" aria-label="编辑 '+esc(w.word)+' 的简写，改成我的写法" title="改成我的写法">✎</button></div>'+
 '<div class="zh">'+esc(w.zh)+'</div>'+
 '<div class="weditbox" data-wedit></div>'+
-'<button type="button" class="donebtn" data-done="w'+i+'" data-label="'+doneLabel+'" aria-pressed="false">'+doneLabel+'</button></div>';
+'<div class="cardactions"><button type="button" class="donebtn" data-done="w'+i+'" data-label="'+doneLabel+'" aria-pressed="false">'+doneLabel+'</button>'+
+(rt?'<button type="button" class="donebtn miss" data-missdone="w'+i+'" aria-pressed="false">没想起</button>':"")+
+'</div></div>';
 }).join("");
 
 /* 标记 / 标记回忆（复习日先遮住标记和例子，想出来再点开） */
@@ -2305,7 +2896,9 @@ return '<div class="scard"><div class="sym'+(rt?" hidden-sym":"")+'"'+
 (rt?' data-reveal-sym="'+i+'" title="点开看标记" role="button" tabindex="0" aria-label="点开看「'+esc(s[1])+'」的标记"':"")+'>'+esc(s[0])+'</div>'+
 '<div class="mean">'+esc(s[1])+'</div><div class="ex'+(rt?" hidden-ex":"")+'">'+esc(s[2])+'</div>'+
 (x.ago?'<div class="age">'+x.ago+' 天前学过</div>':"")+
-'<button type="button" class="donebtn" data-done="s'+i+'" data-label="'+doneLabel+'" aria-pressed="false">'+doneLabel+'</button></div>';
+'<div class="cardactions"><button type="button" class="donebtn" data-done="s'+i+'" data-label="'+doneLabel+'" aria-pressed="false">'+doneLabel+'</button>'+
+(rt?'<button type="button" class="donebtn miss" data-missdone="s'+i+'" aria-pressed="false">没想起</button>':"")+
+'</div></div>';
 }).join("");
 
 /* 句子：英中交错 */
@@ -2347,12 +2940,13 @@ for(var i=0;i<p[1];i++) rev.push({when:p[0]+" 天前",w:pastWords[(i*3+p[0])%pas
 });
 }
 $("revGrid").innerHTML=rev.map(function(r,i){
-return '<button type="button" class="revcard" data-rev="'+i+'" data-word="'+esc(r.w.word)+'" data-orig="'+esc(r.w.abbr)+'" aria-expanded="false" aria-label="复习卡：'+esc(effAbbr(r.w))+'，点开看原词">'+
+return '<div class="revcard" data-rev="'+i+'" data-word="'+esc(r.w.word)+'" data-orig="'+esc(r.w.abbr)+'" role="button" tabindex="0" aria-expanded="false" aria-label="复习卡：'+esc(effAbbr(r.w))+'，点开看原词">'+
 '<span class="when">'+r.when+'学过</span>'+
 '<span class="abbr">'+esc(effAbbr(r.w))+'</span>'+
-'<span class="hint">先读出原词，再点开</span></button>';
+'<span class="hint">先读出原词，再点开</span></div>';
 }).join("");
 window._revData=rev;
+window._sentData=sents;
 dayContent=content;
 dayRev=rev;
 
@@ -2379,6 +2973,11 @@ if(opts.indexOf(cand)===-1&&!(targetSym&&symbolHead(cand)===targetSym))opts.push
 }
 for(var i=opts.length-1;i>0;i--){var j=Math.floor(rnd()*(i+1));var t=opts[i];opts[i]=opts[j];opts[j]=t;}
 quiz.answer=effAbbr(target); quiz.picked=null; quiz.word=target.word; quiz.zh=target.zh;
+quiz.target=target; quiz.shownAt=Date.now();
+quiz.ago=null;
+if(dayContent)dayContent.words.forEach(function(x){
+if(x.w.word===target.word)quiz.ago=x.ago;
+});
 $("quiz").innerHTML=
 '<div class="qhead"><h3>小测验 · 选出正确简写</h3><span class="score">得分 '+quiz.score+' / '+quiz.tried+'</span></div>'+
 '<p class="prompt"><b>'+esc(target.word)+'</b> <span style="color:var(--muted)">（'+esc(target.zh)+'）</span> 的简写是？</p>'+
@@ -2433,7 +3032,9 @@ b.addEventListener("click",function(){setReviewMode(b.getAttribute("data-mode"))
 var flashSession=null;
 function startFlash(){
 var pool=shuffleArr(dayItems(true));
-flashSession={queue:pool,total:pool.length,done:0,forgotIds:{},revealed:false,retried:{}};
+flashSession={queue:pool,total:pool.length,done:0,forgotIds:{},revealed:false,retried:{},
+shownAt:Date.now(),revealedAt:null,
+id:"flash-"+Date.now().toString(36)};
 renderFlash();
 }
 function flashFace(it){
@@ -2485,9 +3086,9 @@ box.innerHTML=
 '<button type="button" class="yes" id="judgeYes">记得<small>下一张</small></button></div>';
 if(!s.revealed){
 var card=$("flashCard");
-card.addEventListener("click",function(){s.revealed=true;renderFlash();});
+card.addEventListener("click",function(){s.revealed=true;s.revealedAt=Date.now();renderFlash();});
 card.addEventListener("keydown",function(e){
-if(e.key==="Enter"||e.key===" "){e.preventDefault();s.revealed=true;renderFlash();}
+if(e.key==="Enter"||e.key===" "){e.preventDefault();s.revealed=true;s.revealedAt=Date.now();renderFlash();}
 });
 }else{
 $("judgeNo").addEventListener("click",function(){judgeFlash(false);});
@@ -2495,7 +3096,21 @@ $("judgeYes").addEventListener("click",function(){judgeFlash(true);});
 }
 }
 function judgeFlash(remembered){
-var s=flashSession, it=s.queue.shift();
+var s=flashSession, it=s.queue[0];
+/* 记忆日志：每次判定都记（重试也记，分析时只算每天第一次） */
+var fid=it.kind+":"+(it.w?it.w.word:it.s?it.s[0]:it.d[0]);
+var fitem=it.kind==="sym"?memItemSym(it.s,it.ago):
+it.kind==="sent"?memItemSent(it.lang,it.d,it.ago):
+memItemWord(it.w,it.kind==="rev"?parseInt(it.when,10):it.ago,it.kind);
+fitem.mode="flash";
+fitem.dir=it.kind==="rev"?"a2w":it.kind==="sym"?"m2s":it.kind==="sent"?"sent":"w2a";
+fitem.result=remembered?1:0;
+fitem.grade=remembered?"remember":"forgot";
+fitem.attempt=(s.retried[fid]||0)+1;
+fitem.latencyMs=s.revealedAt&&s.shownAt?s.revealedAt-s.shownAt:null;
+fitem.session=s.id;
+logMemory(fitem);
+s.queue.shift();
 if(remembered){
 s.done++;
 }else{
@@ -2508,7 +3123,7 @@ s.retried[id]=tries+1;
 s.queue.splice(Math.min(s.queue.length,3),0,it);
 }else s.done++;
 }
-s.revealed=false;
+s.revealed=false;s.shownAt=Date.now();s.revealedAt=null;
 renderFlash();
 }
 
@@ -2528,11 +3143,13 @@ var s=it.s;
 if(Math.random()<0.5)return{
 label:"速写标记 · 这个含义用哪个标记？",front:s[1],frontClass:"mean",sub:"",
 answer:s[0],mono:true,explain:s[0]+" "+s[1]+" · 例："+s[2],
+memDir:"m2s",memItem:memItemSym(s,it.ago),
 options:shuffleArr([s[0]].concat(examDistractors(s[0],
 SYMBOLS.map(function(x){return x[0];}),function(){return true;},3)))};
 return{
 label:"速写标记 · 这个标记是什么意思？",front:s[0],frontClass:"sym",sub:"",
 answer:s[1],mono:false,explain:s[0]+" "+s[1]+" · 例："+s[2],
+memDir:"s2m",memItem:memItemSym(s,it.ago),
 options:shuffleArr([s[1]].concat(examDistractors(s[1],
 SYMBOLS.map(function(x){return x[1];}),function(){return true;},3)))};
 }
@@ -2544,12 +3161,14 @@ var poolWord=poolWords.map(function(x){return x.word;})
 if(Math.random()<0.6)return{
 label:"单词 · 选出正确简写",front:w.word,frontClass:"",sub:w.zh,
 answer:wAbbr,mono:true,explain:w.word+" → "+wAbbr+"（"+w.zh+"）",
+memDir:"w2a",memItem:memItemWord(w,it.kind==="rev"?parseInt(it.when,10):it.ago,it.kind),
 /* 与正确答案共用同一符号的词不做干扰项，免得符号对了却判错 */
 options:shuffleArr([wAbbr].concat(examDistractors(wAbbr,poolAbbr,
 function(v){return !(targetSym&&symbolHead(v)===targetSym);},3)))};
 return{
 label:"简写 · 选出原词",front:wAbbr,frontClass:"abbr",sub:"",
 answer:w.word,mono:false,explain:wAbbr+" → "+w.word+"（"+w.zh+"）",
+memDir:"a2w",memItem:memItemWord(w,it.kind==="rev"?parseInt(it.when,10):it.ago,it.kind),
 options:shuffleArr([w.word].concat(examDistractors(w.word,poolWord,
 function(){return true;},3)))};
 }
@@ -2563,7 +3182,8 @@ var poolWords=items.filter(function(it){return it.w;}).map(function(it){return i
 var picked=shuffleArr(items).slice(0,Math.min(10,items.length));
 examState={
 qs:picked.map(function(it){return makeExamQ(it,poolWords);}),
-idx:0,score:0,answered:false,wrong:[]};
+idx:0,score:0,answered:false,wrong:[],shownAt:Date.now(),shownIdx:-1,
+id:"exam-"+Date.now().toString(36)};
 renderExam();
 }
 function renderExam(){
@@ -2581,6 +3201,7 @@ $("examToFlash").addEventListener("click",function(){setReviewMode("flash");});
 return;
 }
 var q=ex.qs[ex.idx];
+if(ex.shownIdx!==ex.idx){ex.shownIdx=ex.idx;ex.shownAt=Date.now();}
 box.innerHTML=
 '<div class="modeprog"><div class="ptrack"><div class="pfill" style="width:'+
 Math.round(ex.idx/ex.qs.length*100)+'%"></div></div>'+
@@ -2602,6 +3223,16 @@ if(ex.answered)return;
 ex.answered=true;
 var q=ex.qs[ex.idx], right=q.options[pickedIdx]===q.answer;
 if(right)ex.score++; else ex.wrong.push(q.explain);
+/* 记忆日志：考试每题对错都记，选错的选项也留着看混淆规律 */
+if(q.memItem){
+var eitem=q.memItem;
+eitem.mode="exam";eitem.dir=q.memDir;
+eitem.result=right?1:0;eitem.grade=right?"right":"wrong";
+eitem.picked=right?"":q.options[pickedIdx];
+eitem.latencyMs=ex.shownAt?Date.now()-ex.shownAt:null;
+eitem.session=ex.id;
+logMemory(eitem);
+}
 $("examScore").textContent=ex.score;
 $("examMode").querySelectorAll("[data-exam-opt]").forEach(function(b,i){
 b.disabled=true;
@@ -2686,8 +3317,25 @@ return '<div class="rule"><h3>'+esc(r[0])+'</h3><p>'+esc(r[1])+'<br><span class=
 }).join("");
 
 /* ================= 交互 ================= */
+/* 每日训练的词卡/标记卡判定写进记忆日志：学习日「练过了」只记练习，
+   复习日「想起来了」没偷看才算回忆成功，看过答案再点只记练习。 */
+function logDailyCard(key,result,grade){
+if(!dayContent)return;
+var idx=Number(key.slice(1)), item=null;
+if(key.charAt(0)==="w"&&dayContent.words[idx]){
+item=memItemWord(dayContent.words[idx].w,dayContent.words[idx].ago,"word");
+item.dir="w2a";
+}else if(key.charAt(0)==="s"&&dayContent.symbols[idx]){
+item=memItemSym(dayContent.symbols[idx].s,dayContent.symbols[idx].ago);
+item.dir="m2s";
+}
+if(!item)return;
+item.mode="daily";item.result=result;item.grade=grade;
+item.session="daily-"+isoDate(selected);
+logMemory(item);
+}
 document.addEventListener("click",function(e){
-var el=e.target.closest("[data-done],[data-reveal],[data-reveal-sym],[data-reveal-sent],[data-timer],[data-rate],[data-rev],[data-opt],[data-arch],[data-edit-word],[data-wedit-cancel],[data-wedit-restore],#quizNext");
+var el=e.target.closest("[data-done],[data-missdone],[data-reveal],[data-reveal-sym],[data-reveal-sent],[data-timer],[data-rate],[data-revgrade],[data-rev],[data-opt],[data-arch],[data-edit-word],[data-wedit-cancel],[data-wedit-restore],#quizNext");
 if(!el)return;
 
 if(el.hasAttribute("data-edit-word")){
@@ -2719,18 +3367,45 @@ if(wre)restoreDefaultAbbr(wre); else closeWordEdits();
 return;
 }
 if(el.hasAttribute("data-done")){
+var dkey=el.getAttribute("data-done");
 var on=el.getAttribute("aria-pressed")!=="true";
 el.setAttribute("aria-pressed",String(on));
 el.textContent=on?"✓ 已练":(el.getAttribute("data-label")||"练过了");
-markDone(el.getAttribute("data-done"),on);
+var missBtn=el.closest(".cardactions")?el.closest(".cardactions").querySelector("[data-missdone]"):null;
+if(on&&missBtn)missBtn.setAttribute("aria-pressed","false");
+markDone(dkey,on);
+if(on){
+var isReviewDay=!!(dayContent&&dayContent.rt);
+var peeked=revealedSet[dkey]||(dkey.charAt(0)==="w"&&abbrShownAll);
+if(isReviewDay&&!peeked)logDailyCard(dkey,1,"remember");
+else logDailyCard(dkey,null,isReviewDay?"revealed-done":"done");
+}
+return;
+}
+if(el.hasAttribute("data-missdone")){
+var mkey=el.getAttribute("data-missdone");
+var mon=el.getAttribute("aria-pressed")!=="true";
+el.setAttribute("aria-pressed",String(mon));
+var doneBtn=el.closest(".cardactions")?el.closest(".cardactions").querySelector("[data-done]"):null;
+if(mon&&doneBtn){
+doneBtn.setAttribute("aria-pressed","false");
+doneBtn.textContent=doneBtn.getAttribute("data-label")||"练过了";
+}
+markDone(mkey,mon);
+if(mon){
+logDailyCard(mkey,0,"forgot");
+toast("没想起的已记下来，记忆分析里会重点盯它。");
+}
 return;
 }
 if(el.hasAttribute("data-reveal")){
+revealedSet["w"+el.getAttribute("data-reveal")]=true;
 el.classList.remove("hidden-abbr");
 el.removeAttribute("role");el.removeAttribute("tabindex");
 return;
 }
 if(el.hasAttribute("data-reveal-sym")){
+revealedSet["s"+el.getAttribute("data-reveal-sym")]=true;
 el.classList.remove("hidden-sym");
 el.removeAttribute("role");el.removeAttribute("tabindex");
 var scard=el.closest(".scard"), ex=scard?scard.querySelector(".ex"):null;
@@ -2760,10 +3435,39 @@ return;
 if(el.hasAttribute("data-rate")){
 var parts=el.getAttribute("data-rate").split(":"), kind=parts[0], idx=parts[1];
 var card=el.closest(".sentcard");
+var wasPressed=el.getAttribute("aria-pressed")==="true";
 card.querySelectorAll("[data-rate]").forEach(function(b){b.setAttribute("aria-pressed","false");});
 el.setAttribute("aria-pressed","true");
 markDone("sent"+idx,true);
-if(kind==="miss")toast("漏掉的重点记在心里，明天复习卡会再遇到类似的。");
+if(!wasPressed&&window._sentData&&window._sentData[Number(idx)]){
+var sd=window._sentData[Number(idx)];
+var sitem=memItemSent(sd.lang,sd.d,sd.ago);
+sitem.mode="daily";sitem.dir="sent";
+sitem.result=kind==="hit"?1:0;
+sitem.grade=kind;
+sitem.session="daily-"+isoDate(selected);
+logMemory(sitem);
+}
+if(kind==="miss")toast("漏了重点已记下来，记忆分析里会看句子是不是弱项。");
+return;
+}
+if(el.hasAttribute("data-revgrade")){
+var gri=Number(el.getAttribute("data-revgrade")), gr=window._revData[gri];
+var gcard=el.closest(".revcard");
+if(!gr||!gcard||gcard.getAttribute("data-graded")==="1")return;
+gcard.setAttribute("data-graded","1");
+var remembered=el.getAttribute("data-revgrade-val")==="1";
+gcard.querySelectorAll("[data-revgrade]").forEach(function(b){
+b.disabled=true;
+b.setAttribute("aria-pressed",String(b===el));
+});
+var gitem=memItemWord(gr.w,parseInt(gr.when,10),"rev");
+gitem.mode="daily";gitem.dir="a2w";
+gitem.result=remembered?1:0;
+gitem.grade=remembered?"remember":"forgot";
+gitem.session="daily-"+isoDate(selected);
+logMemory(gitem);
+if(!remembered)toast("没想起的已记下来，记忆分析里会重点盯它。");
 return;
 }
 if(el.hasAttribute("data-rev")){
@@ -2774,7 +3478,11 @@ el.setAttribute("aria-expanded","true");
 el.innerHTML='<span class="when">'+r.when+'学过</span>'+
 '<span class="abbr">'+esc(effAbbr(r.w))+'</span>'+
 '<span class="full">'+esc(r.w.word)+'</span>'+
-'<span class="zh">'+esc(r.w.zh)+'</span>';
+'<span class="zh">'+esc(r.w.zh)+'</span>'+
+'<span class="revgrade">'+
+'<button type="button" class="yes" data-revgrade="'+ri+'" data-revgrade-val="1" aria-pressed="false">记得</button>'+
+'<button type="button" class="no" data-revgrade="'+ri+'" data-revgrade-val="0" aria-pressed="false">没想起</button>'+
+'</span>';
 markDone("rev"+ri,true);
 return;
 }
@@ -2783,6 +3491,15 @@ if(quiz.picked)return;
 quiz.picked=el.getAttribute("data-opt"); quiz.tried++;
 var right=quiz.picked===quiz.answer;
 if(right)quiz.score++;
+if(quiz.target){
+var qitem=memItemWord(quiz.target,quiz.ago,"word");
+qitem.mode="quiz";qitem.dir="w2a";
+qitem.result=right?1:0;qitem.grade=right?"right":"wrong";
+qitem.picked=right?"":quiz.picked;
+qitem.latencyMs=quiz.shownAt?Date.now()-quiz.shownAt:null;
+qitem.session="quiz-"+isoDate(selected);
+logMemory(qitem);
+}
 document.querySelectorAll("[data-opt]").forEach(function(b){
 if(b.getAttribute("data-opt")===quiz.answer)b.classList.add("right");
 else if(b===el)b.classList.add("wrong");
@@ -2804,11 +3521,18 @@ return;
 document.addEventListener("keydown",function(e){
 if((e.key==="Enter"||e.key===" ")&&e.target.hasAttribute&&(e.target.hasAttribute("data-reveal")||e.target.hasAttribute("data-reveal-sym"))){
 e.preventDefault(); e.target.click();
+return;
+}
+/* 间隔复习卡是 div（里面有记得/没想起按钮），键盘 Enter/空格翻卡；
+   焦点在评分按钮上时不拦截，按钮自己响应 */
+if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("revcard")){
+e.preventDefault(); e.target.click();
 }
 });
 
 $("hideToggle").addEventListener("click",function(){
 hideAbbr=!hideAbbr;
+if(!hideAbbr)abbrShownAll=true; /* 显示过简写再点「想起来了」不算回忆成功 */
 this.setAttribute("aria-pressed",String(hideAbbr));
 this.textContent=hideAbbr?"显示简写":"遮住简写";
 document.querySelectorAll(".wcard .abbr").forEach(function(a){
@@ -2941,6 +3665,10 @@ lines.push("| "+mdCell(e.word)+" | "+mdCell(e.abbr+(e.custom?"（我的写法）
 });
 lines.push("");
 }
+
+/* 记忆日志分析（每次训练/考试的结果） */
+lines.push(buildMemoryReport());
+lines.push("");
 
 /* 全部词库 */
 lines.push("## 全部单词（"+WORDS.length+"）");
@@ -3846,12 +4574,14 @@ renderHistory();
 syncLookupClear();
 
 /* ================= GitHub 同步（复用查词复习的仓库） =================
-   简写记录（查过的词、自己定的写法、查过次数、删除墓碑）同步到
-   查词复习共用的私有仓库 alvas/word-review-data，存成里面的
-   shorthand.json —— 和查词记录 records.json 并排，两个 app 各写
-   各的文件、互不覆盖；令牌是同一个（授权范围就是这个仓库）。
-   文件结构：{ app:"su-ji-xun-lian", version:1, updatedAt,
-   entries:[...], deleted:{key:删除时间戳} }。
+   简写记录（查过的词、自己定的写法、查过次数、删除墓碑）和记忆
+   日志（每次训练/考试的结果）同步到查词复习共用的私有仓库
+   alvas/word-review-data，存成里面的 shorthand.json —— 和查词
+   记录 records.json 并排，两个 app 各写各的文件、互不覆盖；
+   令牌是同一个（授权范围就是这个仓库）。
+   文件结构：{ app:"su-ji-xun-lian", version:2, updatedAt,
+   entries:[...], deleted:{key:删除时间戳},
+   memoryEvents:[...], memoryClearedAt:清空时间戳 }。
    令牌只存这台设备的 localStorage，永远不进同步文件、也不进导出。 */
 var GH_SETTINGS_KEY="shorthand-training:github-sync:v1";
 var DEFAULT_GH_REPO="alvas/word-review-data";
@@ -3955,6 +4685,7 @@ return tb-ta;
 });
 lookupHistory=entries.slice(0,LOOKUP_HISTORY_MAX);
 lookupDeleted=tomb;
+mergeMemoryRemote(remote); /* 记忆日志按事件 id 并集合并，清空时间戳防复活 */
 if(lookupCurrentKey&&!lookupEntryByKey(lookupCurrentKey)){
 lookupCurrentKey=null;editingResult=false;$("lookupResult").innerHTML="";syncLookupClear();
 }
@@ -3968,9 +4699,11 @@ refreshWordAbbrDOM(); /* 远程同步回来的我的写法，词卡上立刻复�
 return restored;
 }
 function shorthandSyncCore(){
+var mem=memoryCorePart(memoryEvents,memoryClearedAt);
 return JSON.stringify({
 entries:lookupHistory.slice(0,LOOKUP_HISTORY_MAX).map(serializeEntry),
-deleted:lookupDeleted
+deleted:lookupDeleted,
+memoryEvents:mem.memoryEvents,memoryClearedAt:mem.memoryClearedAt
 });
 }
 function remoteSyncCore(remote){
@@ -3979,7 +4712,10 @@ var e=cleanLookupEntry(raw);
 if(e)refreshLookupEntry(e);
 return e?serializeEntry(e):null;
 }).filter(function(e){return !!e;});
-return JSON.stringify({entries:entries,deleted:cleanDeleted(remote.deleted)});
+var mem=memoryCorePart(remote.memoryEvents,
+memClampNum(remote.memoryClearedAt,9007199254740991)||0);
+return JSON.stringify({entries:entries,deleted:cleanDeleted(remote.deleted),
+memoryEvents:mem.memoryEvents,memoryClearedAt:mem.memoryClearedAt});
 }
 function ghSync(manual,retried){
 if(!ghConfigured()||ghSyncing)return Promise.resolve();
@@ -4017,12 +4753,14 @@ remoteCore=remoteSyncCore(remote);
 restored=mergeShorthandRemote(remote);
 }
 if(remoteCore!==null&&remoteCore===shorthandSyncCore())return; /* 已经一致，不用推 */
-var payload={app:"su-ji-xun-lian",version:1,
+var memPart=memoryCorePart(memoryEvents,memoryClearedAt);
+var payload={app:"su-ji-xun-lian",version:2,
 updatedAt:new Date().toISOString(),
 entries:lookupHistory.slice(0,LOOKUP_HISTORY_MAX).map(serializeEntry),
-deleted:lookupDeleted};
+deleted:lookupDeleted,
+memoryEvents:memPart.memoryEvents,memoryClearedAt:memPart.memoryClearedAt};
 var body={message:"同步速记记录 "+new Date().toLocaleString("zh-CN"),
-content:b64encodeUtf8(JSON.stringify(payload,null,2))};
+content:b64encodeUtf8(JSON.stringify(payload))};
 if(sha)body.sha=sha;
 return fetch(api,{method:"PUT",
 headers:headers({"Content-Type":"application/json"}),
@@ -4259,6 +4997,7 @@ $("tab-"+n).classList.toggle("on",n===name);
 $("lookupDock").hidden=name!=="lookup";
 $("scrollWrap").scrollTop=pageScroll[name]||0;
 if(name==="history"){
+renderMemoryAnalysis();
 /* 归档滚筒在隐藏时高度为 0，打开后回到上次那筒（首次是最近 7 天）并校准倾斜 */
 var al=$("archList");
 al.scrollTop=archPage*al.clientHeight;
@@ -4310,7 +5049,10 @@ $("lookupInput").addEventListener("blur",function(){setTimeout(syncKb,60);});
      训练/复习/闪卡/考试/查询都按 guarnt，不被自动写法覆盖
    - 全面排查不对齐/浪费空间（2026-12-14）：头卡无重复日期印章、标题
      一行、进度并进头卡；所有小节标题行单行；记忆曲线一行；设置三按钮
-     同行不孤行；句子空计时不占位、对照参考右对齐；小测验选项等宽两列 */
+     同行不孤行；句子空计时不占位、对照参考右对齐；小测验选项等宽两列
+   - 记忆日志与分析（2026-12-14）：每次训练/考试结果入日志并随
+     shorthand.json 同步；正确率只算每天第一次回忆（重试答对不算记住）；
+     日志合并按 id 并集、清空时间戳防旧设备复活；分析区不横滚 */
 $("runSelfCheck").addEventListener("click",function(){
 var results=[];
 function check(name,fn){
@@ -4476,6 +5218,58 @@ singleWordResult("guarantee",true).abbr!=="guarnt";
 lookupHistory=saved;
 return ok;
 }catch(e){lookupHistory=saved;throw e;}
+});
+check("记忆分析只算每天第一次回忆（重试答对不算记住）",function(){
+function ev(id,date,item,result,gap){
+return{id:id,ts:new Date(date+"T12:00:00").getTime(),date:date,label:item,
+itemId:"w:"+item,mode:"flash",kind:"word",dir:"w2a",result:result,gapDays:gap};
+}
+var a=analyzeMemory([
+ev("t1","2026-12-10","alpha",0,0),
+ev("t2","2026-12-10","alpha",1,0),
+ev("t3","2026-12-11","alpha",1,1),
+ev("t4","2026-12-11","beta",0,7)
+],new Date(2026,11,11,12));
+var gap1=a.byGap.filter(function(s){return s.key==="隔 1 天";})[0];
+return a.overall.n===3&&a.overall.ok===1&&a.overall.pct===33&&
+gap1.n===1&&gap1.ok===1&&a.weak.length===2&&a.trend.length===14;
+});
+check("记忆日志合并并集去重、清空后旧事件不复活",function(){
+var savedEvents=memoryEvents,savedCleared=memoryClearedAt;
+try{
+function ev(id,ts){
+return{id:id,ts:ts,date:"2026-12-10",label:id,itemId:"w:"+id,
+mode:"exam",kind:"word",dir:"w2a",result:1,gapDays:0};
+}
+memoryEvents=[cleanMemoryEvent(ev("m1",1000))];memoryClearedAt=0;
+mergeMemoryRemote({memoryEvents:[ev("m1",1000),ev("m2",2000),ev("m3",500)],
+memoryClearedAt:1500});
+var ok=memoryEvents.length===1&&memoryEvents[0].id==="m2"&&memoryClearedAt===1500;
+memoryEvents=savedEvents;memoryClearedAt=savedCleared;
+saveMemoryLocal();renderMemoryAnalysis();
+return ok;
+}catch(e){
+memoryEvents=savedEvents;memoryClearedAt=savedCleared;
+saveMemoryLocal();renderMemoryAnalysis();throw e;
+}
+});
+check("记忆日志随 shorthand.json 同步（同步核心含 memoryEvents）",function(){
+var core=JSON.parse(shorthandSyncCore());
+var remoteCore=JSON.parse(remoteSyncCore({entries:[],deleted:{}}));
+return Array.isArray(core.memoryEvents)&&typeof core.memoryClearedAt==="number"&&
+Array.isArray(remoteCore.memoryEvents)&&remoteCore.memoryEvents.length===0;
+});
+check("记忆分析区在记录页且不横滚、间隔卡可评分",function(){
+var back=currentPage,wasHidden=$("dailyMode").hidden;
+switchPage("history");
+var box=$("memoryAnalysis");
+var ok=!!box&&box.textContent.length>0&&box.scrollWidth<=box.clientWidth+1&&
+!!$("memSub").textContent;
+switchPage("review");$("dailyMode").hidden=false;
+var rev=document.querySelector(".revcard[data-rev]");
+ok=ok&&!!rev&&rev.getAttribute("role")==="button";
+$("dailyMode").hidden=wasHidden;switchPage(back);
+return ok?true:{ok:false,note:"分析区宽 "+(box?box.scrollWidth+"/"+box.clientWidth:"无")};
 });
 check("删掉的红点徽标没回来",function(){
 return !document.querySelector("nav.tabs .badge,nav.tabs .dot,nav.tabs .count");
