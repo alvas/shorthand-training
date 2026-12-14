@@ -508,6 +508,22 @@ nav.tabs button.on{color:var(--blue)}
 .setcard p{margin:0 0 13px;color:var(--muted);font-size:14.5px;line-height:1.65}
 .setbtns{display:flex;gap:9px;flex-wrap:wrap}
 .setbtns .copybtn,.setbtns .exportbtn{min-height:48px;padding:0 22px;font-size:15px}
+.setcard details{margin-top:13px;color:var(--muted);font-size:14.5px;line-height:1.65}
+.setcard summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:40px;display:flex;align-items:center}
+.setcard details ol{margin:4px 0 0;padding-left:22px}
+.setcard code{font-family:"IBM Plex Mono",monospace;font-size:13px;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:1px 6px;overflow-wrap:anywhere}
+.ghfield{margin-bottom:11px}
+.ghfield label{display:block;font-size:13.5px;font-weight:700;color:var(--muted);margin-bottom:5px}
+.ghfield input{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:10px 13px;min-height:48px}
+.ghbtns{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}
+.ghbtns .exportbtn,.ghbtns .actbtn{min-height:48px;padding:0 20px;font-size:15px}
+.actbtn.danger{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.sync-state{font-size:14.5px;line-height:1.6;margin:13px 0 0;color:var(--muted)}
+.sync-state.ok{color:var(--teal);font-weight:700}
+.sync-state.err{color:var(--accent)}
+.setup-link-box{display:none;margin-top:13px}
+.setup-link-box.show{display:block}
+.setup-link-box textarea{width:100%;font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:10px 13px;resize:vertical}
 .routine{margin-top:0}
 @media print{
 .topbar,.quiz,nav.tabs,.lookupdock,.padwrap,.routine,.toast,.donebtn,.sentactions,.togglebtn,.modeswitch,#flashMode,#examMode{display:none!important}
@@ -667,6 +683,48 @@ body{background:#fff}
 
 <!-- ============ 设置 ============ -->
 <div class="page" id="page-settings">
+<div class="setcard">
+<h3>GitHub 同步（和查词复习共用一个仓库）</h3>
+<p>查过的简写、自己定的写法、删除记录会自动同步到查词复习用的同一个私有仓库 <strong>alvas/word-review-data</strong>，存成里面的 <code>shorthand.json</code>（查词记录是 <code>records.json</code>，两个文件并排、互不覆盖）。令牌也用同一个：把查词复习里粘贴过的令牌粘到下面就行，不用新建仓库、不用新生成令牌。换手机时粘贴令牌，记录就恢复了。令牌只保存在这台设备里，永远不会上传；仓库里只有简写记录本身。</p>
+<div class="ghfield">
+<label for="ghRepo">私有仓库（用户名/仓库名）</label>
+<input id="ghRepo" type="text" value="alvas/word-review-data" placeholder="alvas/word-review-data" autocomplete="off" autocapitalize="off" spellcheck="false" />
+</div>
+<div class="ghfield">
+<label for="ghToken">GitHub 访问令牌（token，和查词复习同一个）</label>
+<input id="ghToken" type="password" placeholder="粘贴令牌，只存在这台手机里" autocomplete="off" autocapitalize="off" spellcheck="false" />
+</div>
+<div class="ghfield">
+<label for="ghPath">速记记录文件名</label>
+<input id="ghPath" type="text" value="shorthand.json" placeholder="shorthand.json" autocomplete="off" autocapitalize="off" spellcheck="false" />
+</div>
+<div class="ghbtns">
+<button class="exportbtn" id="saveGh" type="button">保存并同步</button>
+<button class="actbtn" id="syncNow" type="button">立即同步</button>
+<button class="actbtn danger" id="disconnectGh" type="button">断开同步</button>
+</div>
+<p class="sync-state" id="ghState"></p>
+<details>
+<summary>第一次用？仓库和令牌这样准备（只需一次）</summary>
+<ol>
+<li>仓库 <code>alvas/word-review-data</code> 已经建好并默认填在上面，就是查词复习同步用的那个，不用新建，也不用重填。</li>
+<li>令牌直接复用查词复习的那个：它授权的就是这个仓库，速记记录写进同一仓库的 <code>shorthand.json</code>，权限够用。如果还没生成过：打开 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">生成访问令牌</a>（Fine-grained token），Repository access 选 <strong>Only select repositories</strong>，只勾 <code>alvas/word-review-data</code>；Permissions 里把 <strong>Contents</strong> 设为 <strong>Read and write</strong>；过期时间选长一点（比如 1 年），点 Generate token 并复制——这一个令牌两个 app 共用。</li>
+<li>回到这里，粘贴令牌，点「保存并同步」。看到「已同步」就好了，之后查询、编辑、删除都会自动同步，不用再管。</li>
+<li>令牌到期后同步会报错，到 GitHub 重新生成一个，两个 app 里各粘贴一次即可，记录不会丢。</li>
+</ol>
+</details>
+<div class="ghbtns">
+<button class="actbtn" id="genSetupLink" type="button">生成一键设置链接</button>
+</div>
+<div class="setup-link-box" id="setupLinkBox">
+<textarea id="setupLinkText" rows="3" readonly aria-label="一键设置链接"></textarea>
+<div class="ghbtns">
+<button class="actbtn" id="copySetupLink" type="button">复制链接</button>
+</div>
+</div>
+<p class="sync-state" id="setupState"></p>
+</div>
+
 <div class="setcard">
 <h3>复制与导出</h3>
 <p>复制今日训练粘贴到笔记里；导出全部把每天的训练、词库、句子、速写标记、规则和你的查找记录打包成一个 Markdown 文件备份。</p>
@@ -3033,7 +3091,9 @@ return prev[n];
    自己想要的写法（custom，保存后都按自己的写，不被覆盖）。
    历史、选定的写法、查过次数都持久保存在这台设备的
    浏览器里（localStorage），刷新、隔天打开自动恢复；
-   删除、清空同样会保存。 */
+   删除、清空同样会保存。设置里连上 GitHub 后，还会同步到
+   查词复习共用的私有仓库 alvas/word-review-data 的
+   shorthand.json（见下方 GitHub 同步），换手机不丢。 */
 var lookupWordMap={}, lookupAbbrIndex={}, lookupBankMap={};
 WORDS.forEach(function(w){
 var key=w.word.toLowerCase();
@@ -3059,15 +3119,27 @@ var editingKey=null, editingResult=false; /* 正在编辑哪条记录的简写�
 var LOOKUP_STORE_KEY="shorthand-training:lookup-history:v1";
 var LOOKUP_HISTORY_MAX=1000;
 var lookupStorageOK=true, lookupLastSaved=null;
-function lookupPayload(){
-return JSON.stringify({v:1,
-entries:lookupHistory.slice(0,LOOKUP_HISTORY_MAX).map(function(e){
+/* 删除墓碑：key -> 删除时间戳。同步时靠它让「删掉」也传到其他设备，
+   而不是被另一台设备上的旧记录复活（同查词复习的做法）。 */
+var lookupDeleted={};
+function entryStamp(e){
+if(e.updatedAt)return e.updatedAt;
+var t=e.last instanceof Date?e.last.getTime():new Date(e.last).getTime();
+return isNaN(t)?0:t;
+}
+function touchEntry(e){e.updatedAt=Date.now();}
+function serializeEntry(e){
 return{key:e.key,word:e.word,abbr:e.abbr,zh:e.zh||"",cat:e.cat||"",
 source:e.source,custom:!!e.custom,label:e.label||"",why:e.why||"",
 candidates:e.candidates||null,breakdown:e.breakdown||null,
 count:e.count||0,
-last:(e.last instanceof Date?e.last:new Date(e.last)).toISOString()};
-})});
+last:(e.last instanceof Date?e.last:new Date(e.last)).toISOString(),
+updatedAt:e.updatedAt||entryStamp(e)};
+}
+function lookupPayload(){
+return JSON.stringify({v:2,
+entries:lookupHistory.slice(0,LOOKUP_HISTORY_MAX).map(serializeEntry),
+deleted:lookupDeleted});
 }
 function saveLookupState(){
 var payload;
@@ -3080,6 +3152,8 @@ if(!lookupStorageOK){lookupStorageOK=true;}
 }catch(err){
 if(lookupStorageOK){lookupStorageOK=false;}
 }
+/* 记录真有变化才排一次 GitHub 同步（合并远程记录时不排，避免循环） */
+if(!ghApplyingRemote)scheduleGhSync();
 }
 function cleanCount(v){
 var n=Math.floor(Number(v));
@@ -3114,13 +3188,26 @@ return{word:String(b.word).trim().slice(0,120),abbr:String(b.abbr).trim().slice(
 }).filter(function(b){return !!b;});
 if(!breakdown.length)breakdown=null;
 }
+var updatedAt=Math.floor(Number(raw.updatedAt));
+if(!isFinite(updatedAt)||updatedAt<0)updatedAt=0;
 return{key:key,word:word,abbr:abbr,custom:!!raw.custom,
 zh:String(raw.zh||"").slice(0,200),cat:String(raw.cat||"").slice(0,60),
 source:["bank","fixed","gen","phrase"].indexOf(raw.source)>=0?raw.source:"gen",
 label:String(raw.label||"").slice(0,60),why:String(raw.why||"").slice(0,500),
 candidates:candidates,breakdown:breakdown,
 count:cleanCount(raw.count),
-last:last};
+last:last,updatedAt:updatedAt||last.getTime()};
+}
+function cleanDeleted(raw){
+var out={};
+if(raw&&typeof raw==="object"){
+Object.keys(raw).slice(0,5000).forEach(function(k){
+var ts=Math.floor(Number(raw[k]));
+var key=String(k).trim().toLowerCase().slice(0,160);
+if(key&&isFinite(ts)&&ts>0)out[key]=ts;
+});
+}
+return out;
 }
 /* 词库写法更新后（如 nothing 改成 ∅ / nthng），已保存的历史同步成新写法，
    查过次数保留；用户自己选定的现造写法（gen）不动。 */
@@ -3153,6 +3240,7 @@ if(e&&!seen[e.key]){seen[e.key]=true;entries.push(e);}
 });
 }
 lookupHistory=entries;
+lookupDeleted=cleanDeleted(data&&data.deleted);
 var refreshed=false;
 entries.forEach(function(e){if(refreshLookupEntry(e))refreshed=true;});
 lookupLastSaved=refreshed?null:lookupPayload(); /* 有历史被刷新成新写法时，下次保存写回 */
@@ -3283,6 +3371,8 @@ lookupHistory.unshift(entry);
 if(opts.record!==false){
 entry.count++;
 entry.last=new Date();
+touchEntry(entry);
+delete lookupDeleted[key]; /* 删过又查回来：墓碑作废，同步时以这条为准 */
 }
 lookupCurrentKey=key;
 editingKey=null;editingResult=false;
@@ -3315,6 +3405,7 @@ if(!value){toast("简写不能为空，写一个你想要的写法。");focusEdi
 if(value.length>60){toast("简写太长了，控制在 60 个字符以内。");focusEditInput();return;}
 entry.abbr=value;
 entry.custom=true;
+touchEntry(entry);
 entry.label="我的写法";
 entry.why="你自己定的写法。以后再查这个词、打开记录，都按这个写，不会被生成的写法覆盖。";
 editingKey=null;editingResult=false;
@@ -3350,6 +3441,7 @@ entry.abbr=built.abbr;entry.zh=built.zh;entry.cat=built.cat;
 entry.source=built.source;entry.label=built.label;entry.why=built.why;
 entry.candidates=built.candidates;entry.breakdown=built.breakdown;
 entry.custom=false;
+touchEntry(entry);
 editingKey=null;editingResult=false;
 if(lookupCurrentKey===entry.key)renderLookupResult(entry);
 renderHistory();
@@ -3480,7 +3572,7 @@ var entry=lookupEntryByKey(lookupCurrentKey);
 if(!entry||!entry.candidates)return;
 var abbr=el.getAttribute("data-cand");
 entry.candidates.forEach(function(c){
-if(c.abbr===abbr){entry.abbr=c.abbr;entry.label=c.label;entry.why=c.why;entry.custom=false;}
+if(c.abbr===abbr){entry.abbr=c.abbr;entry.label=c.label;entry.why=c.why;entry.custom=false;touchEntry(entry);}
 });
 editingResult=false;
 renderLookupResult(entry);renderHistory();
@@ -3537,6 +3629,7 @@ return;
 }
 if(el.hasAttribute("data-histdel")){
 var dk=el.getAttribute("data-histdel");
+lookupDeleted[dk]=Date.now(); /* 墓碑随同步传出去，其他设备也删掉 */
 lookupHistory=lookupHistory.filter(function(x){return x.key!==dk;});
 if(editingKey===dk)editingKey=null;
 if(lookupCurrentKey===dk){lookupCurrentKey=null;editingResult=false;$("lookupResult").innerHTML="";syncLookupClear();}
@@ -3588,6 +3681,8 @@ clearHistTimer=setTimeout(function(){clearHistArmed=false;btn.textContent="清�
 return;
 }
 clearHistArmed=false;this.textContent="清空记录";
+var clearTs=Date.now();
+lookupHistory.forEach(function(e){lookupDeleted[e.key]=clearTs;});
 lookupHistory=[];lookupCurrentKey=null;editingKey=null;editingResult=false;
 $("lookupResult").innerHTML="";syncLookupClear();
 renderHistory();
@@ -3596,6 +3691,342 @@ toast("记录已清空。");
 loadLookupState(); /* 先恢复上次保存的历史，再渲染 */
 renderHistory();
 syncLookupClear();
+
+/* ================= GitHub 同步（复用查词复习的仓库） =================
+   简写记录（查过的词、自己定的写法、查过次数、删除墓碑）同步到
+   查词复习共用的私有仓库 alvas/word-review-data，存成里面的
+   shorthand.json —— 和查词记录 records.json 并排，两个 app 各写
+   各的文件、互不覆盖；令牌是同一个（授权范围就是这个仓库）。
+   文件结构：{ app:"su-ji-xun-lian", version:1, updatedAt,
+   entries:[...], deleted:{key:删除时间戳} }。
+   令牌只存这台设备的 localStorage，永远不进同步文件、也不进导出。 */
+var GH_SETTINGS_KEY="shorthand-training:github-sync:v1";
+var DEFAULT_GH_REPO="alvas/word-review-data";
+var DEFAULT_GH_PATH="shorthand.json";
+var ghSettings=null, ghSyncing=false, ghTimer=null, ghApplyingRemote=false, ghSetupMsg="";
+function ghLoadSettings(){
+try{
+var raw=window.localStorage.getItem(GH_SETTINGS_KEY);
+if(raw){
+var s=JSON.parse(raw);
+if(s&&typeof s==="object")return{repo:String(s.repo||""),path:String(s.path||""),token:String(s.token||"")};
+}
+}catch(err){}
+return{repo:DEFAULT_GH_REPO,path:DEFAULT_GH_PATH,token:""};
+}
+function ghSaveSettings(){
+try{window.localStorage.setItem(GH_SETTINGS_KEY,JSON.stringify(ghSettings));}catch(err){}
+}
+function ghConfig(){
+var g=ghSettings||{};
+return{
+/* 仓库和文件名默认填好，每台设备只需粘贴令牌；存过的自定义值优先 */
+repo:(g.repo||"").trim()||DEFAULT_GH_REPO,
+path:(g.path||"").trim()||DEFAULT_GH_PATH,
+token:(g.token||"").trim()
+};
+}
+function ghConfigured(){
+var c=ghConfig();
+return /^[\w.-]+\/[\w.-]+$/.test(c.repo)&&!!c.token;
+}
+function renderGhState(msg,isErr,isOk){
+var el=$("ghState");
+if(!el)return;
+if(!msg){
+msg=ghConfigured()
+?"已连接 "+ghConfig().repo+"，查询、编辑、删除后会自动同步。"
+:"还没有连接。仓库已默认填好 "+ghConfig().repo+"，粘贴和查词复习同一个令牌，点「保存并同步」就行。";
+}
+el.textContent=msg;
+el.className="sync-state"+(isErr?" err":(isOk?" ok":""));
+}
+function renderGhForm(){
+var c=ghConfig();
+$("ghRepo").value=c.repo;
+$("ghToken").value=c.token;
+$("ghPath").value=c.path;
+renderGhState();
+}
+function b64encodeUtf8(str){
+var bytes=new TextEncoder().encode(str),bin="";
+for(var i=0;i<bytes.length;i+=0x8000){
+bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));
+}
+return btoa(bin);
+}
+function b64decodeUtf8(b64){
+var bin=atob(String(b64).replace(/\s/g,""));
+var bytes=new Uint8Array(bin.length);
+for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+return new TextDecoder().decode(bytes);
+}
+/* 合并远程记录：同一个词以 updatedAt 新的为准（写法、自定义标记都跟新的走），
+   查过次数和最近查找时间取两边较大的；墓碑比记录新就删掉，
+   记录比墓碑新（删过又查回来）就保留并清掉墓碑。
+   返回从 GitHub 新恢复的条数。 */
+function mergeShorthandRemote(remote){
+var tomb={};
+[lookupDeleted||{},cleanDeleted(remote.deleted)].forEach(function(d){
+Object.keys(d).forEach(function(k){tomb[k]=Math.max(tomb[k]||0,d[k]||0);});
+});
+var byKey={},hadLocal={};
+lookupHistory.forEach(function(e){byKey[e.key]=e;hadLocal[e.key]=1;});
+var restoredKeys={};
+(remote.entries||[]).slice(0,LOOKUP_HISTORY_MAX).forEach(function(raw){
+var re=cleanLookupEntry(raw);
+if(!re)return;
+refreshLookupEntry(re); /* 词库写法更新过的话，远程旧写法也同步成新的（自定义除外） */
+var local=byKey[re.key];
+if(!local){byKey[re.key]=re;restoredKeys[re.key]=1;return;}
+var winner=entryStamp(re)>entryStamp(local)?re:local;
+winner.count=Math.max(local.count||0,re.count||0);
+winner.last=new Date(Math.max(
+local.last instanceof Date?local.last.getTime():new Date(local.last).getTime(),
+re.last instanceof Date?re.last.getTime():new Date(re.last).getTime()));
+winner.updatedAt=Math.max(entryStamp(local),entryStamp(re));
+byKey[re.key]=winner;
+});
+var entries=[],restored=0;
+Object.keys(byKey).forEach(function(k){
+var e=byKey[k];
+if(tomb[k]&&tomb[k]>=entryStamp(e))return; /* 删除发生在最后修改之后 */
+if(tomb[k])delete tomb[k]; /* 删过又查回来 */
+entries.push(e);
+if(restoredKeys[k]&&!hadLocal[k])restored+=1;
+});
+entries.sort(function(a,b){
+var ta=a.last instanceof Date?a.last.getTime():new Date(a.last).getTime();
+var tb=b.last instanceof Date?b.last.getTime():new Date(b.last).getTime();
+return tb-ta;
+});
+lookupHistory=entries.slice(0,LOOKUP_HISTORY_MAX);
+lookupDeleted=tomb;
+if(lookupCurrentKey&&!lookupEntryByKey(lookupCurrentKey)){
+lookupCurrentKey=null;editingResult=false;$("lookupResult").innerHTML="";syncLookupClear();
+}
+if(editingKey&&!lookupEntryByKey(editingKey))editingKey=null;
+ghApplyingRemote=true;
+renderHistory(); /* 写回本机保存；合并本身不排同步，由 ghSync 决定要不要推送 */
+ghApplyingRemote=false;
+var cur=lookupCurrentKey?lookupEntryByKey(lookupCurrentKey):null;
+if(cur&&!editingResult)renderLookupResult(cur);
+return restored;
+}
+function shorthandSyncCore(){
+return JSON.stringify({
+entries:lookupHistory.slice(0,LOOKUP_HISTORY_MAX).map(serializeEntry),
+deleted:lookupDeleted
+});
+}
+function remoteSyncCore(remote){
+var entries=(remote.entries||[]).slice(0,LOOKUP_HISTORY_MAX).map(function(raw){
+var e=cleanLookupEntry(raw);
+if(e)refreshLookupEntry(e);
+return e?serializeEntry(e):null;
+}).filter(function(e){return !!e;});
+return JSON.stringify({entries:entries,deleted:cleanDeleted(remote.deleted)});
+}
+function ghSync(manual,retried){
+if(!ghConfigured()||ghSyncing)return Promise.resolve();
+ghSyncing=true;
+renderGhState("正在和 GitHub 同步…");
+var c=ghConfig();
+var api="https://api.github.com/repos/"+c.repo+"/contents/"+
+c.path.split("/").map(encodeURIComponent).join("/");
+function headers(extra){
+var h={"Authorization":"Bearer "+c.token,
+"Accept":"application/vnd.github+json",
+"X-GitHub-Api-Version":"2022-11-28"};
+if(extra)Object.keys(extra).forEach(function(k){h[k]=extra[k];});
+return h;
+}
+var sha=null,remote=null,restored=0;
+return fetch(api,{headers:headers(),cache:"no-store"})
+.then(function(r){
+if(r.status===404)return null; /* 文件还不存在，下面 PUT 新建 */
+if(r.status===401||r.status===403)
+throw new Error("令牌无效或权限不够，检查令牌是否授权了这个仓库、Contents 是否为 Read and write");
+if(!r.ok)throw new Error("GitHub 返回 "+r.status);
+return r.json();
+})
+.then(function(data){
+if(data&&data.content){
+sha=data.sha;
+try{remote=JSON.parse(b64decodeUtf8(data.content));}catch(err){remote=null;}
+if(!remote||!Array.isArray(remote.entries)||(remote.app&&remote.app!=="su-ji-xun-lian"))
+throw new Error("仓库里的 "+c.path+" 不是速记记录文件，没有动它。速记文件名应该是 shorthand.json（records.json 是查词复习的，别填那个）");
+}
+var remoteCore=null;
+if(remote){
+remoteCore=remoteSyncCore(remote);
+restored=mergeShorthandRemote(remote);
+}
+if(remoteCore!==null&&remoteCore===shorthandSyncCore())return; /* 已经一致，不用推 */
+var payload={app:"su-ji-xun-lian",version:1,
+updatedAt:new Date().toISOString(),
+entries:lookupHistory.slice(0,LOOKUP_HISTORY_MAX).map(serializeEntry),
+deleted:lookupDeleted};
+var body={message:"同步速记记录 "+new Date().toLocaleString("zh-CN"),
+content:b64encodeUtf8(JSON.stringify(payload,null,2))};
+if(sha)body.sha=sha;
+return fetch(api,{method:"PUT",
+headers:headers({"Content-Type":"application/json"}),
+body:JSON.stringify(body)})
+.then(function(r){
+if(r.status===404)
+throw new Error("找不到仓库 "+c.repo+"，检查仓库名对不对，或令牌有没有授权这个仓库");
+if(r.status===401||r.status===403)
+throw new Error("令牌没有写入权限，Contents 需要设为 Read and write");
+if(r.status===409||r.status===422)throw new Error("conflict");
+if(!r.ok)throw new Error("GitHub 返回 "+r.status);
+});
+})
+.then(function(){
+var t=new Date().toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"});
+renderGhState("已同步到 "+c.repo+"（"+c.path+"）· "+t,false,true);
+if(restored>0)toast("已从 GitHub 恢复 "+restored+" 条简写记录");
+else if(manual)toast("同步完成，简写记录已存到 GitHub 私有仓库");
+})
+.catch(function(err){
+if(err&&err.message==="conflict"&&!retried){
+ghSyncing=false;
+return ghSync(manual,true); /* 另一台设备刚推过：重新拉取合并再推一次 */
+}
+renderGhState("同步失败："+(err&&err.message?err.message:"网络问题")+
+"。记录还完整保存在这台手机里，联网后会自动再试。",true);
+if(manual)toast("同步失败，看看设置里的提示");
+})
+.then(function(){ghSyncing=false;});
+}
+function scheduleGhSync(){
+if(!ghConfigured())return;
+clearTimeout(ghTimer);
+ghTimer=setTimeout(function(){ghSync(false);},1500);
+}
+$("saveGh").addEventListener("click",function(){
+var repo=$("ghRepo").value.trim()||DEFAULT_GH_REPO;
+var token=$("ghToken").value.trim();
+var path=$("ghPath").value.trim()||DEFAULT_GH_PATH;
+if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){
+renderGhState("仓库格式不对，要写成 用户名/仓库名，例如 alvas/word-review-data。",true);
+return;
+}
+if(path==="records.json"){
+renderGhState("records.json 是查词复习的记录文件，速记请用 shorthand.json，两个 app 各存各的、互不覆盖。",true);
+return;
+}
+if(!token){
+renderGhState("还没粘贴令牌。用查词复习里那个同一个令牌就行，粘贴进来。",true);
+return;
+}
+ghSettings={repo:repo,path:path,token:token};
+ghSaveSettings();renderGhForm();
+ghSync(true);
+});
+$("syncNow").addEventListener("click",function(){
+if(!ghConfigured()){toast("先粘贴令牌，点「保存并同步」");return;}
+ghSync(true);
+});
+var disconnectGhBtn=$("disconnectGh");
+disconnectGhBtn.addEventListener("click",function(){
+if(!disconnectGhBtn.classList.contains("confirming")){
+disconnectGhBtn.classList.add("confirming");
+disconnectGhBtn.textContent="确认断开？令牌会从本机清除";
+setTimeout(function(){
+disconnectGhBtn.classList.remove("confirming");
+disconnectGhBtn.textContent="断开同步";
+},3500);
+return;
+}
+ghSettings={repo:DEFAULT_GH_REPO,path:DEFAULT_GH_PATH,token:""};
+ghSaveSettings();renderGhForm();
+disconnectGhBtn.classList.remove("confirming");
+disconnectGhBtn.textContent="断开同步";
+toast("已断开，GitHub 仓库里的记录还在");
+});
+window.addEventListener("online",function(){ghSync(false);});
+document.addEventListener("visibilitychange",function(){
+if(document.visibilityState==="hidden"&&ghConfigured()){
+clearTimeout(ghTimer);ghSync(false);
+}
+});
+
+/* ---- 一键设置链接（同查词复习）：令牌打包进链接 # 后面，
+   换手机打开就自动填好；链接只在这台设备现场生成，当密码保管 ---- */
+function renderSetupState(msg,isErr,isOk){
+var el=$("setupState");
+el.textContent=msg||"";
+el.className="sync-state"+(isErr?" err":(isOk?" ok":""));
+}
+function b64urlEncode(str){
+return b64encodeUtf8(str).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function b64urlDecode(s){
+s=String(s).replace(/-/g,"+").replace(/_/g,"/");
+while(s.length%4)s+="=";
+return b64decodeUtf8(s);
+}
+$("genSetupLink").addEventListener("click",function(){
+var repo=$("ghRepo").value.trim()||DEFAULT_GH_REPO;
+var token=$("ghToken").value.trim();
+var path=$("ghPath").value.trim()||DEFAULT_GH_PATH;
+if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){
+renderSetupState("仓库格式不对，要写成 用户名/仓库名，例如 alvas/word-review-data。改好再生成。",true);
+return;
+}
+if(!token){
+renderSetupState("还没有可打包的令牌。先在上面粘贴令牌并保存，再生成链接。",true);
+return;
+}
+ghSettings={repo:repo,path:path,token:token};
+ghSaveSettings();renderGhForm();
+var payload={v:1,github:{repo:repo,path:path,token:token}};
+var link="https://alvas.github.io/shorthand-training/#setup="+b64urlEncode(JSON.stringify(payload));
+$("setupLinkText").value=link;
+$("setupLinkBox").classList.add("show");
+renderSetupState("已生成，包含 GitHub 仓库和令牌。复制后存到你自己的备忘录里，当密码保管，别分享。",false,true);
+});
+$("copySetupLink").addEventListener("click",function(){
+var ta=$("setupLinkText");
+if(!ta.value)return;
+copyText(ta.value,"链接已复制，存到自己的备忘录里");
+});
+/* 打开一键设置链接时自动填好并保存，地址栏里的密钥立刻清除。
+   查词复习的链接也能用：仓库和令牌照收，文件名 records.json 不收
+   （那是查词的），速记始终用 shorthand.json。 */
+function applyGhSetupLink(){
+var m=/(?:^#|&)setup=([^&]+)/.exec(location.hash||"");
+if(!m)return "";
+try{history.replaceState(null,"",location.pathname+location.search);}catch(err){}
+var data;
+try{data=JSON.parse(b64urlDecode(decodeURIComponent(m[1])));}
+catch(err){return null;}
+var g=data&&data.github;
+if(!g||typeof g!=="object"||
+typeof g.repo!=="string"||!/^[\w.-]+\/[\w.-]+$/.test(g.repo.trim())||
+typeof g.token!=="string"||!g.token.trim()||g.token.length>500)return null;
+var path=DEFAULT_GH_PATH;
+if(typeof g.path==="string"&&/^[\w./-]+$/.test(g.path.trim())&&
+g.path.indexOf("..")<0&&g.path.trim()!=="records.json")
+path=g.path.trim().replace(/^\/+/,"");
+ghSettings={repo:g.repo.trim(),path:path,token:g.token.trim()};
+ghSaveSettings();
+return "已通过一键链接完成设置：GitHub 同步（"+g.repo.trim()+"）的令牌已保存到这个浏览器，简写记录随即同步回来，不用再手动粘贴。";
+}
+ghSettings=ghLoadSettings();
+var ghSetupApplied=applyGhSetupLink();
+renderGhForm();
+if(ghSetupApplied){
+ghSetupMsg=ghSetupApplied;
+renderSetupState(ghSetupApplied,false,true);
+toast("设置已自动填好");
+}else if(ghSetupApplied===null){
+ghSetupMsg="这条一键设置链接无效或不完整，设置没有改动。回到原来那台设备重新生成一条再打开。";
+renderSetupState(ghSetupMsg,true);
+toast("一键设置链接无效");
+}
+if(ghConfigured())ghSync(false); /* 打开就拉取合并，新手机自动恢复 */
 
 /* ================= 草稿纸 ================= */
 (function(){
@@ -3712,6 +4143,7 @@ $("lookupInput").addEventListener("blur",function(){setTimeout(syncKb,60);});
 })();
 
 render();
+if(ghSetupMsg)switchPage("settings"); /* 一键设置链接打开时，直接落到设置页看结果 */
 </script>
 </body>
 </html>
