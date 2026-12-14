@@ -233,6 +233,21 @@ display:flex;align-items:center;justify-content:center;
 .clashnote{margin-top:11px;background:var(--amber-soft);color:var(--amber);border-radius:10px;padding:9px 13px;font-size:14px;font-weight:600;line-height:1.6}
 .suggrow{margin-top:10px;color:var(--muted);font-size:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .suggbtn{border:1.5px solid var(--line);background:var(--card);color:var(--blue);border-radius:999px;padding:5px 14px;font-weight:700;font-size:14px;min-height:38px}
+/* 中文查询：中文简记 / 英文简写两组候选并列，自己选，不标推荐 */
+.zgroup{margin-top:13px}
+.zgroup h3{font-size:14.5px;font-weight:900;margin:0 0 7px;display:flex;align-items:baseline;gap:8px;flex-wrap:nowrap}
+.zgroup h3 .zsub{color:var(--muted);font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zrows{display:grid;gap:7px}
+.zrow{display:flex;align-items:center;gap:10px;width:100%;border:1.5px solid var(--line);border-radius:12px;padding:8px 10px 8px 13px;background:var(--card);color:var(--ink);text-align:left;min-height:52px}
+.zrow .za{font-family:"IBM Plex Mono","Noto Sans SC",monospace;font-weight:700;font-size:21px;color:var(--accent);overflow-wrap:anywhere;min-width:0}
+.zrow .zm{flex:1;min-width:0;color:var(--muted);font-size:12.5px;font-weight:600;line-height:1.45;overflow-wrap:anywhere}
+.zrow .zm b{color:var(--ink);font-size:13.5px}
+.zrow .zpen{flex:none;color:var(--faint);font-size:12px;font-weight:700;white-space:nowrap}
+.zrow .zpick{flex:none;border:1.5px solid var(--line);background:var(--card);color:var(--blue);border-radius:999px;padding:5px 13px;font-weight:700;font-size:13.5px;min-height:36px;white-space:nowrap}
+.zrow .zpick:hover{background:var(--blue-soft)}
+.zrow.on{border-color:var(--teal);background:var(--teal-soft)}
+.zrow .zchosen{flex:none;color:var(--teal);font-size:13px;font-weight:800;white-space:nowrap}
+.zempty{color:var(--muted);font-size:14px;line-height:1.6}
 .lactions{display:flex;gap:8px;flex-wrap:nowrap;margin-top:12px}
 .lactions .actbtn{flex:1;white-space:nowrap;padding:6px 4px;font-size:13.5px}
 .histtools{display:flex;gap:8px;justify-content:flex-end;flex-wrap:nowrap}
@@ -730,7 +745,7 @@ body{background:#fff}
 
 <!-- ============ 查询 ============ -->
 <div class="page" id="page-lookup">
-<div class="lookupempty" id="lookupEmpty">在下面输入英文单词或短语，点「查询」看简写；查过的会自动记到「记录」。</div>
+<div class="lookupempty" id="lookupEmpty">在下面输入英文单词看简写，或输入中文词把中文简记、英文简写候选都列出来自己选；选定的记到「记录」。</div>
 <div id="lookupResult" aria-live="polite"></div>
 <div class="recentbox" id="recentBox" hidden>
 <h2>最近查过</h2>
@@ -859,9 +874,9 @@ body{background:#fff}
 <!-- 查询输入框固定在底部，拇指够得着查询和清除 -->
 <div class="lookupdock" id="lookupDock" hidden>
 <form class="lookupform" id="lookupForm">
-<label class="sr-only" for="lookupInput">输入英文单词查简写</label>
+<label class="sr-only" for="lookupInput">输入英文单词或中文词查简写</label>
 <span class="lookupinputwrap">
-<input id="lookupInput" type="text" placeholder="输入英文单词" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" />
+<input id="lookupInput" type="text" placeholder="输入英文或中文词" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" />
 <button class="lookupclear" id="clearLookup" type="button" aria-label="清除输入和结果" title="清除输入和结果" disabled>✕</button>
 </span>
 <button class="lookupbtn" id="lookupBtn" type="submit">查询</button>
@@ -4225,23 +4240,230 @@ $("lookupResult").innerHTML="";
 lookupCurrentKey=null;editingResult=false;
 syncLookupClear();
 });
+/* ---- 中文查询：中文简记 + 英文简写候选并列，自己选 ----
+   输入中文词（如保证），把中文简记（拼音首字母 bz / 首字保）和
+   英文简写（guarantee → guarnt）都列出来，旁边标大概笔数，
+   不标哪个最高效、不推荐，自己看着选。点选中文候选就存进
+   「记录」（custom 我的写法，本地保存 + GitHub 同步同英文记录）；
+   点英文候选进那个词的详情，可改写法。
+   拼音首字母与笔画数据：Unihan 常用读音首字母（zh/ch/sh 也只取
+   一个字母，保证→bz；多音字按常用读音，咳按咳嗽取 k）+ 总笔画，
+   覆盖本页词库/句子用字与 Unihan 高频字共 3058 字。
+   ZH_CODES 每字两码：首字母 + 笔画数（36 进制一位）。 */
+var ZH_CHARS="一丁七万丈三上下丌不与专且世丙业东丝丟丢两严並个中串临丸丹为主丽举乃久么义之乌乎乏乐乔乖乘乙九也习乡书买乱乳乾亂了予争事二于亏云互五井亚些亞亡交亦产亨享京亮亲人亿什仁仅仇今介仍从仓仔他付仙代令以仪们仰仲件价任份企伊伍休众优伙会伞伟传伤伦伯估伴伸似伽但佈位低住体佔何余佛作你佩佳使侄來例供依侠侦侧侨侯侵便係促俊俗保俠信修俱個倍們倒候倚借倦倫债值倾假偉偏做停健側偵偶偷傍傑備傢储催傲傳傷傻傾僅像僑價儀億儒儘優儿允元兄充兇先光克免兑兒兔党入內全兩八公六兮兰共关兴兵其具典养兼兽内冊再冒写军农冠冬冰冲决况冷冻净准凉凌减凑凝几凡凤凭凯凰凱出击函刀分切刊划列刘则刚创初删判別利刪别刮到制刷券刹刺刻剂剃則削前剑剛剧剩剪副割創劃劇劉劍力劝办功加务劣动助努劫励劲劳势勁勇勉勒動務勝勞勢勤勵勸勺勾勿包化北匙匠匹区医區十千升午半华协卒協单卖南博卜占卡卧卫印危即却卷卻厂厅历厉压厌厕厚原厨厭厲去县参參又叉及友双反发叔取受变叙叠口古句另只叫召叭可台史右叶号司叹吃各合吉吊同名后吐向吓吗君吝吞吟否吧含听启吳吵吸吹吻吾呀呂呆告员呜呢周味呵呼命咀和咎咖咙咦咧咪咬咱咳咽哀品哇哈哉响哎員哥哦哩哪哭哮哲唇唉唐唤唬售唯唱唷唸商啊問啟啡啤啥啦啪喂善喇喉喊喔喘喜喝喬單喵喷嗎嗓嗚嗨嗯嗽嘆嘉嘗嘛嘴嘻嘿器噴嚇嚏嚴嚼囉四回因团囤园困围固国图圆圈國圍園圓圖團土圣在地场圾址均坏坐块坚坜坡坤坦坪垃型垒垫埋城域執培基堂堅堆堕堡堪報場堵塊塑塔塗塞填塵境墓墙增墨墮壁壓壘壞壢壤士壮壯声壳壽处备复夏夕外多夜够夠夢夥大天太夫央失头夹夺夾奇奈奉奋奏契奔奖套奧奪奮女奶她好如妆妇妈妙妥妨妮妳妹妻姆姊始姐姑姓委姨姻姿威娃娘娜娱婆婚婦婴婶媒媽嫌子孔字存孙孝孟季孤学孩孫學它宇守安宋完宏宗官宙定宜宝实审客宣室宪宫宮害家容宽宾宿寂寄密富寒寓寝寞察寢實寧審寫寬寶寸对寺寻导寿封射将將專尊尋對導小少尔尖尘尚尝尤就尺尼尽尾尿局屁层居屆屉屋屏屑展属屠層屬山屿岁岂岗岚岛岩岸峭峰島崇崖崩嵌嵐嶺川州巡巢工左巧巨巫差己已巴巷巾币市布帅师希帐帖帘帚帝帥带師席帮帳帶常帽幅幕幣幫干平年并幸幹幻幼幽幾广庄庆床序库应底店庙府庞废度座庫庭康庸廉廊廖廠廢廣廳延廷建开弃弄式弓引弘弟张弥弦弯弱張強弹强彈彌彎归当录形彥彩彬彭彰影役彻彼往征径待很律後徐徑徒得從御復循微徵德徹徽心必忆忌忍志忘忙忠忧快念忽态怎怒怕怖怜思怡急性怨怪总恆恋恐恕恢恥恨恩恭息恰恳恶恼悅悉悔悟悠悦您悬悯悲悶情惊惑惜惠惡惧惨惯惰惱想惹愁愈愉意愚愛感愤愿慈態慌慕慘慢慣慧慨慮慰慶慷慾憂憐憑憲憶憾懂應懒懶懷懼戀戏成我戒或战戚截戰戲戳戴戶户房所扁扇手才扎打扔托扣执扩扫扬扭扯扰扶批找承技抄把抑抓投抗折抛抢护报披抬抱抵抹押抽拂担拆拇拉拋拍拒拔拖招拜拟拥拦拧拨择括拯拳拼拾拿持挂指按挑挖挡挣挤挥振挺捐捕捞损捡换捨据捲捷掃授掉掌排掛採探接控推措描提插揚換握揮援搁損搏搓搖搜搞搬搭搶携摄摆摇摊摘摧摩摸撐撑撒撕撞撤撥播撮撿擁擅擇擊擋操擎擔據擠擦擬擴擺擾攀攒攝支收改攻放政故效敌敏救敗教敝敢散敦敬数敲整敵數文斋斗料斤斥断斯新斷方於施旁旅旋族旗无既日旦旧早旭旱时昂昇昌明昏易星映春昨昭是显時晋晒晓晕晚晨普景晴晶智暂暑暖暗暫暴曉曰曲更書曼曾替最會月有朋服朗望朝期木未末本术朱朵机杀杂权杆李材村杜束条来杨杯東松板极构析枕林果枝枢枪枫架柏某染柔柜柠查柬柳柿标栏树栖校样核根格桃框案桌桑档桥桶梁梅條梦梨梯械梳检棄棉棋棒棕棚森椅植椒椰楊楓楚業極楼概榄榜榮構槍槽樂樓標樞模樣横樹橄橋橙機橫橱檔檢檬欄權欠次欢欣欧欲欺欽款歇歉歌歐歡止正此步武歧歲歷歸死殊残殘段殺殼殿毀毁毅母每毒比毕毛毫毯氏民气氛氣水永汁求汇汉汗汝江池污汤汪汰決汽沈沉沒沖沙沟没沥沧河沸油治沿況泄泉法泛泞泡波泥注泪泰泳泽洁洋洗洛洞洩洪洲活洽派流浅浇测济浏浓浩浪浮浴海涂消涉涌涛润涨涩涯液涵涼淆淋淑淘淚淡淨深混淹淺添清渐減渠渡温測港渲渴游湖湯湾湿溃源準溝溪溫滄滅滋滑滚满滤滥滨滩滴滾滿漂漆漏演漠漢漫漲漸潔潛潜潮澈澡澤激濃濟濤濫瀑灌灣火灭灯灰灵灶災灾炉炎炒炭炮炸点為炼烂烈烏烘烛烟烤烦烧热烹無焦然煎煙煞煤照煩煮煲熊熟熬熱燃燈燒燕營燥爆爐爛爬爭爱爲爵父爷爸爺爽爾牆片版牌牙牛牠牢牧物牲牵特牺牽犧犯状犹狀狂狐狗狠独狭狮狱狸狼猛猜猪猫献猴猶獄獅獎獨獲獸獻玄率玉王玛玩玫环现玲玻珍珠班現球理琪琴瑜瑞瑪瑰璃環瓜瓦瓶甘甚甜生產産甥用甩田由甲申电男画界留畢略番畫異當疏疑疗疚疫疯疲疼疾病症痕痛痴瘋瘦療癌癡登發白百皂的皆皇皮盃益盎盐监盒盔盖盘盛盜盟盡監盤目盯直相盼盾省眉看真眠眼眾着睛睡督瞎瞧瞭矛矣知短矮石码砂砍研砧砲破础硕硬确碌碍碎碑碗碟碧碩碰碳確碼磁磅磨礎礙示礼社祖祝神祥票祸禁禅禍福禪禮离秀私秋种科秒秘租秤秦积称移稀稅程稍税稣種稱稳稿穌積穩穴究穷穹空穿突窄窗窝窩窮立竖站竞竟章童端競竹笆笑笔笛符笨第筆等筋筑筒答策筹签简算管箭箱節範篇築篮篱篷簡簽籃籌籍米类粉粗粘粥粮精糊糕糖糙糟系紀約紅納純紙級紛素索紧紫累細紹終組結絕絡給統絲經綜綠維綱網緊緒線緣編緩練縣縮縱總績繁織繞繪繳繼續纠红约级纪纯纲纳纵纷纸纽线练组细织终绊绍经绒结绕绘给络绝统继绩绪续绳维绵绷综绿缀缆缓编缘缩缴缸缺罄罐网罕罗罚罢罪置罰署罵罷羅羊美羞群義羽翁習翔翘翹翻翼耀老考者而耍耐耗耳耶耻聊职联聖聘聚聞聪聯聰聲職聽肃肉肌肘肚股肢肤肥肩肯育肿胀胃胆背胎胖胜胞胡胶胸能脆脉脏脑脖脚脫脱脸腕腦腰腳腾腿膀膏膝膨膽臂臉臥臨自臭至致臺舅與興舉舊舌舍舒舞舟航般舰船艦良色艺艾节芒芬芯花芳苍苏苗若苦英苹范茄茫茶草荐荒荣荫药荷莉莊莎莓莫莱莲获菜菠菩華菲萄萊萝萤营萧萨萬落葉著葛葡葱蒋蒙蒜蒼蓋蓝蓮蔡蔣蔫蔬蕉蕭薄薦薩薪薯藉藍藏藝藤藥蘇蘭虎虑處虚虛號虧虫虹虽虾蚁蚂蚊蛇蛋蛙蛛蛮蜂蜘蜜蜡蝴蝶螃融螢螺蟲蟹蠍蠕蠻血衆行術衔街衛衝衡衣补表衫衬衰袋袖袜被袭裁裂装裕裙補裝裡裤裹製複褐褲西要覆見規視親覺覽觀见观规视览觉角解触觸言訂計訊討訓託記訪設許訴註証評詞詢試詩話該詳誇誉誌認誓誕語誠誤說誰課誼調談請諒論諸諾謀謂講謝證識譜警譯議護譽讀變讓讚计订认讨让训议讯记讲讶许论设访证评识诈诉诊词译试诗诚话诞询该详语误说请诸诺读课谁调谅谈谊谋谓谜谢谱谷豆豈豐豚象豪豬貌貓貝貞負財貢貨貪貫責貴買費貼賀資賓賜賞賢賣賤賦質賭賴賺購賽贈贊贏贝贞负贡财责贤败账货质贪购贯贱贴贵贷贸费贺资赋赌赏赐赔赖赚赛赞赠赢赤走赵赶起超越趋趕趙趟趣趨足趴趾跃跌跑距跟跡跨路跳践踏踝踢踪蹈蹟蹤躍身躬躲車軌軍軒軟較載輔輕輛輝輩輪輯輸轉轟车轨轩转轮软轰轻载较辅辆辈辉辐辑输辛辜辞辣辦辨辩辭辯辱農边达迁迅过迈迎运近返还这进远违连迟迪迫述迴迷追退送适逃逆选逊透逐递途逗這通逛逝速造逢連逮週進逸逻逼遇遊運遍過道達違遗遙遛遜遠遥適遭遮遲遵遷選遺避邀邁還邊邏那邦邪邮邱邻郁郊郎郑郡部郭郵都鄉鄭鄰配酒酪酱酷酸醉醋醒醜醫采释釋里重野量金針釣鈴銀銘銳銷鋒鋼錄錢錦錯鍋鍵鍾鎖鎮鏡鐘鐵鑑针钉钓钞钟钢钥钦钮钱钻铁铃铅铭银链销锁锅锋错锤锦键锯锺锻镇镜長长門閃閉開閒間閣閱闆闊關闡门闪闭问闯间闷闹闻阁阅阐阔队防阳阴阵阶阻阿陀附际陆陈陌降限陡院陣除险陪陰陳陵陷陸陽隆隊階随隐隔隙際障隧隨險隱隻难雄雅集雇雕雖雙雜雞離難雨雪雲雳零雷電雾需震霜霧露霸霹靂靈青靖静靜非靠面革靴鞋鞠韓韧韩音韻響頁頂項順須預頑頓頗領頭頻顆題額顏願類顧顯页顶项顺须顽顾顿预领颇颈颊频颖颗题颜额風飄风飓飘飛飞食飯飲飽飾餅養餐餘館饪饭饮饰饱饺饼饿馅馆馈首香馬駐駕駛騎騙騷驅驗驚马驱驶驻驾骄验骑骗骚骨體高髮鬆鬥鬧鬱鬼魂魅魔魚魯鮮鱼鲁鲜鲨鲸鳥鳳鳴鴻鵝鷹鸟鸡鸣鸭鸿鹅鹰鹿麗麥麦麵麻麼黃黄黎黑默點黨鼓鼠鼻齊齋齐齒齡齿龄龍龙龜龟";
+var ZH_CODES="y1d2q2w3z3s3s3x3j3b4y3z4q5s5b5y5d5s5d6d6l7y7b8g3z4c7l9w3d4w4z5l7j9n2j3m3y3z3w4h5f4l5q6g8cay1j2y3x3x3s4m6l7r8qbldl2y4z6s8e2y3k3y4h4w4j4y6x8y8w3j6y6c6h7x8j8l9q9r2y3s4r4j4c4j4j4r4c4c4z5t5f5x5d5l5y4y5m5y6z6j6j6r6f6q6y6w6x6z6y6h6h6s6w6c6s6l6b7g7b7s7s6j7d7b7w7d7z7t7z7h7y7f7z7n7p8j8s8z8l8l8g8y8x8z8c8q8h9q9b9x9c9j9s9b9x9x9x9jagabamadahayajajalazazaqajbwbpbzbtbjacbzbobtbbcjcbcjccccdaccdsdsdqdjdxdqejfyfyfrgjgyhe2y4y4x5c6x6x6g6k7m7d7e8t8dar2n4q6l8b2g4l4x4l5g6g6x6b7q8j8d8y9jasbn4c5z6m9x5j6n6g9d5b6c6j6k7l7d7j8zalalajbcbngj2f3f4p8k8hbkcc5j5h8d2f4q4k5h6l6l6z6g6c6c7s7p7b7l7s7b7g8d8z8s8q8s8c8k8j8t9z9x9q9j9gajascjbfbgccchejflfjfl2q4b4g5j5w5l6d6z7n7j7l7j7l7s8j9y9m9lbdbwasclcsdqdlgqjs3g4w4b5h4b5sbj6p4q4y7qbs2q3s4w4b5h6x6z8x8d8m8n9bcb2z5k5w8w3y5w6j7q7j8q9c2t4l4l5y6y6c8h9yaccyeleq5x7c8cby2c3j3y4s4f4f5s8q8s8b8x9ddk3g5j5l5z5j5z5b5k5t5s5y5y5h5s5t5c6g6h6j6d6t6m6h6t6x6x6m6j7l7t7y7f7b7h7t7q7w7c7x6c7w7w7y7l7d7g7y7w7n8z8w8h8h8m8j8h8j8k8l8y9l9m9y9z9k9y9a9p9w9h9z9x9a8yagaoalan9kaxazacaaatahahbsbwbcbybnbsbaawbqbfbpbsblbpbwcsclchchcocccxchcqcdcmbpcmdsdwdhdndsetejecemezgxfhfqgpfxhthyjjklms5h6y6t6d7y7k7w7g8g8t8yaqbgbwcydydtetet3s5z6d6c6j6z7j7h7z7k7j7l7p8k8t8p8l8x9l9d9mac9ybzbpbjbtbjbdbdbbckcbcccdbkcsdtctdsdtdcejemdqezfmfdebgyhlihjljrks3z6z7s7k7sec5b8f9xax3w5d6y8gbgbmdhed3t4t4f4y5s5t5j6d6j7q8n8f8f8z9q9b8j9taaddefgn3n5t6h6r6z6f6m6m7t7f7n8n8m8q8m8z7s8j8g8x8w8y9y9z9w9w9nan9yapbhbfbybsbmcmdxdz3k4z6c6s6x7m8j8g8x8h9saxgt5y6s6a6s7w7h7z8g8z8d8y8b8s8s8k9x9s9x9g9gahajarakabasbjbjbmbfchcycqdmdceqesenesfxfkebkc3d5s6x6d6s7f9saj9jbzbzcxcdedfx3s4e5j6c6s8c9y4jcc4n5j6w7n7j7p7c7j8j8t8w9p9xazasctbcfsls3y6s6q6g7l7d7y8a8qafadacbybbbqclclhc3z6x6cbg3z5q5j4w7c9j3y3b4x9j3b4s5b5s5s6x7z7t8l8z8d9s9d9saxab9zbdbcbmcfcmdbebhg3p5n6b6x8gdh4y5y9jcg3z6q6c7x7k7y7d8d8m8f8p8f8d9zakat9kbybldlblecfffgetpy6t6j8k4q7n7s6g3y4h5d7z7m8x8w9razbqbdbqcdfmhwmg5d6l8x7y9cbbbpczeyfy7c7b8w8z8j8d9h9l9h9xajatadbcbycfcxcwdzfdfcfhhx4b5y4j7r7z7w7m6z8y7k7n8h8t8z9n9p8b8l8s9y8j9x8y9g8z9h9lakasah9cah9eagaxaq9kaean9yaxbhawaybyanbxbmabcmcqbjbhcxbhcecjbcbgbdcncxdrccdydycydydadgdfcyecdtehcmecemegehfkclfwfqfkeyfyflfpgxgyghgdfyhlgljhjjllnx6c6w7j7h8z9qbjezgxhcidhh4h4f8s8b9sas4c3z4d5r5t6k6z6k6s6y6n7c7r7f7p7z7c8j7c7b7y7z7t7k7z7p7q7h7b7p8t8b8d8m8y8c8f8d8c8m8l8p8p8j7b8t8z8b9n7y8l8n8b8z8k9z9qap9s9nac9g9z9a9t9w9d9z9j9h9zat9jabalasajahasbjbjbjbsbsbdbzcpbgbcbtbjbkbtbcbmbtcccychcwchcycgcsdbdccydscgdbddcqdxdsdbdydtdzecemfmdcfcfsfsfzfcfbfbfcfjgygsgzgjhdgcgqgdgjgjhchnhkhbiripjzjslz4s6g7g7f8z9g9xadambjbbbjbbbgbscdcjcsdqezgdfsfw4zad4laj4c5dbscxddif4y8s9palaxbzbqew4j9r4d5j5z6x6h7s7a8s8c8m8h8y8x9y9c9z9z9s9x9sajasaxayawbcbpcjcqcjczczcscndadzfbfxgy4q6g7sambcctczchdy4y6p8f8lawbccqcm4w5m5b5s5z6d6j6s6z6q6g7l7c7c7d7s7t7l7y7b8d8s8b8j7g8x8z8l8g8z8s8q8f8j9b9m9r9r9g8n9c9j9l9s9b9l9s9qaxayahagagatakaaazasadaqatblbmbtamblbtbxbsbjbqcmcqcbczcpcscyczcjcycydfdcdydjcldgdldberegeqecflflfbfsfmeyfhfsggfqgcgjghgcgdhjhmhllqlq4c6h6x8o8ybqcqckcxdqegeofhlz4z5c6b7w8q8sdlggis6sac9ccd9sakcddhdhdyfm5m7d9b4b6m4hbtcs4m5q4f8qas4y5z5q7h5h5h6r6j6c6w6t6w7t7j7q7s7c7m7c7s7g7m7l7c7h8f8y8z8y8k8x8q9f8f7n8p8b8n8z8l8tay8z8j9y9x9l9d9x9h9z9h9q9p9laq8j9c9j9l9n9halafayahataxasayatarazasaybybhblbxblbsbtblbdbjbsbhbybqbtbqbjbjcqbdcwcccgcxckcychctcwcsckcydzdgdxdwdcdmdzchcgdmdldldbdtddegemepeqeleyemdhemezejejfqfqfcfcfzgzgjgngjhthlhpigkwph4m5d6h6l7z7z7z7l8y8c8t9p9z9d9w9l9l9lawahazayakafasarapbwcjcrcjdydsdmdzdfdzcbdxesfaerfrgdgsgygygzhbjlkllp8z8aawcjhf4y6b8ycsbeeqhp4b8pcy4n4t7l7m8w8s9q9taxaqbxkf5z7y7z8k7h8g8h9d9x9s9y9lalambcbzbmbxdhcycyesdjfdghgsjxkx5lby5w4m7w8m8h8x8l9b9z9zabaxbqblbqcqcydrdmegdlehhg5w4pag5s9tbs5cbcbscy5s5t5y5j5s5d5n7h8j9labalbfchcybddscyel7j8y9f9patajabazahbtccdfeselhahcjdcfcb5b6z7d8j9h9p5b9yaaayajahbkbgbpbsbdcmdjejepfm5d7z8x9p9d9s9m9k9zamaybzbzbjdsdddxfqhlhm5y7z8dcads5m8s9k9y9zapapacasbycqcldadsdbdwddebesepdteqfmfcebfmgciajs5l5s7z9z9s9xapbhbjdcchcfdcglhlax7s7q9z9k9m9mazacaqajacaybxcscccscscsdzecewegfsgjgwjx5j7q7q8k8c9t9zaccwcwdqfl5s9zajajbzbtcdejkz6baxabadbfbbbdbbcdcjczctcdccccdqdjdsegejfxfjdffpfzglglgpgjiqjlkckjkm6l9facbzbzcldjehfggtgcgzhx7j9y9h9nacazaj9fasasajazclbxbsbzbzbjcjclcgctcscjdzelewegewejexexfyfbfhflfxgshzhzhjhfhzirihjjjjkxlj5h6y6j6j6c7g7n7z7f7z7n7x8l8z8x8z8z8b8s8j8r9j9r9h9g9l9j9t9jajbxbxbsbwbmbbbzblbzblchcbcycsejgg9qaqhgnw6h7l8f9bazdzdfesdmfbfljy6m9xaqdydy6waxbxcqcqifiyhykl6k6z8e6s9n9hae6y8calbzblcsdpdjewecflhchshzitms8r6j6z7d7g8z8f8f8j8k8y8z8z8w9d9b9t9p9s9b9h9jaxanacam9zanabbjbtbtblbwcndydjdtdtdbegexfpgdhbhlhw8lhz6caz6zatejdydxgjgjhs6s8scwez6habajacbjkl7s6y4a5j5m6f7x7h7f7c7s7m8r8k8y8p8f8j8m9c9c9j9h9r9y9y9halazasamamalalahacbbbpbhafbtblblbybybxbsbwclcyczbgcpcccjcmdsdcdgdldldcejenesfjfxgbgjgsgxgsgjhlhchyitiyisjlkh8lacbxbxchdkhc6h9s9x9y9m9wasbdbwczcmcfdzemelehfdfpgrgyglhcixjxjrkmpx6zcx6sbxbjcwfcfhgy6b7b8s8c8sadbxawabaxbcclczcycqcbczdlckcgezefehekfx6y9fij7gbsbqgjkllgoj4g6g8s8l9j9j7jdcdcky7d9j9xataxatajafbsbxbsczczcpcccxdsdsdhdgdxdkdydzereseddyecdwesesfkfyfdftfqflflfzfnfmgwgjhxhzjsjpjjjykykhkykdmbnrozqj4d4r4t5r5x5y5x5j5j6y6x6l6s6f6z7p7s7z7s7z7c7y7s8s8c8h8d8x8g8x8y9w9s9qazanadakasadalatayambwbmbxcpeg7d7qafitbxbhezfmemfb7z9f9cagahbtbgbzbgcmcfctchczdbecfsfxfmfjfffzfdflgzhghshzjzjykb4z6f6g7c7z8x8b8z8h8z8t8g8g8j9t9g9d9m9f9h9zafcdcscccpcldzesezgzgyhc7z7z9gaqaccycqcgezetfqfqhz7p9zbybdcpcjbgdjdkdldtdjctfhftfzfdhjiziyls7gaddc7g9j9xarbjdzdfeqelfhfbflfjgsgzihlc4g6x7z8l8r8h8q9zajafblbbchcfdjdsdx7gccdlebgbgbgcjblrandb5d6q6x6g6m6y7y7j7f7h7z7j7y7w7l7c7d8p8s8h9m9z9t9s9s9t9n9x9x9tazadatadazatagasasazafaladbzbjbyblbbcycycycbcgbdcdcwcycydldxdydydsezezecfzfqfxfyfbgygmfhgbilmn6b6x6y7q7l7y8j8l8z8j9bagayadaxbzelepajaldjdkesezfcfxgcgyic8scskl7z9yblcj8zadbldyemerfxfffgglgqgjgcgggjgzhsizijjzktljmz7d7d8c9z9g9y9q9n9qazatalaqambyblcxcscgcfccdcdjdjdjdzedezfjgz8z4m8sabbkcxcjcgeyfbhkhgjckm3s5b6w6c6j7m7n8w9g9yacbkcd4f6y6y6z6j6z7a7t7f7j7l7c7m8j8x8d9y9z9c9x9payacalaxalayblbdbjbsbybgcxcjdzdsesexfygzanaxcycjcgcdgshsizijilinjy8xbyclcldldddwdxezfshwillblplloloq8jdjejgf8kfm9g9xdxfjhhhr7hcy9yjxky9dbxcscxcydwdddpeletgpgkhtieiyiyjljglxny6d8x9s9x9wagadayalbpbjbjcpdydketfyfeff9pkf4jcpff9f3s9fcycbdsdbeyecgyfggr7f7y7s8b8j9b9eaxbgbkcs9x9mazfjfsfqipjsjqlynjmm3q7s8z8j8j9yaqbpcscg9tmgaffsidanfytg9hdmemkyblfxhy8lcxesfjgnbfemehheiyon5j7m8yahbecyilbljmbm7mkmbmehchblfhcmgdhdkgdsdbeqezhq6cflkc8ldlgl5ghg7";
+var zhCharMap=null, zhInitialIndex=null;
+function zhCharInfo(ch){
+if(!zhCharMap){
+zhCharMap={};
+for(var i=0;i<ZH_CHARS.length;i++)
+zhCharMap[ZH_CHARS[i]]={ini:ZH_CODES[i*2],strokes:parseInt(ZH_CODES[i*2+1],36)};
+}
+return zhCharMap[ch]||null;
+}
+function zhInitials(word){
+var out="";
+for(var i=0;i<word.length;i++){
+var info=zhCharInfo(word[i]);
+if(!info)return null;
+out+=info.ini;
+}
+return out;
+}
+/* 大概笔数：汉字按总笔画，字母/数字/符号按一笔（箭头、∅ 两笔） */
+function writeStrokes(text){
+var n=0;
+String(text).split("").forEach(function(ch){
+if(/[\u4e00-\u9fff]/.test(ch)){var info=zhCharInfo(ch);n+=info?info.strokes:8;}
+else if(ch===" ")return;
+else if("∅↑↓→←".indexOf(ch)>=0)n+=2;
+else n+=1;
+});
+return n;
+}
+function zhSegments(zh){
+return String(zh||"").split(/[；;]/).map(function(s){return s.trim();})
+.filter(function(s){return !!s;});
+}
+/* 拼音首字母撞写数：词库释义里另有几个词同为这串首字母 */
+function zhInitialClashes(input,ini){
+if(!zhInitialIndex){
+zhInitialIndex={};
+function add(zh){
+zhSegments(zh).forEach(function(seg){
+if(seg.length<2||seg.length>4||/[^\u4e00-\u9fff]/.test(seg))return;
+var k=zhInitials(seg);
+if(!k)return;
+if(!zhInitialIndex[k])zhInitialIndex[k]={};
+zhInitialIndex[k][seg]=1;
+});
+}
+WORDS.forEach(function(w){add(w.zh);});
+SYMBOLS.forEach(function(s){add(s[1]);});
+}
+var set=zhInitialIndex[ini]||{};
+return Object.keys(set).filter(function(seg){return seg!==input;}).length;
+}
+function zhCandidates(input){
+var cands=[];
+if(input.length>=2){
+var ini=zhInitials(input);
+if(ini){
+var clash=zhInitialClashes(input,ini);
+cands.push({abbr:ini,method:"拼音首字母",
+note:clash?"词库另有 "+clash+" 个词同为 "+ini+"，靠上下文"
+:"一字一字母，多音字核对"});
+}
+cands.push({abbr:input[0],method:"首字",note:"一眼读回"});
+if(input.length>=3)
+cands.push({abbr:input.slice(0,2),method:"前两字",note:""});
+}else{
+cands.push({abbr:input,method:"原字",note:"本身就一个字"});
+}
+return cands;
+}
+/* 中文释义匹配分：整段相同最好，其次互为开头，再其次互相包含 */
+function zhMatchScore(input,zh){
+var best=99;
+zhSegments(zh).forEach(function(seg){
+var s=99;
+if(seg===input||seg.replace(/[的地]$/,"")===input)s=0;
+else if(seg.indexOf(input)===0)s=1;
+else if(seg.length>=2&&input.indexOf(seg)===0)s=1;
+else if(seg.indexOf(input)>=0)s=2;
+else if(seg.length>=2&&input.indexOf(seg)>=0)s=2;
+if(s<best)best=s;
+});
+return best;
+}
+function enCandidatesForZh(input){
+var hits=[];
+WORDS.forEach(function(w){
+var score=zhMatchScore(input,w.zh);
+if(score<99)hits.push({kind:"word",word:w.word,abbr:effAbbr(w),zh:w.zh,
+score:score,custom:!!customEntryFor(w.word)});
+});
+SYMBOLS.forEach(function(s){
+var score=zhMatchScore(input,s[1]);
+if(score<99)hits.push({kind:"mark",word:"",abbr:s[0],zh:s[1],score:score,custom:false});
+});
+hits.sort(function(a,b){
+return a.score-b.score||
+(a.kind===b.kind?0:a.kind==="word"?-1:1)||
+String(a.word||a.abbr).localeCompare(String(b.word||b.abbr));
+});
+var seen={},out=[];
+hits.forEach(function(h){
+var k=primaryAbbr(h.abbr).toLowerCase();
+if(seen[k]){
+/* 同一写法既是标记又是英文词（如重要 ! / important）：留英文词那行，能点进详情 */
+var prev=seen[k];
+if(prev.kind==="mark"&&h.kind==="word")out[out.indexOf(prev)]=seen[k]=h;
+return;
+}
+if(out.length>=5)return;
+seen[k]=h;out.push(h);
+});
+return out;
+}
+function renderZhCompare(input){
+lookupCurrentKey=input;
+var chosen=lookupEntryByKey(input);
+var chosenAbbr=chosen&&chosen.custom?chosen.abbr:null;
+var zhCands=zhCandidates(input), enCands=enCandidatesForZh(input);
+var html='<div class="lresult"><span class="src fixed">中文查询</span>'+
+'<div class="lword">'+esc(input)+'</div>'+
+'<div class="lwhy">中文简记和英文简写候选都在下面，点选你想用的。笔数是大概数，自己看着选。</div>';
+html+='<div class="zgroup"><h3>中文简记<span class="zsub">点「用这个」存到记录</span></h3><div class="zrows">';
+var chosenListed=false;
+zhCands.forEach(function(c){
+var on=chosenAbbr===c.abbr;
+if(on)chosenListed=true;
+html+='<div class="zrow'+(on?" on":"")+'"><span class="za">'+esc(c.abbr)+'</span>'+
+'<span class="zm"><b>'+esc(c.method)+'</b>'+(c.note?' · '+esc(c.note):"")+'</span>'+
+'<span class="zpen">约 '+writeStrokes(c.abbr)+' 笔</span>'+
+(on?'<span class="zchosen">已选</span>'
+:'<button type="button" class="zpick" data-zhpick="'+esc(c.abbr)+
+'" data-zhword="'+esc(input)+'" data-zhmethod="'+esc(c.method)+'">用这个</button>')+
+'</div>';
+});
+if(chosenAbbr&&!chosenListed){
+html+='<div class="zrow on"><span class="za">'+esc(chosenAbbr)+'</span>'+
+'<span class="zm"><b>我的写法</b> · 你自己改的</span>'+
+'<span class="zpen">约 '+writeStrokes(chosenAbbr)+' 笔</span>'+
+'<span class="zchosen">已选</span></div>';
+}
+html+='</div></div>';
+html+='<div class="zgroup"><h3>英文简写<span class="zsub">点一行看这个词的详情</span></h3>';
+if(enCands.length){
+html+='<div class="zrows">'+enCands.map(function(h){
+var main=primaryAbbr(h.abbr);
+var sub=h.kind==="word"
+?'<b>'+esc(h.word)+'</b> · '+esc(h.zh)+(h.custom?" · 我的写法":"")+
+(main!==h.abbr?" · 完整写法 "+esc(h.abbr):"")
+:'<b>速写标记</b> · '+esc(h.zh);
+var pen='<span class="zpen">约 '+writeStrokes(main)+' 笔</span>';
+if(h.kind==="word")
+return '<button type="button" class="zrow" data-sugg="'+esc(h.word)+'">'+
+'<span class="za">'+esc(main)+'</span><span class="zm">'+sub+'</span>'+pen+'</button>';
+return '<div class="zrow"><span class="za">'+esc(main)+'</span>'+
+'<span class="zm">'+sub+'</span>'+pen+
+'<button type="button" class="zpick" data-copy-abbr="'+esc(main)+'">复制</button></div>';
+}).join("")+'</div>';
+}else{
+html+='<div class="zempty">词库里没找到对应的英文简写。想用英文的话，在下面输入英文词，我按规则现造候选。</div>';
+}
+html+='</div>';
+if(chosen&&chosen.custom){
+html+='<div class="lactions">'+
+'<button type="button" class="actbtn" data-edit-result="1">编辑简写</button>'+
+'<button type="button" class="actbtn" data-copy-abbr="'+esc(chosen.abbr)+'">复制简写</button>'+
+'<button type="button" class="actbtn" data-goto-pad="1">去草稿纸写三遍</button>'+
+'</div>'+(editingResult?editFormHTML(chosen):"");
+}
+html+='</div>';
+$("lookupResult").innerHTML=html;
+syncLookupClear();
+}
+function pickZhAbbr(word,abbr,method){
+var entry=lookupEntryByKey(word);
+if(!entry){
+entry={key:word,word:word,abbr:abbr,zh:"",cat:"中文简记",source:"gen",
+label:"我的写法",why:"",candidates:null,breakdown:null,custom:true,count:0,last:new Date()};
+lookupHistory.unshift(entry);
+if(lookupHistory.length>LOOKUP_HISTORY_MAX)lookupHistory=lookupHistory.slice(0,LOOKUP_HISTORY_MAX);
+}else{
+lookupHistory.splice(lookupHistory.indexOf(entry),1);
+lookupHistory.unshift(entry);
+}
+entry.abbr=abbr;
+entry.custom=true;
+entry.label="我的写法";
+entry.why="你自己选的中文简记（"+method+"）。以后再查「"+word+"」还会列出来对照，在记录里可改。";
+entry.count++;
+entry.last=new Date();
+touchEntry(entry);
+delete lookupDeleted[word];
+lookupCurrentKey=word;
+editingKey=null;editingResult=false;
+renderZhCompare(word);
+renderHistory();
+toast("已保存："+word+" → "+abbr+"，记在「记录」里，可编辑、删除。");
+}
+function renderEntryResult(entry){
+if(/[\u4e00-\u9fff]/.test(entry.key))renderZhCompare(entry.word);
+else renderLookupResult(entry);
+}
 function doLookup(raw,opts){
 opts=opts||{};
 var input=String(raw||"").trim().replace(/\s+/g," ");
-if(!input){toast("先输入一个英文单词。");return;}
-/* 中文输入：从词库中文释义反查英文，不记历史，点选后再查 */
+if(!input){toast("先输入一个词，中文或英文都可以。");return;}
+/* 中文输入：列中文简记 + 英文简写候选，自己选（不标推荐） */
 if(/[\u4e00-\u9fff]/.test(input)){
-var hits=WORDS.filter(function(w){return w.zh.indexOf(input)>=0;}).slice(0,8);
-$("lookupResult").innerHTML='<div class="lresult"><span class="src fixed">中文反查</span>'+
-'<div class="lword">'+esc(input)+'</div>'+
-(hits.length?
-'<div class="lwhy">词库里对应的英文有这些，点一个查它的简写：</div>'+
-'<div class="suggrow">'+hits.map(function(w){
-return '<button type="button" class="suggbtn" data-sugg="'+esc(w.word)+'">'+esc(w.word)+' · '+esc(w.zh)+'</button>';
-}).join("")+'</div>':
-'<div class="lwhy">词库里没找到对应的英文。请输入英文单词，我按简写规则给你现造。</div>')+
-'</div>';
-syncLookupClear();
+var zhWord=input.replace(/[^\u4e00-\u9fff]/g,"");
+editingKey=null;editingResult=false;
+renderZhCompare(zhWord);
+$("scrollWrap").scrollTop=0;
 return;
 }
 var key=input.toLowerCase();
@@ -4300,7 +4522,7 @@ return '<form class="editform" data-edit-form="'+esc(entry.key)+'">'+
 'aria-label="'+esc(entry.word)+' 的简写" />'+
 '<button type="submit" class="actbtn save">保存</button>'+
 '<button type="button" class="actbtn" data-edit-cancel="1">取消</button>'+
-(entry.custom?'<button type="button" class="actbtn" data-edit-restore="'+esc(entry.key)+'">恢复原写法</button>':"")+
+(entry.custom&&!/[\u4e00-\u9fff]/.test(entry.key)?'<button type="button" class="actbtn" data-edit-restore="'+esc(entry.key)+'">恢复原写法</button>':"")+
 '</form>';
 }
 function focusEditInput(){
@@ -4315,10 +4537,12 @@ entry.abbr=value;
 entry.custom=true;
 touchEntry(entry);
 entry.label="我的写法";
-entry.why="你自己定的写法。以后每日训练、间隔复习、闪卡、考试和再查这个词，都按这个写，不会被自动生成的写法覆盖。";
+entry.why=/[\u4e00-\u9fff]/.test(entry.key)
+?"你自己定的中文简记。以后再查「"+entry.word+"」还会列出来对照，在记录里可改。"
+:"你自己定的写法。以后每日训练、间隔复习、闪卡、考试和再查这个词，都按这个写，不会被自动生成的写法覆盖。";
 editingKey=null;editingResult=false;
 closeWordEdits();
-if(lookupCurrentKey===entry.key)renderLookupResult(entry);
+if(lookupCurrentKey===entry.key)renderEntryResult(entry);
 renderHistory();
 refreshWordAbbrDOM();
 var clash=null;
@@ -4328,9 +4552,12 @@ if(!clash)lookupHistory.forEach(function(e){
 if(e.key!==entry.key&&e.abbr.toLowerCase()===value.toLowerCase())clash=e.word;
 });
 toast(clash?("已保存为 "+value+"。注意它和 "+clash+" 的简写撞写，靠上下文区分。")
+:/[\u4e00-\u9fff]/.test(entry.key)
+?("已保存："+entry.word+" → "+value+"，下次查这个词按这个写。")
 :("已保存："+entry.word+" → "+value+"，下次训练和查询都按这个写。"));
 }
 function restoreDefaultAbbr(entry){
+if(/[\u4e00-\u9fff]/.test(entry.key))return; /* 中文简记是自己选的，没有原写法可恢复 */
 var built;
 if(entry.source==="phrase"){
 var parts=entry.key.split(/[\s-]+/).filter(function(x){return x.length>0;});
@@ -4354,7 +4581,7 @@ entry.custom=false;
 touchEntry(entry);
 editingKey=null;editingResult=false;
 closeWordEdits();
-if(lookupCurrentKey===entry.key)renderLookupResult(entry);
+if(lookupCurrentKey===entry.key)renderEntryResult(entry);
 renderHistory();
 refreshWordAbbrDOM();
 toast("已恢复原写法："+entry.word+" → "+entry.abbr+"。");
@@ -4477,8 +4704,13 @@ if(v.trim())$("lookupInput").blur();
 doLookup(v,{record:true});
 });
 document.addEventListener("click",function(e){
-var el=e.target.closest("[data-cand],[data-sugg],[data-hist],[data-histedit],[data-histdel],[data-edit-result],[data-edit-cancel],[data-edit-restore],[data-copy-abbr],[data-goto-pad]");
+var el=e.target.closest("[data-zhpick],[data-cand],[data-sugg],[data-hist],[data-histedit],[data-histdel],[data-edit-result],[data-edit-cancel],[data-edit-restore],[data-copy-abbr],[data-goto-pad]");
 if(!el)return;
+if(el.hasAttribute("data-zhpick")){
+pickZhAbbr(el.getAttribute("data-zhword"),el.getAttribute("data-zhpick"),
+el.getAttribute("data-zhmethod"));
+return;
+}
 if(el.hasAttribute("data-cand")){
 var entry=lookupEntryByKey(lookupCurrentKey);
 if(!entry||!entry.candidates)return;
@@ -4502,7 +4734,7 @@ var ce=lookupEntryByKey(lookupCurrentKey);
 if(!ce)return;
 editingKey=null;
 editingResult=!editingResult;
-renderLookupResult(ce);renderHistory();
+renderEntryResult(ce);renderHistory();
 if(editingResult)focusEditInput();
 return;
 }
@@ -4513,7 +4745,7 @@ editingResult=false;
 editingKey=(editingKey===ee.key?null:ee.key);
 renderHistory();
 var cur=lookupEntryByKey(lookupCurrentKey);
-if(cur)renderLookupResult(cur);
+if(cur)renderEntryResult(cur);
 if(editingKey)focusEditInput();
 return;
 }
@@ -4521,7 +4753,7 @@ if(el.hasAttribute("data-edit-cancel")){
 editingKey=null;editingResult=false;
 renderHistory();
 var cur2=lookupEntryByKey(lookupCurrentKey);
-if(cur2)renderLookupResult(cur2);
+if(cur2)renderEntryResult(cur2);
 return;
 }
 if(el.hasAttribute("data-edit-restore")){
@@ -4535,7 +4767,7 @@ if(!he)return;
 lookupCurrentKey=he.key;
 editingKey=null;editingResult=false;
 $("lookupInput").value=he.word;
-renderLookupResult(he);renderHistory();
+renderEntryResult(he);renderHistory();
 switchPage("lookup"); $("scrollWrap").scrollTo({top:0,behavior:"smooth"});
 return;
 }
@@ -4599,7 +4831,7 @@ closeWordEdits();
 editingKey=null;editingResult=false;
 renderHistory();
 var cur=lookupEntryByKey(lookupCurrentKey);
-if(cur)renderLookupResult(cur);
+if(cur)renderEntryResult(cur);
 });
 $("copyHist").addEventListener("click",function(){
 var lines=["速记训练 · 我查过的简写（"+fmtDate(today)+"）",""];
@@ -4751,7 +4983,7 @@ ghApplyingRemote=true;
 renderHistory(); /* 写回本机保存；合并本身不排同步，由 ghSync 决定要不要推送 */
 ghApplyingRemote=false;
 var cur=lookupCurrentKey?lookupEntryByKey(lookupCurrentKey):null;
-if(cur&&!editingResult)renderLookupResult(cur);
+if(cur&&!editingResult)renderEntryResult(cur);
 refreshWordAbbrDOM(); /* 远程同步回来的我的写法，词卡上立刻复现 */
 return restored;
 }
@@ -5114,7 +5346,12 @@ $("lookupInput").addEventListener("blur",function(){setTimeout(syncKb,60);});
      缩写例外（why→y、you→u、see→c、and→&、or→/、for→4、to→2、at→@、
      数字词→数字），只省一个字母的 day→dy、tax→tx 也不练；查询仍可查
    - 历史归档双滚动（2026-12-14）：以前归档是内层滚筒，和页面滚动打架；
-     现在一次显示 7 天，「更早 7 天 / 最近 7 天」按钮翻页，无内层滚动 */
+     现在一次显示 7 天，「更早 7 天 / 最近 7 天」按钮翻页，无内层滚动
+   - 中文查询列中英候选（2026-12-14）：输入中文词（如保证）同时列
+     中文简记（拼音首字母 bz / 首字保）和英文简写（guarantee），
+     只标大概笔数，不标最高效/推荐，自己选；点选中文候选存进记录
+     并同步，再查复现已选。以前只能反查英文、点进去才看简写，
+     词库没对应英文就死胡同 */
 $("runSelfCheck").addEventListener("click",function(){
 var results=[];
 function check(name,fn){
@@ -5429,6 +5666,43 @@ rows=list.querySelectorAll(".archbtn");
 var ok2=rows.length===7&&rows[0].getAttribute("data-arch")==="0";
 archPage=saved;renderArchive();
 return (ok0&&ok1&&ok2)?true:{ok:false,note:"最近页 "+ok0+" / 更早页 "+ok1+" / 翻回 "+ok2};
+});
+check("中文查询列中英候选、不标推荐、点选存记录并复现",function(){
+/* 纯函数：拼音首字母一字一字母、笔画、释义匹配 */
+var fnOk=zhInitials("保证")==="bz"&&zhInitials("会议")==="hy"&&
+zhInitials("截止日期")==="jzrq"&&zhInitials("咳嗽")==="ks"&&
+writeStrokes("保")===9&&writeStrokes("bz")===2&&writeStrokes("DL")===2&&
+zhCandidates("保证").map(function(c){return c.abbr;}).join(",")==="bz,保"&&
+zhCandidates("截止日期").map(function(c){return c.abbr;}).join(",")==="jzrq,截,截止"&&
+enCandidatesForZh("保证").some(function(h){return h.word==="guarantee";})&&
+enCandidatesForZh("截止日期").some(function(h){return primaryAbbr(h.abbr)==="DL";})&&
+enCandidatesForZh("重要").some(function(h){return h.word==="important";});
+/* 渲染：两组都在、无推荐字样；点选后存记录、再渲染显示已选。
+   测完恢复原历史/结果，不留测试记录 */
+var savedHist=lookupHistory,savedDel=lookupDeleted,
+savedHTML=$("lookupResult").innerHTML,savedKey=lookupCurrentKey,
+savedEdit=editingResult,ok=false,note="";
+try{
+lookupHistory=[];lookupDeleted={};editingResult=false;
+renderZhCompare("保证");
+var html=$("lookupResult").innerHTML;
+var listOk=html.indexOf("中文简记")!==-1&&html.indexOf("英文简写")!==-1&&
+html.indexOf("bz")!==-1&&html.indexOf("guarantee")!==-1&&
+html.indexOf("推荐")===-1&&html.indexOf("最省")===-1&&html.indexOf("最高效")===-1;
+pickZhAbbr("保证","bz","拼音首字母");
+var e=lookupEntryByKey("保证");
+var pickOk=!!e&&e.custom&&e.abbr==="bz"&&e.count===1&&
+$("lookupResult").innerHTML.indexOf("已选")!==-1&&
+$("histList").textContent.indexOf("保证")!==-1;
+renderZhCompare("保证"); /* 再查复现已选 */
+pickOk=pickOk&&$("lookupResult").innerHTML.indexOf("已选")!==-1;
+ok=fnOk&&listOk&&pickOk;
+note="函数 "+fnOk+" / 列表 "+listOk+" / 点选 "+pickOk;
+}catch(err){note=String(err&&err.message||err);}
+lookupHistory=savedHist;lookupDeleted=savedDel;editingResult=savedEdit;
+$("lookupResult").innerHTML=savedHTML;lookupCurrentKey=savedKey;
+renderHistory();syncLookupClear();
+return ok?true:{ok:false,note:note};
 });
 var manual=[
 "真机：在句子速记框打拼音，候选栏有中文候选词可选",
