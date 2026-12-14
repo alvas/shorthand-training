@@ -233,7 +233,7 @@ display:flex;align-items:center;justify-content:center;
 .candbtn .rectag{font-size:11px;font-weight:800;color:var(--teal);margin-left:7px;letter-spacing:.05em}
 .clashnote{margin-top:11px;background:var(--amber-soft);color:var(--amber);border-radius:10px;padding:9px 13px;font-size:14px;font-weight:600;line-height:1.6}
 .suggrow{margin-top:10px;color:var(--muted);font-size:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.suggbtn{border:1.5px solid var(--line);background:var(--card);color:var(--blue);border-radius:999px;padding:5px 14px;font-weight:700;font-size:14px;min-height:38px}
+.suggbtn{border:1.5px solid var(--line);background:var(--card);color:var(--blue);border-radius:999px;padding:5px 14px;font-weight:700;font-size:14px;min-height:38px;max-width:100%;overflow-wrap:anywhere;text-align:left}
 /* 中文查询：中文简记 / 英文简写两组候选并列，自己选，不标推荐 */
 .zgroup{margin-top:13px}
 .zgroup h3{font-size:14.5px;font-weight:900;margin:0 0 7px;display:flex;align-items:baseline;gap:8px;flex-wrap:nowrap}
@@ -259,7 +259,6 @@ display:flex;align-items:center;justify-content:center;
 .zrow .za{font-size:19px}
 .zrow .zpick,.zrow .zreject{padding:5px 9px;font-size:13px}
 }
-.histmain .ha.pending{color:var(--muted);font-family:inherit;font-size:14px}
 .zempty{color:var(--muted);font-size:14px;line-height:1.6}
 .lactions{display:flex;gap:8px;flex-wrap:nowrap;margin-top:12px}
 .lactions .actbtn{flex:1;white-space:nowrap;padding:6px 4px;font-size:13.5px}
@@ -758,7 +757,6 @@ body{background:#fff}
 
 <!-- ============ 查询 ============ -->
 <div class="page" id="page-lookup">
-<div class="lookupempty" id="lookupEmpty">在下面输入英文单词看简写，或输入中文词把中文简记、英文简写候选都列出来自己选；查过的都会记到「记录」，还没选定写法也记，知道哪个不好可以先划掉。</div>
 <div id="lookupResult" aria-live="polite"></div>
 <div class="recentbox" id="recentBox" hidden>
 <h2>最近查过</h2>
@@ -3676,7 +3674,7 @@ content.extra.forEach(function(x){lines.push(effAbbr(x.w)+" → "+x.w.word+"（"
 if(lookupHistory.length){
 lines.push("");
 lines.push("【我查过的简写】");
-lookupHistory.forEach(function(e){lines.push(e.word+" → "+(e.abbr||"（待选）")+(e.zh?"（"+e.zh+"）":"")+" · 查过 "+e.count+" 次");});
+lookupHistory.forEach(function(e){lines.push(e.word+" → "+entryAbbrDisplay(e)+(e.zh?"（"+e.zh+"）":"")+" · 查过 "+e.count+" 次");});
 }
 var text=lines.join("\n");
 function done(){toast("已复制，可以粘贴到笔记里。");}
@@ -3760,7 +3758,7 @@ lines.push("");
 lines.push("| 单词 | 简写 | 中文 | 查过次数 | 最近查找 |");
 lines.push("| --- | --- | --- | --- | --- |");
 lookupHistory.forEach(function(e){
-lines.push("| "+mdCell(e.word)+" | "+mdCell((e.abbr||"待选")+(e.custom?"（我的写法）":""))+" | "+mdCell(e.zh||"")+" | "+e.count+
+lines.push("| "+mdCell(e.word)+" | "+mdCell(entryAbbrDisplay(e)+(e.custom?"（我的写法）":""))+" | "+mdCell(e.zh||"")+" | "+e.count+
 " | "+isoDate(e.last)+" |");
 });
 lines.push("");
@@ -4109,7 +4107,7 @@ if(!raw||typeof raw!=="object")return null;
 var word=String(raw.word||"").trim().slice(0,120);
 var abbr=String(raw.abbr||"").trim().slice(0,120);
 var source=["bank","fixed","gen","phrase","zh"].indexOf(raw.source)>=0?raw.source:"gen";
-/* 中文查询还没选定写法的记录 abbr 为空（待选），照样是合法记录 */
+/* 中文查询还没选定写法的记录 abbr 为空，照样是合法记录；显示时列候选 */
 if(!word||(!abbr&&source!=="zh"))return null;
 var key=String(raw.key||word.toLowerCase()).trim().toLowerCase().slice(0,160);
 if(!key)return null;
@@ -4269,7 +4267,6 @@ label:top.label,why:top.why,candidates:cands};
 /* 输入框里的 ✕ 清除按钮（同查词复习）：有输入或有结果时可用，点一下两者一起清空（记录和训练不动） */
 function syncLookupClear(){
 $("clearLookup").disabled=!($("lookupInput").value||$("lookupResult").innerHTML);
-$("lookupEmpty").hidden=!!$("lookupResult").innerHTML;
 }
 $("lookupInput").addEventListener("input",syncLookupClear);
 /* 正在打字时点清除不抢焦点，键盘不收起；没在输入时点清除也不弹键盘 */
@@ -4284,7 +4281,7 @@ syncLookupClear();
    输入中文词（如保证），把中文简记（拼音首字母 bz / 首字保）和
    英文简写（guarantee → guarnt）都列出来，旁边标大概笔数，
    不标哪个最高效、不推荐，自己看着选。查过就记入「最近查过」
-   和「记录」（还没选定写法显示「待选」），本地保存 + GitHub
+   和「记录」（还没选定就把剩下的候选 / 隔开显示），本地保存 + GitHub
    同步同英文记录；知道哪个候选不好可点「划掉」淘汰（删除线
    沉底、可恢复，剩下的仍是候选），点「用这个」选定（中英文
    候选都行），点英文词进那个词的详情。
@@ -4408,6 +4405,20 @@ seen[k]=h;out.push(h);
 });
 return out;
 }
+/* 未选定写法的中文词不用「待选」占位：把剩下的候选都显示出来，
+   / 隔开（天气划掉「天」后 → tq / wthr）。中文候选在前、英文
+   候选在后，划掉的不算、重复的只留一个；全划掉了就明说。 */
+function entryAbbrDisplay(e){
+if(e.abbr)return e.abbr;
+var rejected=e.rejected||[],seen={},parts=[];
+function add(a){
+if(!a||rejected.indexOf(a)>=0||seen[a.toLowerCase()])return;
+seen[a.toLowerCase()]=1;parts.push(a);
+}
+zhCandidates(e.word).forEach(function(c){add(c.abbr);});
+enCandidatesForZh(e.word).forEach(function(h){add(primaryAbbr(h.abbr));});
+return parts.length?parts.join(" / "):"（候选都划掉了）";
+}
 function renderZhCompare(input){
 lookupCurrentKey=input;
 var chosen=lookupEntryByKey(input);
@@ -4488,13 +4499,13 @@ html+='</div>';
 $("lookupResult").innerHTML=html;
 syncLookupClear();
 }
-/* 中文词的记录条目：查过就建（还没选定写法时 abbr 为空、显示「待选」），
+/* 中文词的记录条目：查过就建（还没选定写法时 abbr 为空、显示候选），
    选定/划掉/恢复都记在同一条上，本地保存 + GitHub 同步同英文记录。 */
 function ensureZhEntry(word){
 var entry=lookupEntryByKey(word);
 if(entry)return entry;
 entry={key:word,word:word,abbr:"",zh:"",cat:"中文简记",source:"zh",
-label:"待选",why:"还没选定写法。候选在查询页，知道哪个不好就划掉，剩下的慢慢挑。",
+label:"中文简记",why:"还没选定写法。候选在查询页，知道哪个不好就划掉，剩下的慢慢挑。",
 candidates:null,breakdown:null,rejected:null,custom:false,count:0,last:new Date()};
 lookupHistory.unshift(entry);
 if(lookupHistory.length>LOOKUP_HISTORY_MAX)lookupHistory=lookupHistory.slice(0,LOOKUP_HISTORY_MAX);
@@ -4537,14 +4548,14 @@ renderHistory();
 toast("已保存："+word+" → "+abbr+"，记在「记录」里，可编辑、删除。");
 }
 /* 划掉淘汰一个候选：删除线沉底，剩下的仍是候选；划掉的正是已选定的，
-   就退回「待选」。划错了点「恢复」。淘汰名单随记录同步。 */
+   就取消选定。划错了点「恢复」。淘汰名单随记录同步。 */
 function rejectZhCand(word,abbr){
 var entry=ensureZhEntry(word);
 if(!entry.rejected)entry.rejected=[];
 if(entry.rejected.indexOf(abbr)===-1)entry.rejected.push(abbr);
 var wasChosen=entry.custom&&entry.abbr===abbr;
 if(wasChosen){
-entry.abbr="";entry.custom=false;entry.label="待选";
+entry.abbr="";entry.custom=false;entry.label="中文简记";
 entry.why="还没选定写法。候选在查询页，知道哪个不好就划掉，剩下的慢慢挑。";
 }
 touchEntry(entry);
@@ -4552,7 +4563,7 @@ lookupCurrentKey=word;
 editingKey=null;editingResult=false;
 renderZhCompare(word);
 renderHistory();
-toast(wasChosen?("已划掉「"+abbr+"」，退回待选，剩下的还是候选。")
+toast(wasChosen?("已划掉「"+abbr+"」，它不再是已选写法，剩下的还是候选。")
 :("已划掉「"+abbr+"」，剩下的还是候选；划错了点「恢复」。"));
 }
 function unrejectZhCand(word,abbr){
@@ -4574,7 +4585,7 @@ opts=opts||{};
 var input=String(raw||"").trim().replace(/\s+/g," ");
 if(!input){toast("先输入一个词，中文或英文都可以。");return;}
 /* 中文输入：列中文简记 + 英文简写候选，自己选（不标推荐）；
-   查过就记入「最近查过」和「记录」，还没选定写法也记（待选） */
+   查过就记入「最近查过」和「记录」，还没选定写法也记（显示候选） */
 if(/[\u4e00-\u9fff]/.test(input)){
 var zhWord=input.replace(/[^\u4e00-\u9fff]/g,"");
 editingKey=null;editingResult=false;
@@ -4778,7 +4789,7 @@ saveLookupState(); /* 历史一变就持久保存，刷新/隔天打开恢复 */
 if(!lookupHistory.length)editingKey=null;
 $("recentBox").hidden=!lookupHistory.length;
 $("recentList").innerHTML=lookupHistory.slice(0,6).map(function(e){
-return '<button type="button" class="suggbtn" data-sugg="'+esc(e.word)+'">'+esc(e.word)+' → '+esc(e.abbr||"待选")+'</button>';
+return '<button type="button" class="suggbtn" data-sugg="'+esc(e.word)+'">'+esc(e.word)+' → '+esc(entryAbbrDisplay(e))+'</button>';
 }).join("");
 $("copyHist").hidden=!lookupHistory.length;
 $("clearHist").hidden=!lookupHistory.length;
@@ -4791,7 +4802,7 @@ $("histList").innerHTML=lookupHistory.map(function(e){
 return '<div class="histitem"><div class="histrow">'+
 '<button type="button" class="histmain" data-hist="'+esc(e.key)+'" aria-label="查看 '+esc(e.word)+' 的简写">'+
 '<span class="hw">'+esc(e.word)+'</span>'+
-(e.abbr?'<span class="ha">'+esc(e.abbr)+'</span>':'<span class="ha pending">待选</span>')+
+'<span class="ha">'+esc(entryAbbrDisplay(e))+'</span>'+
 (e.custom?'<span class="customtag">我的写法</span>':"")+
 '<span class="hm">'+(e.zh?esc(e.zh)+" · ":"")+(e.custom?"自己定的写法":!e.abbr?"中文查询 · 还没选定写法":srcShort[e.source]||"现造")+(e.count?" · 查过 "+e.count+" 次":"")+" · "+fmtHistTime(e.last)+
 '</span>'+
@@ -4969,7 +4980,7 @@ if(cur)renderEntryResult(cur);
 $("copyHist").addEventListener("click",function(){
 var lines=["速记训练 · 我查过的简写（"+fmtDate(today)+"）",""];
 lookupHistory.forEach(function(e){
-lines.push(e.word+" → "+(e.abbr||"（待选）")+(e.zh?"（"+e.zh+"）":"")+(e.custom?" · 我的写法":"")+(e.count?" · 查过 "+e.count+" 次":""));
+lines.push(e.word+" → "+entryAbbrDisplay(e)+(e.zh?"（"+e.zh+"）":"")+(e.custom?" · 我的写法":"")+(e.count?" · 查过 "+e.count+" 次":""));
 });
 copyText(lines.join("\n"),"记录已复制，可以粘贴到笔记里保存。");
 });
@@ -5491,9 +5502,13 @@ $("lookupInput").addEventListener("blur",function(){setTimeout(syncKb,60);});
      词库没对应英文就死胡同
    - 中文查询记录 + 划掉淘汰（2026-12-14）：以前中文词只列候选、
      不建记录，没点「用这个」就不出现在最近查过/记录里；现在查过
-     就记（未选定显示待选）。候选可点「划掉」淘汰（天气→天不好
-     就划掉，剩下的仍是候选），删除线沉底、可恢复，随记录同步；
-     英文候选也能直接「用这个」选定 */
+     就记。候选可点「划掉」淘汰（天气→天不好就划掉，剩下的仍是
+     候选），删除线沉底、可恢复，随记录同步；英文候选也能直接
+     「用这个」选定
+   - 查询页去解释段 + 不用「待选」（2026-12-14）：以前查询页开头
+     一大段说明占屏幕，未选定写法在最近查过/记录里只显示「待选」；
+     现在开头说明去掉，未选定把剩下的候选都显示出来、/ 隔开
+     （天气划掉天 → tq / wthr），复制/导出同样列候选 */
 $("runSelfCheck").addEventListener("click",function(){
 var results=[];
 function check(name,fn){
@@ -5895,7 +5910,8 @@ return ok?true:{ok:false,note:note};
 });
 check("中文查询记入记录/最近查过，候选可划掉淘汰并恢复",function(){
 /* 以前中文词只列候选、不建记录，没选定就不出现在最近查过/记录；
-   现在查过就记（待选），划掉不好的候选（天气→天），剩下的仍是候选。
+   现在查过就记，未选定显示剩下的候选（/ 隔开）；划掉不好的
+   候选（天气→天），剩下的仍是候选。
    测完恢复原历史/结果，不留测试记录 */
 var savedHist=lookupHistory,savedDel=lookupDeleted,
 savedHTML=$("lookupResult").innerHTML,savedKey=lookupCurrentKey,
@@ -5905,22 +5921,24 @@ lookupHistory=[];lookupDeleted={};editingResult=false;
 doLookup("天气",{record:true});
 var e=lookupEntryByKey("天气");
 var recOk=!!e&&!e.abbr&&!e.custom&&e.count===1&&
-$("histList").textContent.indexOf("天气")!==-1&&
-$("histList").textContent.indexOf("待选")!==-1&&
-$("recentList").textContent.indexOf("天气")!==-1;
+$("histList").textContent.indexOf("tq / 天 / wthr")!==-1&&
+$("histList").textContent.indexOf("待选")===-1&&
+$("recentList").textContent.indexOf("天气 → tq / 天 / wthr")!==-1;
 doLookup("天气",{record:true}); /* 重查累次数、不重复建条 */
 recOk=recOk&&lookupHistory.length===1&&e.count===2;
 rejectZhCand("天气","天"); /* 天气简写成天不好，划掉 */
 var html=$("lookupResult").innerHTML;
 var rejOk=e.rejected&&e.rejected.indexOf("天")!==-1&&
 html.indexOf("zrow rejected")!==-1&&html.indexOf("data-zhunreject")!==-1&&
-html.indexOf('data-zhpick="tq"')!==-1; /* 剩下的仍是候选 */
+html.indexOf('data-zhpick="tq"')!==-1&&
+$("recentList").textContent.indexOf("天气 → tq / wthr")!==-1&&
+$("histList").textContent.indexOf("tq / wthr")!==-1; /* 剩下的两个都显示、/ 隔开 */
 var round=cleanLookupEntry(JSON.parse(JSON.stringify(serializeEntry(e))));
 rejOk=rejOk&&!!round&&!round.abbr&&round.rejected&&
-round.rejected.indexOf("天")!==-1; /* 待选+淘汰名单存得下、读得回 */
+round.rejected.indexOf("天")!==-1; /* 未选定+淘汰名单存得下、读得回 */
 pickZhAbbr("天气","tq","拼音首字母"); /* 选定不重复计数 */
 var pickOk=e.custom&&e.abbr==="tq"&&e.count===2;
-rejectZhCand("天气","tq"); /* 划掉已选定的，退回待选 */
+rejectZhCand("天气","tq"); /* 划掉已选定的，取消选定 */
 pickOk=pickOk&&!e.custom&&!e.abbr&&e.rejected.indexOf("tq")!==-1;
 unrejectZhCand("天气","天"); /* 恢复后重新成为候选 */
 var unOk=e.rejected.indexOf("天")===-1&&
@@ -5931,6 +5949,33 @@ note="记录 "+recOk+" / 划掉 "+rejOk+" / 选定 "+pickOk+" / 恢复 "+unOk;
 lookupHistory=savedHist;lookupDeleted=savedDel;editingResult=savedEdit;
 $("lookupResult").innerHTML=savedHTML;lookupCurrentKey=savedKey;
 renderHistory();syncLookupClear();$("scrollWrap").scrollTop=savedScroll;
+return ok?true:{ok:false,note:note};
+});
+check("查询页开头无解释段，未选定显示候选不用待选",function(){
+/* 以前查询页开头一大段说明，未选定只显示「待选」；现在说明去掉，
+   剩下的候选都显示、/ 隔开。测完恢复原历史/结果 */
+var savedHist=lookupHistory,savedDel=lookupDeleted,
+savedHTML=$("lookupResult").innerHTML,savedKey=lookupCurrentKey,ok=false,note="";
+try{
+var noIntro=!$("lookupEmpty")&&
+$("page-lookup").textContent.indexOf("在下面输入")===-1;
+lookupHistory=[];lookupDeleted={};
+var e=ensureZhEntry("天气");e.count=1;e.rejected=["天"];
+var dispOk=entryAbbrDisplay(e)==="tq / wthr";
+renderHistory();
+dispOk=dispOk&&
+$("recentList").textContent.indexOf("天气 → tq / wthr")!==-1&&
+$("histList").textContent.indexOf("tq / wthr")!==-1&&
+$("recentList").textContent.indexOf("待选")===-1&&
+$("histList").textContent.indexOf("待选")===-1;
+e.rejected=["天","tq","wthr"]; /* 全划掉也不回退到待选 */
+dispOk=dispOk&&entryAbbrDisplay(e).indexOf("待选")===-1;
+ok=noIntro&&dispOk;
+note="无解释段 "+noIntro+" / 候选显示 "+dispOk;
+}catch(err){note=String(err&&err.message||err);}
+lookupHistory=savedHist;lookupDeleted=savedDel;
+$("lookupResult").innerHTML=savedHTML;lookupCurrentKey=savedKey;
+renderHistory();syncLookupClear();
 return ok?true:{ok:false,note:note};
 });
 var manual=[
