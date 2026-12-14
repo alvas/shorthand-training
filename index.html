@@ -688,8 +688,8 @@ body{background:#fff}
 <section aria-labelledby="h-words">
 <div class="sechead">
 <h2 id="h-words">今日新词</h2>
-<span class="sub" id="wordsSub">先读，再遮住自测</span>
-<button class="togglebtn" id="hideToggle" type="button" aria-pressed="false">遮住简写</button>
+<span class="sub" id="wordsSub">已遮住：先想，再点开</span>
+<button class="togglebtn" id="hideToggle" type="button" aria-pressed="true">显示简写</button>
 </div>
 <div class="wordgrid" id="wordGrid"></div>
 <div class="quiz" id="quiz"></div>
@@ -2307,7 +2307,11 @@ return getDayContent(date).words.map(function(x){return x.w;});
 /* ================= 状态 ================= */
 var today=new Date(); today=new Date(today.getFullYear(),today.getMonth(),today.getDate(),12);
 var selected=new Date(today.getTime());
-var hideAbbr=false;
+/* 简写默认遮住（2026-12-14 Qingyun 要求）：打开页面、换一天都先遮住，
+   先自己想/写简写，再点单张卡或「显示简写」核对。初始状态和 render()
+   共用这一个默认值，回归自检盯着它，别改回普通日默认显示。 */
+var HIDE_ABBR_DEFAULT=true;
+var hideAbbr=HIDE_ABBR_DEFAULT;
 var completed=new Set();
 /* 小测验一轮 = 当天每个词只出一次（2026-12-14）：做完停在结果页，
    不再取模循环重复出题；只有点「重新做一轮」才重新开始（换顺序）。 */
@@ -2929,7 +2933,7 @@ var content=getDayContent(selected);
 var rt=content.rt;
 var isToday=dayNum(selected)===dayNum(today);
 var dIdx=dayIndex(selected);
-hideAbbr=!!rt;
+hideAbbr=HIDE_ABBR_DEFAULT; /* 每天（普通日和复习日）都默认遮住简写 */
 $("hideToggle").setAttribute("aria-pressed",String(hideAbbr));
 $("hideToggle").textContent=hideAbbr?"显示简写":"遮住简写";
 
@@ -2941,7 +2945,7 @@ $("datePick").value=isoDate(selected);
 $("goToday").disabled=isToday;
 $("copyBtn").textContent=rt?"复制今日复习":"复制今日训练";
 $("h-words").textContent=rt?"单词回忆":"今日新词";
-$("wordsSub").textContent=rt?"已遮住：先说，再点开":"先读，再遮住自测";
+$("wordsSub").textContent=rt?"已遮住：先说，再点开":"已遮住：先想，再点开";
 $("h-symbols").textContent=rt?"标记回忆":"今日速写标记";
 $("symSub").textContent=rt?"已遮住，想出来再点开":"一两笔写完，不画图标";
 $("h-sentences").textContent=rt?"句子重练":"句子速记";
@@ -5343,6 +5347,8 @@ $("lookupInput").addEventListener("blur",function(){setTimeout(syncKb,60);});
    - 键盘放大镜 = 查询并收键盘（2026-12-13）
    - 切查询页不自动聚焦、删掉的面板和红点不回来（2026-12-13）
    - 今日新词标题与「遮住简写」同一行、不占两行（2026-12-14）
+   - 简写默认遮住（2026-12-14）：以前普通日默认显示简写、只有复习日
+     才遮住；现在打开页面、换一天都先遮住，先想再点开核对
    - 速写练习区标题与按钮同一行、无「已锁定」提示（2026-12-14）
    - 每日新词卡 ✎ 改我的写法并复现（2026-12-14）：guarantee 改 guarnt 后
      训练/复习/闪卡/考试/查询都按 guarnt，不被自动写法覆盖
@@ -5447,6 +5453,24 @@ var ok=h.height>0&&b.height>0&&Math.abs((h.top+h.height/2)-(b.top+b.height/2))<h
 $("dailyMode").hidden=wasHidden;
 switchPage(back);
 return ok?true:{ok:false,note:"标题中心 "+Math.round(h.top+h.height/2)+" / 按钮中心 "+Math.round(b.top+b.height/2)};
+});
+check("简写默认遮住：默认值是遮住、按钮与卡片状态一致",function(){
+/* HIDE_ABBR_DEFAULT 是初始状态和 render() 共用的默认值（打开/换天都走它）；
+   这里不重跑 render()，免得清掉正在练的进度和句子输入 */
+if(HIDE_ABBR_DEFAULT!==true)return{ok:false,note:"默认值不是遮住"};
+var btn=$("hideToggle");
+var labelOk=btn.textContent===(hideAbbr?"显示简写":"遮住简写")&&
+btn.getAttribute("aria-pressed")===String(hideAbbr);
+var cardsOk=true,bad="";
+if(hideAbbr){
+document.querySelectorAll(".wcard .abbr").forEach(function(a){
+/* 单独点开看过的卡可以露着，其余必须遮住 */
+if(!revealedSet["w"+a.getAttribute("data-reveal")]&&
+!a.classList.contains("hidden-abbr")){cardsOk=false;bad=a.textContent;}
+});
+}
+return labelOk&&cardsOk?true:
+{ok:false,note:"按钮状态一致 "+labelOk+" / 未点开的卡都遮住 "+cardsOk+(bad?"（露着："+bad+"）":"")};
 });
 check("速写练习区标题与按钮同一行、无已锁定提示",function(){
 var back=currentPage,wasHidden=$("dailyMode").hidden;
