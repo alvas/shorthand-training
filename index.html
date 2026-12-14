@@ -4,7 +4,21 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<link rel="icon" href="data:," />
+<!-- Do NOT add apple-mobile-web-app-capable / mobile-web-app-capable.
+     In iOS standalone (home-screen fullscreen) mode, the Chinese/Japanese IME
+     candidate strip goes blank and pinyin typing shows no candidates
+     (WebKit bug 332785, iOS 27.2 regression; Safari tabs are unaffected).
+     Same bug hit 查词复习. Without those metas, a home-screen shortcut
+     added with "Open as Web App" off opens in Safari, where Chinese input
+     works. The touch icon + title below keep the shortcut's icon and name.
+     An old icon created in standalone mode keeps that mode (and its own
+     storage) until it is deleted and re-added; the banner in the page
+     detects standalone mode and explains the re-add steps. -->
+<meta name="apple-mobile-web-app-title" content="速记训练" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f5fb" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10141d" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23c93a2e'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700'%3E%E9%80%9F%3C/text%3E%3C/svg%3E" />
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23c93a2e'/%3E%3Ctext x='90' y='124' font-size='96' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700'%3E%E9%80%9F%3C/text%3E%3C/svg%3E" />
 <title>速记训练</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -47,6 +61,14 @@ padding:calc(12px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-r
 }
 .page{display:none}
 .page.on{display:block}
+/* 全屏 Web App 模式提示：只在 iOS standalone 下由 JS 显示（候选栏 bug） */
+.standalone-note{display:none;position:relative;background:var(--amber-soft);color:var(--ink);
+border:1.5px solid var(--amber);border-radius:var(--radius);padding:13px 42px 13px 16px;
+margin-bottom:14px;font-size:14.5px;line-height:1.65}
+.standalone-note.on{display:block}
+.standalone-note b{color:var(--amber)}
+.standalone-note .x{position:absolute;top:6px;right:6px;width:34px;height:34px;min-height:34px;
+border:none;background:none;color:var(--muted);font-size:17px;line-height:1;border-radius:50%}
 .page>section:first-child{margin-top:0}
 button{font:inherit;cursor:pointer;min-height:40px}
 button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 55%,transparent);outline-offset:2px}
@@ -507,6 +529,19 @@ nav.tabs button.on{color:var(--blue)}
 .setcard h3{margin:0 0 8px;font-size:16px}
 .setcard p{margin:0 0 13px;color:var(--muted);font-size:14.5px;line-height:1.65}
 .setbtns{display:flex;gap:9px;flex-wrap:wrap}
+/* 回归自检结果 */
+.selfcheck{list-style:none;margin:13px 0 0;padding:0;display:none}
+.selfcheck.on{display:block}
+.selfcheck li{display:flex;gap:9px;align-items:baseline;padding:7px 0;border-top:1px solid var(--rule);
+font-size:14.5px;line-height:1.55;color:var(--ink)}
+.selfcheck li .mark{flex:none;width:20px;text-align:center;font-weight:800}
+.selfcheck li.pass .mark{color:var(--teal)}
+.selfcheck li.fail .mark{color:var(--accent)}
+.selfcheck li.manual{color:var(--muted)}
+.selfcheck li.manual .mark{color:var(--faint)}
+.selfcheck li .note{color:var(--muted);font-size:13.5px}
+.selfcheck-sum{margin:11px 0 0;font-weight:700;font-size:14.5px;display:none}
+.selfcheck-sum.on{display:block}
 .setbtns .copybtn,.setbtns .exportbtn{min-height:48px;padding:0 22px;font-size:15px}
 .setcard details{margin-top:13px;color:var(--muted);font-size:14.5px;line-height:1.65}
 .setcard summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:40px;display:flex;align-items:center}
@@ -544,6 +579,11 @@ body{background:#fff}
 </head>
 <body data-page="review">
 <div class="wrap" id="scrollWrap">
+
+<div class="standalone-note" id="standaloneNote" role="note">
+<button type="button" class="x" id="standaloneNoteX" aria-label="关闭提示">✕</button>
+<b>中文候选栏不显示？</b>这个桌面图标是全屏 Web App 模式打开的，iOS 在这种模式下拼音候选栏会空白（查词复习之前同一个 bug），在 Safari 里打开就正常。修法：删掉这个桌面图标 → 用 Safari 打开本页 → 分享 →「添加到主屏幕」，把「作为网页 App 打开」关掉再添加。已同步到 GitHub 的查询记录不受影响；新图标里需要在「设置 → GitHub 同步」重新粘贴一次令牌（或用一键设置链接）。
+</div>
 
 <!-- ============ 复习 ============ -->
 <div class="page on" id="page-review">
@@ -734,6 +774,16 @@ body{background:#fff}
 </div>
 </div>
 
+<div class="setcard">
+<h3>回归自检</h3>
+<p>改版后跑一遍，确认以前修过的 bug 没回来：中文输入法候选栏、底部栏遮挡、输入框清除、键盘搜索收键盘等。自动项当场判定，最后几项要真机手动确认。</p>
+<div class="setbtns">
+<button class="exportbtn" id="runSelfCheck" type="button">运行自检</button>
+</div>
+<ul class="selfcheck" id="selfCheckList"></ul>
+<p class="selfcheck-sum" id="selfCheckSum" aria-live="polite"></p>
+</div>
+
 <section aria-labelledby="h-rules">
 <div class="sechead">
 <h2 id="h-rules">简写规则速查</h2>
@@ -779,6 +829,22 @@ body{background:#fff}
 "use strict";
 /* 每次打开都从页面最顶部开始，不恢复上次的滚动位置 */
 if("scrollRestoration" in history)history.scrollRestoration="manual";
+/* iOS 全屏 Web App（standalone）模式下中文输入法候选栏空白（WebKit bug，
+   查词复习同款）：检测到 standalone 就显示重加桌面图标的提示，Safari
+   标签页里永不出现。✕ 关闭后记在本机，不再重复打扰。 */
+(function(){
+var standalone=window.navigator.standalone===true||
+(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches);
+if(!standalone)return;
+var note=document.getElementById("standaloneNote");
+if(!note)return;
+try{if(window.localStorage.getItem("shorthand-standalone-note-dismissed")==="1")return;}catch(e){}
+note.classList.add("on");
+document.getElementById("standaloneNoteX").addEventListener("click",function(){
+note.classList.remove("on");
+try{window.localStorage.setItem("shorthand-standalone-note-dismissed","1");}catch(e){}
+});
+})();
 /* ================= 数据 =================
    有现成一两笔符号的词，简写写成「符号 / 字母简写」（如 nothing → ∅ / nthng）：
    符号放前面、实际书写只写符号，字母简写跟在后面备查，避免写一长串字母。 */
@@ -4141,6 +4207,107 @@ vv.addEventListener("resize",syncKb);
 $("lookupInput").addEventListener("focus",function(){setTimeout(syncKb,60);});
 $("lookupInput").addEventListener("blur",function(){setTimeout(syncKb,60);});
 })();
+
+/* ================= 回归自检 =================
+   每次修 bug 都往这里加一条，防止改版时旧 bug 回来。自动项只查 DOM
+   契约和无副作用的交互（清除测试会恢复原输入和结果）；真机手感类
+   （拼音候选栏、键盘收起）列为手动确认。已覆盖：
+   - 中文候选栏空白（2026-12-14，查词复习同款）：全屏 meta、standalone
+   - 底部空白浪费 / 滚动被底部栏遮挡（2026-12-13）
+   - 查询清除改输入框内 ✕（2026-12-14）
+   - 键盘放大镜 = 查询并收键盘（2026-12-13）
+   - 切查询页不自动聚焦、删掉的面板和红点不回来（2026-12-13） */
+$("runSelfCheck").addEventListener("click",function(){
+var results=[];
+function check(name,fn){
+try{var r=fn();results.push({name:name,ok:r===true||!!(r&&r.ok),note:(r&&r.note)||""});}
+catch(e){results.push({name:name,ok:false,note:String(e&&e.message||e)});}
+}
+check("没有全屏 Web App meta（候选栏 bug 的源头）",function(){
+return !document.querySelector('meta[name="apple-mobile-web-app-capable"],meta[name="mobile-web-app-capable"]');
+});
+check("不是全屏 standalone 模式打开",function(){
+var sa=window.navigator.standalone===true||
+(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches);
+return sa?{ok:false,note:"正以全屏模式打开，拼音候选栏会空白；删掉桌面图标，用 Safari 重新添加并关掉「作为网页 App 打开」"}:true;
+});
+check("桌面图标标题和图标 meta 在",function(){
+return !!document.querySelector('meta[name="apple-mobile-web-app-title"]')&&
+!!document.querySelector('link[rel="apple-touch-icon"]');
+});
+check("句子速记框没关掉中文输入（无 autocorrect=off）",function(){
+var tas=document.querySelectorAll(".sentcard textarea");
+if(!tas.length)return{ok:false,note:"没找到句子输入框"};
+for(var i=0;i<tas.length;i++)if(tas[i].getAttribute("autocorrect")==="off")return false;
+return true;
+});
+check("底部栏在正常流里、不遮挡滚动内容",function(){
+var wrap=$("scrollWrap").getBoundingClientRect();
+var tabs=document.querySelector("nav.tabs").getBoundingClientRect();
+var cs=getComputedStyle($("scrollWrap"));
+var ok=wrap.bottom<=tabs.top+1&&tabs.bottom<=window.innerHeight+1&&
+(cs.overflowY==="auto"||cs.overflowY==="scroll");
+return ok?true:{ok:false,note:"内容底 "+Math.round(wrap.bottom)+" / 底部栏顶 "+Math.round(tabs.top)+" / 栏底 "+Math.round(tabs.bottom)+" / 视口高 "+window.innerHeight};
+});
+check("底部不浪费空间（外壳贴合视口、底部栏紧凑）",function(){
+var bh=document.body.getBoundingClientRect().height;
+var th=document.querySelector("nav.tabs").getBoundingClientRect().height;
+var ok=Math.abs(bh-window.innerHeight)<=2&&th<=96;
+return ok?true:{ok:false,note:"外壳高 "+Math.round(bh)+" / 视口高 "+window.innerHeight+" / 底部栏高 "+Math.round(th)};
+});
+check("查询输入 dock 只在查询页出现",function(){
+return $("lookupDock").hidden===(currentPage!=="lookup");
+});
+check("输入框内 ✕ 能清除输入和结果（无单独清除按钮）",function(){
+var input=$("lookupInput"),clear=$("clearLookup");
+if(!clear||clear.textContent.trim()!=="✕")return false;
+var savedValue=input.value,savedResult=$("lookupResult").innerHTML,savedKey=lookupCurrentKey;
+input.value="test";input.dispatchEvent(new Event("input",{bubbles:true}));
+var enabled=!clear.disabled;
+clear.click();
+var cleared=input.value===""&&$("lookupResult").innerHTML===""&&clear.disabled;
+input.value=savedValue;$("lookupResult").innerHTML=savedResult;lookupCurrentKey=savedKey;
+syncLookupClear();
+return enabled&&cleared;
+});
+check("键盘搜索键 = 查询（enterkeyhint + form submit 已接线）",function(){
+var input=$("lookupInput");
+if(input.getAttribute("enterkeyhint")!=="search")return{ok:false,note:"enterkeyhint 不是 search"};
+if(input.form!==$("lookupForm")||$("lookupBtn").type!=="submit")return false;
+var saved=input.value;input.value="";
+var ev=new Event("submit",{bubbles:true,cancelable:true});
+$("lookupForm").dispatchEvent(ev);
+input.value=saved;syncLookupClear();
+return ev.defaultPrevented;
+});
+check("切到查询页不自动聚焦输入框",function(){
+var back=currentPage;
+switchPage("lookup");
+var ok=document.activeElement!==$("lookupInput")&&!$("lookupDock").hidden;
+switchPage(back);
+return ok;
+});
+check("删掉的红点徽标没回来",function(){
+return !document.querySelector("nav.tabs .badge,nav.tabs .dot,nav.tabs .count");
+});
+var manual=[
+"真机：在句子速记框打拼音，候选栏有中文候选词可选",
+"真机：查询页点键盘放大镜，能查询且键盘自动收起；空输入时键盘不收",
+"真机：各页滚动到底，最后一项完整可见、不被底部栏遮挡，底部无大片空白"
+];
+var passed=results.filter(function(r){return r.ok;}).length;
+$("selfCheckList").innerHTML=results.map(function(r){
+return '<li class="'+(r.ok?"pass":"fail")+'"><span class="mark">'+(r.ok?"✓":"✕")+"</span><span>"+
+esc(r.name)+(r.note?' <span class="note">— '+esc(r.note)+"</span>":"")+"</span></li>";
+}).join("")+manual.map(function(m){
+return '<li class="manual"><span class="mark">○</span><span>手动确认：'+esc(m)+"</span></li>";
+}).join("");
+$("selfCheckList").classList.add("on");
+var sum=$("selfCheckSum");
+sum.textContent="自动项 "+passed+" / "+results.length+" 通过"+
+(passed===results.length?"，手动项在真机确认一遍即可。":"，有 ✕ 的项就是回归了，先修它。");
+sum.classList.add("on");
+});
 
 render();
 if(ghSetupMsg)switchPage("settings"); /* 一键设置链接打开时，直接落到设置页看结果 */
