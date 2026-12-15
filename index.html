@@ -305,6 +305,12 @@ border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44
 .modeswitch button{flex:1;border:0;background:transparent;border-radius:999px;min-height:44px;font-size:15.5px;font-weight:700;color:var(--muted);padding:0 4px}
 .modeswitch button.on{background:var(--blue);color:#fff}
 @media (prefers-color-scheme: dark){.modeswitch button.on{color:#0b1224}}
+/* 闪卡靠底排布（2026-12-15）：复习页撑满滚动区高度，闪卡区占满剩余
+   空间并把进度+卡片+评分按钮压到最底部，拇指够得着，下方不留空白；
+   空白移到模式切换和进度条之间。每日训练/考试内容自然排布不受影响，
+   卡片比剩余空间还高时页面照常滚动，不裁切。 */
+#page-review.on{display:flex;flex-direction:column;min-height:100%}
+#flashMode:not([hidden]){flex:1 1 auto;display:flex;flex-direction:column;justify-content:flex-end}
 .modeprog{display:flex;align-items:center;gap:12px;margin:0 2px 10px}
 .modeprog .ptrack{flex:1}
 .flashcard{
@@ -313,6 +319,22 @@ min-height:228px;display:flex;flex-direction:column;align-items:center;justify-c
 text-align:center;padding:20px 18px;cursor:pointer;user-select:none;-webkit-user-select:none;
 }
 .flashcard.revealed{cursor:default}
+/* 闪卡翻开答案后左右滑判定（2026-12-15）：左滑=不记得、右滑=记得，
+   与下方按钮左右位置一致；按钮保留。touch-action:pan-y 让上下滑仍滚页面，
+   只有横向拖动归卡片。拖动时对应印章随距离显现，滑不够松手弹回。 */
+.flashcard{position:relative}
+.flashcard.revealed{touch-action:pan-y;cursor:grab}
+.flashcard.dragging{transition:none;cursor:grabbing;will-change:transform}
+.flashcard.snapback{transition:transform .22s ease,border-color .22s ease}
+.flashcard.flyout{transition:transform .18s ease-in,opacity .18s ease-in;pointer-events:none}
+.swipebadge{position:absolute;top:14px;z-index:2;pointer-events:none;opacity:0;
+font-size:19px;font-weight:800;letter-spacing:.06em;padding:3px 12px;border-radius:10px;
+border:2.5px solid currentColor;background:var(--card)}
+.swipebadge.yes{left:14px;color:var(--teal);transform:rotate(-8deg)}
+.swipebadge.no{right:14px;color:var(--accent);transform:rotate(8deg)}
+.flashcard.swipe-yes .swipebadge.yes{opacity:var(--swipe,0)}
+.flashcard.swipe-no .swipebadge.no{opacity:var(--swipe,0)}
+.judge button.hot{outline:2.5px solid currentColor;outline-offset:2px}
 .flabel,.examq .qlabel{color:var(--muted);font-size:13px;font-weight:700;letter-spacing:.08em;margin-bottom:10px}
 .ffront{font-size:40px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
 .ffront.abbr{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:44px;color:var(--accent)}
@@ -3610,14 +3632,15 @@ box.innerHTML=
 '<div class="ptext">已完成 <b>'+s.done+" / "+s.total+"</b> · 还剩 "+s.queue.length+" 张</div></div>"+
 '<div class="flashcard'+(s.revealed?" revealed":"")+'" id="flashCard"'+
 (s.revealed?"":' role="button" tabindex="0" aria-label="点开看答案"')+">"+
+(s.revealed?'<div class="swipebadge yes">记得</div><div class="swipebadge no">不记得</div>':"")+
 '<div class="flabel">'+esc(face.label)+"</div>"+
 '<div class="ffront '+face.frontClass+'">'+esc(face.front)+"</div>"+
 (face.sub?'<div class="fsub">'+esc(face.sub)+"</div>":"")+
 '<div class="fback">'+face.back+"</div>"+
 '<div class="fhint">想好了点卡片看答案</div></div>'+
 '<div class="judge'+(s.revealed?" show":"")+'">'+
-'<button type="button" class="no" id="judgeNo">不记得<small>稍后再出现</small></button>'+
-'<button type="button" class="yes" id="judgeYes">记得<small>下一张</small></button></div>';
+'<button type="button" class="no" id="judgeNo">不记得<small>左滑 · 稍后再出现</small></button>'+
+'<button type="button" class="yes" id="judgeYes">记得<small>右滑 · 下一张</small></button></div>';
 if(!s.revealed){
 var card=$("flashCard");
 card.addEventListener("click",function(){s.revealed=true;s.revealedAt=Date.now();renderFlash();});
@@ -3627,8 +3650,98 @@ if(e.key==="Enter"||e.key===" "){e.preventDefault();s.revealed=true;s.revealedAt
 }else{
 $("judgeNo").addEventListener("click",function(){judgeFlash(false);});
 $("judgeYes").addEventListener("click",function(){judgeFlash(true);});
+attachFlashSwipe($("flashCard"));
 }
 }
+/* 闪卡左右滑判定（2026-12-15）：翻开答案后左滑=不记得、右滑=记得，
+   和下方按钮左右位置一致。拖够 80px，或 36px 以上快速甩出（末段速度
+   ≥0.45px/ms），松手卡片飞出并按对应按钮判定；不够就弹回，不误判。
+   上下滑不拦截（touch-action:pan-y），页面照常滚动。 */
+function flashSwipeVerdict(dx,vel){
+if(dx>=80||(dx>=36&&vel>=0.45))return true;
+if(dx<=-80||(dx<=-36&&vel<=-0.45))return false;
+return null;
+}
+function attachFlashSwipe(card){
+var startX=0,startY=0,dx=0,axis=null,points=[],active=false,pointerId=null;
+var yesBtn=$("judgeYes"),noBtn=$("judgeNo");
+function reset(animate){
+card.classList.remove("dragging","swipe-yes","swipe-no");
+card.style.setProperty("--swipe","0");
+card.style.borderColor="";
+if(yesBtn)yesBtn.classList.remove("hot");
+if(noBtn)noBtn.classList.remove("hot");
+if(animate){
+card.classList.add("snapback");
+card.style.transform="";
+setTimeout(function(){card.classList.remove("snapback");},240);
+}else card.style.transform="";
+}
+card.addEventListener("pointerdown",function(e){
+if(e.button!==undefined&&e.button!==0)return;
+if(active)return;
+active=true;pointerId=e.pointerId;axis=null;dx=0;
+startX=e.clientX;startY=e.clientY;
+points=[{x:e.clientX,t:Date.now()}];
+});
+card.addEventListener("pointermove",function(e){
+if(!active||e.pointerId!==pointerId)return;
+var mx=e.clientX-startX,my=e.clientY-startY;
+if(!axis){
+if(Math.abs(mx)<8&&Math.abs(my)<8)return;
+axis=Math.abs(mx)>Math.abs(my)*1.2?"x":"y";
+if(axis==="y"){active=false;return;} /* 纵向交给页面滚动 */
+card.classList.remove("snapback");
+card.classList.add("dragging");
+try{card.setPointerCapture(e.pointerId);}catch(err){}
+}
+dx=mx;
+points.push({x:e.clientX,t:Date.now()});
+while(points.length>2&&points[points.length-1].t-points[0].t>120)points.shift();
+var rot=Math.max(-9,Math.min(9,dx/16));
+card.style.transform="translateX("+dx+"px) rotate("+rot+"deg)";
+card.classList.toggle("swipe-yes",dx>8);
+card.classList.toggle("swipe-no",dx<-8);
+card.style.setProperty("--swipe",String(Math.min(1,Math.abs(dx)/72)));
+card.style.borderColor=dx>8?"var(--teal)":dx<-8?"var(--accent)":"";
+if(yesBtn)yesBtn.classList.toggle("hot",dx>8);
+if(noBtn)noBtn.classList.toggle("hot",dx<-8);
+});
+function finish(e,cancelled){
+if(!active||e.pointerId!==pointerId)return;
+active=false;
+if(axis!=="x"){reset(false);return;}
+var vel=0;
+if(points.length>1){
+var a=points[0],b=points[points.length-1];
+if(b.t>a.t)vel=(b.x-a.x)/(b.t-a.t);
+}
+var verdict=cancelled?null:flashSwipeVerdict(dx,vel);
+if(verdict===null){reset(true);return;}
+/* 飞出再判定；飞出期间锁住按钮和卡片，防连点重复判定同一张 */
+card.classList.remove("dragging");
+card.classList.add("flyout");
+if(yesBtn){yesBtn.disabled=true;yesBtn.classList.remove("hot");}
+if(noBtn){noBtn.disabled=true;noBtn.classList.remove("hot");}
+var dir=verdict?1:-1;
+var dist=Math.max(window.innerWidth,card.offsetWidth)*1.05;
+card.style.transform="translateX("+(dir*dist)+"px) rotate("+(dir*10)+"deg)";
+card.style.opacity="0.25";
+setTimeout(function(){judgeFlash(verdict);},185);
+}
+card.addEventListener("pointerup",function(e){finish(e,false);});
+card.addEventListener("pointercancel",function(e){finish(e,true);});
+}
+/* 桌面键盘：闪卡翻开后 ← 不记得 / → 记得（输入框里不拦截） */
+document.addEventListener("keydown",function(e){
+if(reviewMode!=="flash"||!flashSession||!flashSession.revealed)return;
+if($("flashMode").hidden||currentPage!=="review")return;
+if($("judgeYes")&&$("judgeYes").disabled)return; /* 卡片飞出中，防重复判定 */
+var t=e.target;
+if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"||t.isContentEditable))return;
+if(e.key==="ArrowLeft"){e.preventDefault();judgeFlash(false);}
+else if(e.key==="ArrowRight"){e.preventDefault();judgeFlash(true);}
+});
 function judgeFlash(remembered){
 var s=flashSession, it=s.queue[0];
 /* 记忆日志：每次判定都记（重试也记，分析时只算每天第一次） */
@@ -5931,7 +6044,11 @@ $("lookupInput").addEventListener("blur",function(){setTimeout(syncKb,60);});
      照原样写、本来就会，不算速记；标记库删 17 个（引号/括号/冒号/
      省略号/竖线/下划线 + so/but/also/still 等完整单词），剩 183 个。
      同理词库里简写=原词的 368 个词（grandson/only/beer）不进训练，
-     查询仍可查；留下的符号都是替掉一个词的（& @ ? ! * ∅） */
+     查询仍可查；留下的符号都是替掉一个词的（& @ ? ! * ∅）
+   - 闪卡左右滑 + 靠底排布（2026-12-15）：翻开答案后左滑=不记得、
+     右滑=记得（与按钮左右一致，按钮保留），拖动跟手倾斜显印章、
+     滑不够弹回、上下滑仍滚页面；卡片和评分按钮压到屏幕底部
+     拇指够得着，下方不再留大片空白 */
 $("runSelfCheck").addEventListener("click",function(){
 var results=[];
 function check(name,fn){
@@ -6598,7 +6715,53 @@ $("lookupResult").innerHTML=savedHTML;lookupCurrentKey=savedKey;
 renderHistory();syncLookupClear();
 return ok?true:{ok:false,note:note};
 });
+check("闪卡左右滑判定且卡片靠底：左滑不记得、右滑记得、按钮贴底部栏",function(){
+/* 判定阈值：拖够 80px 或快速甩出才算，慢拖一小段不误判 */
+var verdictOk=flashSwipeVerdict(90,0)===true&&flashSwipeVerdict(-90,0)===false&&
+flashSwipeVerdict(50,0.6)===true&&flashSwipeVerdict(-50,-0.6)===false&&
+flashSwipeVerdict(50,0.1)===null&&flashSwipeVerdict(-30,-0.9)===null&&
+flashSwipeVerdict(0,0)===null;
+/* DOM 与靠底几何：临时切到复习页闪卡，翻开后印章/按钮提示在，
+   评分按钮底边贴着底部栏（只隔滚动区下内边距），下方无大片空白。
+   测完恢复原页面/模式/会话，不判定、不记记忆日志 */
+var back=currentPage,savedSession=flashSession,savedMode=reviewMode,
+savedDailyHidden=$("dailyMode").hidden,savedExamHidden=$("examMode").hidden,
+savedFlashHidden=$("flashMode").hidden,savedScroll=$("scrollWrap").scrollTop,
+domOk=false,geoOk=false,note="";
+try{
+switchPage("review");
+reviewMode="flash";
+$("dailyMode").hidden=true;$("examMode").hidden=true;$("flashMode").hidden=false;
+var tw={word:"character",abbr:"charctr",zh:"人物；性格；汉字",cat:"名词"};
+flashSession={queue:[{kind:"word",w:tw,ago:3,reverse:false}],total:22,done:16,
+forgotIds:{},revealed:false,retried:{},shownAt:Date.now(),revealedAt:null,id:"selfcheck"};
+renderFlash();
+var unrevealedOk=!document.querySelector("#flashCard .swipebadge")&&
+!$("judgeYes").offsetParent; /* 没翻开不能滑判、按钮不露 */
+$("flashCard").click();
+var card=$("flashCard");
+domOk=unrevealedOk&&flashSession.revealed&&
+!!card.querySelector(".swipebadge.yes")&&!!card.querySelector(".swipebadge.no")&&
+$("judgeNo").textContent.indexOf("左滑")!==-1&&
+$("judgeYes").textContent.indexOf("右滑")!==-1&&
+getComputedStyle(card).touchAction==="pan-y";
+var judgeRect=$("judgeYes").getBoundingClientRect();
+var tabsRect=document.querySelector("nav.tabs").getBoundingClientRect();
+var gap=tabsRect.top-judgeRect.bottom;
+geoOk=gap>=-1&&gap<=24&&card.getBoundingClientRect().bottom<judgeRect.top;
+note="判定阈值 "+verdictOk+" / 翻开后印章与提示 "+domOk+
+" / 按钮距底部栏 "+Math.round(gap)+"px";
+}catch(err){note=String(err&&err.message||err);}
+flashSession=savedSession;reviewMode=savedMode;
+$("dailyMode").hidden=savedDailyHidden;$("examMode").hidden=savedExamHidden;
+$("flashMode").hidden=savedFlashHidden;
+if(savedSession)renderFlash();else $("flashMode").innerHTML="";
+switchPage(back);
+$("scrollWrap").scrollTop=savedScroll;
+return verdictOk&&domOk&&geoOk?true:{ok:false,note:note};
+});
 var manual=[
+"真机：闪卡点开答案后左滑=不记得、右滑=记得，滑不够弹回，上下滑页面照常滚动；卡片和评分按钮靠屏幕底部、拇指够得着",
 "真机：在句子速记框打拼音，候选栏有中文候选词可选",
 "真机：查询页点键盘放大镜，能查询且键盘自动收起；空输入时键盘不收",
 "真机：各页滚动到底，最后一项完整可见、不被底部栏遮挡，底部无大片空白"
