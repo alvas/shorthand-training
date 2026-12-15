@@ -732,6 +732,13 @@ font-size:14.5px;line-height:1.55;color:var(--ink)}
 .ghfield{margin-bottom:9px}
 .ghfield label{display:block;font-size:13.5px;font-weight:700;color:var(--muted);margin-bottom:4px}
 .ghfield input{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:9px 12px;min-height:44px}
+/* 已保存的密钥不回填、不显示，只留「已保存 + 编辑」；点编辑才出现空输入框 */
+.secret-saved{display:flex;align-items:center;gap:8px;background:var(--paper);border:1.5px solid var(--line);border-radius:12px;padding:5px 5px 5px 12px;min-height:44px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.secret-saved[hidden],.secret-editrow[hidden]{display:none}
+.secret-mask{flex:1;min-width:0;color:var(--muted);font-size:15px;font-weight:600;letter-spacing:1px;white-space:nowrap;overflow:hidden}
+.secret-editrow{display:flex;gap:8px}
+.ghfield .secret-editrow input{width:auto;flex:1;min-width:0}
+.secret-edit,.secret-cancel{flex:none;min-height:40px;padding:0 16px}
 .ghbtns{display:flex;gap:8px;flex-wrap:nowrap;margin-top:11px}
 .ghbtns>*{flex:1;white-space:nowrap}
 .ghbtns .exportbtn,.ghbtns .actbtn{min-height:46px;padding:0 6px;font-size:14.5px}
@@ -907,14 +914,21 @@ body{background:#fff}
 <div class="page" id="page-settings">
 <div class="setcard">
 <h3>GitHub 同步（和查词复习共用一个仓库）</h3>
-<p>查过的简写和记忆日志同步到查词复习共用的私有仓库 <strong>alvas/word-review-data</strong>，存成 <code>shorthand.json</code>（查词是 <code>records.json</code>，互不覆盖）。令牌用同一个，粘贴到下面即可；只保存在这台设备，不会上传。</p>
+<p>查过的简写和记忆日志同步到查词复习共用的私有仓库 <strong>alvas/word-review-data</strong>，存成 <code>shorthand.json</code>（查词是 <code>records.json</code>，互不覆盖）。令牌用同一个，粘贴到下面即可；只保存在这台设备，不会上传，保存后不显示，更换时点「编辑」。</p>
 <div class="ghfield">
 <label for="ghRepo">私有仓库（用户名/仓库名）</label>
 <input id="ghRepo" type="text" value="alvas/word-review-data" placeholder="alvas/word-review-data" autocomplete="off" autocapitalize="off" spellcheck="false" />
 </div>
 <div class="ghfield">
-<label for="ghToken">GitHub 访问令牌（token，和查词复习同一个）</label>
-<input id="ghToken" type="password" placeholder="粘贴令牌，只存在这台手机里" autocomplete="off" autocapitalize="off" spellcheck="false" />
+<label>GitHub 访问令牌（token，和查词复习同一个）</label>
+<div class="secret-saved" id="ghTokenSaved" hidden>
+<span class="secret-mask">已保存 ••••••••</span>
+<button class="actbtn secret-edit" id="editGhToken" type="button">编辑</button>
+</div>
+<div class="secret-editrow" id="ghTokenEditRow">
+<input id="ghToken" type="password" placeholder="粘贴令牌，只存在这台手机里" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="GitHub 访问令牌" />
+<button class="actbtn secret-cancel" id="cancelGhToken" type="button" hidden>取消</button>
+</div>
 </div>
 <div class="ghfield">
 <label for="ghPath">速记记录文件名</label>
@@ -942,6 +956,7 @@ body{background:#fff}
 <textarea id="setupLinkText" rows="3" readonly aria-label="一键设置链接"></textarea>
 <div class="ghbtns">
 <button class="actbtn" id="copySetupLink" type="button">复制链接</button>
+<button class="actbtn" id="hideSetupLink" type="button">隐藏并清除</button>
 </div>
 </div>
 <p class="sync-state" id="setupState"></p>
@@ -5871,7 +5886,7 @@ syncLookupClear();
 var GH_SETTINGS_KEY="shorthand-training:github-sync:v1";
 var DEFAULT_GH_REPO="alvas/word-review-data";
 var DEFAULT_GH_PATH="shorthand.json";
-var ghSettings=null, ghSyncing=false, ghTimer=null, ghApplyingRemote=false, ghSetupMsg="";
+var ghSettings=null, ghSyncing=false, ghTimer=null, ghApplyingRemote=false, ghSetupMsg="", ghTokenEditing=false;
 function ghLoadSettings(){
 try{
 var raw=window.localStorage.getItem(GH_SETTINGS_KEY);
@@ -5909,12 +5924,33 @@ msg=ghConfigured()
 el.textContent=msg;
 el.className="sync-state"+(isErr?" err":(isOk?" ok":""));
 }
+/* 已保存的令牌永不回填到输入框、也不显示：只显示「已保存 + 编辑」，
+   点编辑才出现空输入框粘贴新令牌，保存/取消后输入框立刻清空隐藏。 */
+function renderGhTokenField(){
+var has=!!ghConfig().token;
+var showSaved=has&&!ghTokenEditing;
+$("ghTokenSaved").hidden=!showSaved;
+$("ghTokenEditRow").hidden=showSaved;
+$("cancelGhToken").hidden=!has;
+$("ghToken").value="";
+$("ghToken").placeholder=has?"粘贴新令牌，保存后不显示":"粘贴令牌，只存在这台手机里";
+}
 function renderGhForm(){
 var c=ghConfig();
+ghTokenEditing=false;
 $("ghRepo").value=c.repo;
-$("ghToken").value=c.token;
 $("ghPath").value=c.path;
+renderGhTokenField();
 renderGhState();
+}
+/* 表单里要用的令牌：输入框里粘了新的就用新的；没在编辑时用已保存的
+   （改仓库/文件名、生成一键链接都不用重粘令牌）；正在编辑却没粘，
+   返回空，免得没粘就点保存把旧令牌悄悄当新令牌存一遍。 */
+function ghTokenFromForm(){
+var typed=$("ghToken").value.trim();
+if(typed)return typed;
+if(ghTokenEditing)return "";
+return ghConfig().token;
 }
 function b64encodeUtf8(str){
 var bytes=new TextEncoder().encode(str),bin="";
@@ -6081,9 +6117,27 @@ if(!ghConfigured())return;
 clearTimeout(ghTimer);
 ghTimer=setTimeout(function(){ghSync(false);},1500);
 }
+$("editGhToken").addEventListener("click",function(){
+ghTokenEditing=true;
+renderGhTokenField();
+$("ghToken").focus();
+});
+$("cancelGhToken").addEventListener("click",function(){
+ghTokenEditing=false;
+renderGhTokenField();
+});
+["copy","cut"].forEach(function(ev){
+$("ghToken").addEventListener(ev,function(e){e.preventDefault();});
+});
+$("ghToken").addEventListener("keydown",function(e){
+if(e.key==="Enter"){e.preventDefault();$("saveGh").click();}
+else if(e.key==="Escape"&&ghConfig().token){
+ghTokenEditing=false;renderGhTokenField();
+}
+});
 $("saveGh").addEventListener("click",function(){
 var repo=$("ghRepo").value.trim()||DEFAULT_GH_REPO;
-var token=$("ghToken").value.trim();
+var token=ghTokenFromForm();
 var path=$("ghPath").value.trim()||DEFAULT_GH_PATH;
 if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){
 renderGhState("仓库格式不对，要写成 用户名/仓库名，例如 alvas/word-review-data。",true);
@@ -6094,7 +6148,9 @@ renderGhState("records.json 是查词复习的记录文件，速记请用 shorth
 return;
 }
 if(!token){
-renderGhState("还没粘贴令牌。用查词复习里那个同一个令牌就行，粘贴进来。",true);
+renderGhState(ghConfig().token
+?"还没粘贴新令牌。粘贴后点「保存并同步」，或点「取消」保留原来的令牌。"
+:"还没粘贴令牌。用查词复习里那个同一个令牌就行，粘贴进来。",true);
 return;
 }
 ghSettings={repo:repo,path:path,token:token};
@@ -6146,14 +6202,16 @@ return b64decodeUtf8(s);
 }
 $("genSetupLink").addEventListener("click",function(){
 var repo=$("ghRepo").value.trim()||DEFAULT_GH_REPO;
-var token=$("ghToken").value.trim();
+var token=ghTokenFromForm();
 var path=$("ghPath").value.trim()||DEFAULT_GH_PATH;
 if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){
 renderSetupState("仓库格式不对，要写成 用户名/仓库名，例如 alvas/word-review-data。改好再生成。",true);
 return;
 }
 if(!token){
-renderSetupState("还没有可打包的令牌。先在上面粘贴令牌并保存，再生成链接。",true);
+renderSetupState(ghConfig().token
+?"正在编辑令牌但还没粘贴。粘贴并保存后再生成链接，或点「取消」用已保存的令牌生成。"
+:"还没有可打包的令牌。先在上面粘贴令牌并保存，再生成链接。",true);
 return;
 }
 ghSettings={repo:repo,path:path,token:token};
@@ -6162,12 +6220,21 @@ var payload={v:1,github:{repo:repo,path:path,token:token}};
 var link="https://alvas.github.io/shorthand-training/#setup="+b64urlEncode(JSON.stringify(payload));
 $("setupLinkText").value=link;
 $("setupLinkBox").classList.add("show");
-renderSetupState("已生成，包含 GitHub 仓库和令牌。复制后存到你自己的备忘录里，当密码保管，别分享。",false,true);
+renderSetupState("已生成，包含 GitHub 仓库和令牌。复制后存到你自己的备忘录里，当密码保管，别分享；复制完点「隐藏并清除」，切走设置页也会自动清除。",false,true);
 });
 $("copySetupLink").addEventListener("click",function(){
 var ta=$("setupLinkText");
 if(!ta.value)return;
 copyText(ta.value,"链接已复制，存到自己的备忘录里");
+});
+/* 一键链接里含令牌，不让它留在界面上可选中复制：手动隐藏或切走设置页就清掉 */
+function clearSetupLink(){
+$("setupLinkText").value="";
+$("setupLinkBox").classList.remove("show");
+}
+$("hideSetupLink").addEventListener("click",function(){
+clearSetupLink();
+renderSetupState("已隐藏，链接已从界面清除。需要时重新生成。",false,true);
 });
 /* 打开一键设置链接时自动填好并保存，地址栏里的密钥立刻清除。
    查词复习的链接也能用：仓库和令牌照收，文件名 records.json 不收
@@ -6280,6 +6347,7 @@ $("page-"+n).classList.toggle("on",n===name);
 $("tab-"+n).classList.toggle("on",n===name);
 });
 $("lookupDock").hidden=name!=="lookup";
+if(name!=="settings"&&typeof clearSetupLink==="function")clearSetupLink();
 $("scrollWrap").scrollTop=pageScroll[name]||0;
 if(name==="history"){
 renderMemoryAnalysis();
@@ -6390,7 +6458,12 @@ $("lookupInput").addEventListener("blur",function(){setTimeout(syncKb,60);});
    - 重查遗忘入记忆日志（2026-12-15）：以前查过/练过的词或简写
      又手动打字查，说明没记住，每次记一条遗忘事件（方向/间隔
      都记）喂遗忘分析；10 分钟内重复提交、点最近查过/建议词
-     浏览、第一次查新词都不记，免得核对和浏览污染数据 */
+     浏览、第一次查新词都不记，免得核对和浏览污染数据
+   - 已保存密钥不显示（2026-12-15）：以前 GitHub 令牌保存后回填进
+     输入框（圆点显示、值在页面里，查词复习 MW key 更是明文）；
+     现在保存后只显示「已保存 •••••••• + 编辑」，输入框隐藏且为空，
+     点编辑才出现空输入框粘贴新令牌，保存/取消后立刻清空隐藏；
+     改仓库/文件名、生成一键链接用已保存令牌，不用重粘 */
 $("runSelfCheck").addEventListener("click",function(){
 var results=[];
 function check(name,fn){
@@ -6408,6 +6481,21 @@ return sa?{ok:false,note:"正以全屏模式打开，拼音候选栏会空白；
 check("桌面图标标题和图标 meta 在",function(){
 return !!document.querySelector('meta[name="apple-mobile-web-app-title"]')&&
 !!document.querySelector('link[rel="apple-touch-icon"]');
+});
+check("已保存令牌掩码显示、不可选中复制，点编辑才可改",function(){
+var input=$("ghToken"),saved=$("ghTokenSaved"),edit=$("editGhToken");
+if(!input||!saved||!edit||input.type!=="password")return false;
+if(edit.textContent.trim()!=="编辑")return false;
+var cs=getComputedStyle(saved);
+if(cs.userSelect!=="none"&&cs.webkitUserSelect!=="none")
+return{ok:false,note:"掩码行应不可选中复制"};
+var token=ghConfig().token;
+if(token&&saved.textContent.indexOf(token)>=0)return false;
+if(token&&!ghTokenEditing){
+if(input.value!==""||saved.hidden||!$("ghTokenEditRow").hidden)
+return{ok:false,note:"已保存时应只显示掩码+编辑，输入框隐藏且为空"};
+}
+return true;
 });
 check("句子速记框没关掉中文输入（无 autocorrect=off）",function(){
 var tas=document.querySelectorAll(".sentcard textarea");
