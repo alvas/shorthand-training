@@ -434,8 +434,9 @@ border-radius:var(--radius);padding:13px 15px;
 .quiz .prompt{font-size:17px;margin:8px 0 10px}
 .quiz .prompt b{font-size:21px}
 /* 回忆式小测验（2026-12-14）：看词自己输入简写再判对错，不给选项认。
-   判完「判对错」按钮原地变「下一题」，反馈写回题面行，输入框不动位，
-   键盘不用收起就能一题接一题（回车判对错、再回车下一题）。 */
+   确认按钮就是一个 ✓（2026-12-14 改）：点它、按键盘回车 ✓、或按键盘上方
+   那排的 ✓ 收键盘，都算确认提交，不用再多按一次。判完 ✓ 原地变「下一题」，
+   反馈写回题面行，输入框不动位，再回车就进下一题。 */
 .quiz .qform{display:flex;gap:8px;align-items:stretch}
 .quiz .qinput{
 flex:1;min-width:0;font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:17px;
@@ -445,7 +446,8 @@ border-radius:12px;padding:8px 12px;min-height:48px;
 .quiz .qinput::placeholder{font-family:inherit;font-weight:500;font-size:15px;color:var(--faint)}
 .quiz .qinput.right{background:var(--teal-soft);border-color:var(--teal);color:var(--teal)}
 .quiz .qinput.wrong{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
-.quiz .nextbtn.qsubmit{flex:none;margin-top:0;min-height:48px;padding:8px 20px;font-size:15px}
+.quiz .nextbtn.qsubmit{flex:none;margin-top:0;min-height:48px;min-width:56px;padding:8px 16px;font-size:21px;line-height:1}
+.quiz .nextbtn.qsubmit.next{font-size:15px;padding:8px 18px}
 .quiz .qgiveup{
 margin-top:2px;border:none;background:none;color:var(--muted);
 font-size:14px;font-weight:600;padding:8px 2px;min-height:40px;
@@ -3161,7 +3163,7 @@ $("quiz").innerHTML=
 '<input class="qinput" id="quizInput" type="text" placeholder="'+placeholder+'" maxlength="60" '+
 'autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" '+
 'aria-label="'+esc(ariaLabel)+'" />'+
-'<button type="submit" class="nextbtn qsubmit" id="quizSubmit">判对错</button>'+
+'<button type="submit" class="nextbtn qsubmit" id="quizSubmit" aria-label="判对错">✓</button>'+
 '</form>'+
 '<button type="button" class="qgiveup" id="quizGiveUp">想不起来，看答案</button>';
 /* 只在点「下一题 / 重新做一轮」后聚焦（键盘保持弹起、一题接一题）；
@@ -3196,12 +3198,51 @@ gaveUp?"X 没想起来。":"X 不对，你写了 "+esc(typed)+"。")+
 var input=$("quizInput");
 if(input){input.classList.add(right?"right":"wrong");input.readOnly=true;}
 var submit=$("quizSubmit");
-if(submit)submit.textContent=quizNextLabel();
+if(submit){submit.textContent=quizNextLabel();submit.classList.add("next");
+submit.setAttribute("aria-label",quizNextLabel());}
 var giveUpBtn=$("quizGiveUp");
 if(giveUpBtn)giveUpBtn.hidden=true;
 var scoreEl=document.querySelector(".quiz .score");
 if(scoreEl)scoreEl.textContent=quizScoreText();
 }
+/* 确认提交的统一入口：点 ✓、键盘回车 ✓ 都走这里（判一题 / 进下一题） */
+var quizBlurTimer=null;
+function cancelQuizBlurJudge(){
+if(quizBlurTimer){clearTimeout(quizBlurTimer);quizBlurTimer=null;}
+}
+function quizSubmitAction(){
+cancelQuizBlurJudge();
+if(quiz.answered){quizAdvance();return;}
+var qinp=$("quizInput");
+var qval=qinp?String(qinp.value||"").trim():"";
+if(!qval){toast("先输入你想到的简写；想不起来点「想不起来，看答案」。");if(qinp)qinp.focus();return;}
+answerQuiz(qval,false);
+}
+/* 按键盘上方那排的 ✓（Done）只收键盘、失焦，不触发 form submit；
+   已输入时失焦就算确认提交。延一小会儿判：点 ✓ / 想不起来时先到的是
+   失焦、紧接着才是点击，点击会取消这次延判，不会判两次或抢了看答案。
+   没输入就收键盘只是看看，不判。 */
+function quizBlurShouldJudge(answered,value){
+return !answered&&!!String(value||"").trim();
+}
+document.addEventListener("focusout",function(e){
+if(!e.target||e.target.id!=="quizInput")return;
+var input=e.target,value=String(input.value||"").trim();
+if(!quizBlurShouldJudge(quiz.answered,value))return;
+var round=quiz.round,word=quiz.word;
+cancelQuizBlurJudge();
+quizBlurTimer=setTimeout(function(){
+quizBlurTimer=null;
+/* 期间换了题/换了日期/输入框已被重渲染掉，就不判这一笔 */
+if(quiz.answered||quiz.round!==round||quiz.word!==word)return;
+if(!document.contains(input)||document.activeElement===input)return;
+if(String(input.value||"").trim()!==value)return;
+answerQuiz(value,false);
+},280);
+});
+document.addEventListener("focusin",function(e){
+if(e.target&&e.target.id==="quizInput")cancelQuizBlurJudge();
+});
 function quizAdvance(){
 /* 最后一题答完就停在结果页，不循环回第一题 */
 if(quiz.round+1>=quiz.total){quiz.done=true;renderQuizDone();}
@@ -3668,6 +3709,7 @@ markDone("rev"+ri,true);
 return;
 }
 if(el.id==="quizGiveUp"){
+cancelQuizBlurJudge();
 var ginput=$("quizInput");
 answerQuiz(ginput?String(ginput.value||"").trim():"",true);
 return;
@@ -5025,15 +5067,11 @@ delete lookupDeleted[key];
 return entry;
 }
 document.addEventListener("submit",function(e){
-/* 小测验回忆式：回车/点「判对错」判一题，判完按钮变「下一题」，
-   再回车/再点就进下一题，键盘不用收起 */
+/* 小测验回忆式：点 ✓ / 键盘回车 ✓ 判一题，判完按钮变「下一题」，
+   再回车/再点就进下一题，键盘不用收起；收键盘失焦也判（见 focusout） */
 if(e.target.id==="quizForm"){
 e.preventDefault();
-if(quiz.answered){quizAdvance();return;}
-var qinp=$("quizInput");
-var qval=qinp?String(qinp.value||"").trim():"";
-if(!qval){toast("先输入你想到的简写；想不起来点「想不起来，看答案」。");if(qinp)qinp.focus();return;}
-answerQuiz(qval,false);
+quizSubmitAction();
 return;
 }
 var wform=e.target.closest("[data-wedit-form]");
@@ -5054,7 +5092,14 @@ var inp=form.querySelector("[data-edit-input]");
 if(entry&&inp)saveCustomAbbr(entry,inp.value);
 });
 document.addEventListener("keydown",function(e){
-if(e.key!=="Escape"||!e.target.closest("[data-edit-form],[data-wedit-form]"))return;
+/* 小测验输入框里按键盘回车 ✓ = 确认提交（判题/下一题）；
+   中文输入法组词时回车是选词，不判 */
+if(e.key==="Enter"&&e.target&&e.target.id==="quizInput"&&!e.isComposing&&e.keyCode!==229){
+e.preventDefault();
+quizSubmitAction();
+return;
+}
+if(e.key!=="Escape"||!e.target.closest||!e.target.closest("[data-edit-form],[data-wedit-form]"))return;
 closeWordEdits();
 editingKey=null;editingResult=false;
 renderHistory();
@@ -5915,11 +5960,26 @@ quizJudge("mon","Mon").right&&
 quizJudge("->","→").right&&
 quizJudge("guarant","guarnt","guarant").right&&
 quizJudge("guarnt","guarnt","guarant").via==="main";
-/* DOM：没做完时有输入框+判对错+想不起来、没有任何选项按钮 */
+/* DOM：没做完时有输入框+✓确认钮+想不起来、没有任何选项按钮 */
 var domOk=document.querySelectorAll(".quiz .optbtn").length===0&&
 ((!!$("quizInput")&&!!$("quizSubmit")&&!!$("quizGiveUp"))||!!$("quizRestart"));
 return judgeOk&&domOk?true:
 {ok:false,note:"判分 "+judgeOk+" / 输入式 DOM "+domOk};
+});
+check("小测验确认提交：按钮是 ✓、回车与收键盘都判题",function(){
+/* 判题按钮只显示 ✓（判完才变下一题）；键盘回车走 keydown 显式判题、
+   收键盘失焦且已输入也判，没输入收键盘不判、已判过不重复判 */
+var btn=$("quizSubmit"),btnOk=true;
+if(btn&&!quiz.answered)btnOk=btn.textContent.trim()==="✓"&&
+btn.getAttribute("aria-label")==="判对错";
+if(btn&&quiz.answered)btnOk=btn.textContent.trim()===quizNextLabel();
+var blurOk=quizBlurShouldJudge(false,"habt")&&
+!quizBlurShouldJudge(false,"")&&!quizBlurShouldJudge(false,"  ")&&
+!quizBlurShouldJudge(true,"habt");
+var inp=$("quizInput");
+var hintOk=!inp||inp.getAttribute("enterkeyhint")==="done";
+return btnOk&&blurOk&&hintOk?true:
+{ok:false,note:"✓按钮 "+btnOk+" / 失焦判题 "+blurOk+" / 回车键提示 "+hintOk};
 });
 check("词与标记合并一个列表：交错排、无单独标记区块",function(){
 var back=currentPage,wasHidden=$("dailyMode").hidden;
