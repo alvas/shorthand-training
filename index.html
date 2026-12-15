@@ -320,12 +320,30 @@ border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44
 .modeswitch button.on{background:var(--blue);color:#fff}
 @media (prefers-color-scheme: dark){.modeswitch button.on{color:#0b1224}}
 /* 闪卡/考试靠底排布（2026-12-15）：复习页撑满滚动区高度，闪卡区/
-   考试区占满剩余空间并把进度+卡片/题目+选项+评分/下一题按钮压到
-   最底部，拇指够得着，下方不留空白；空白移到模式切换和进度条之间。
-   每日训练内容自然排布不受影响，内容比剩余空间还高时页面照常
-   滚动，不裁切。 */
+   考试区占满剩余空间，卡片/题目+选项+评分/下一题按钮压到最底部，
+   拇指够得着，下方不留空白。考试和查词复习一致：进度条留在顶部
+   （模式切换下方），题目卡用 margin-top:auto 沉底，空白在进度条和
+   题目卡之间；考试完成卡同样沉底。考试时藏起日期导航（换日期回
+   每日训练改），省下的高度让答题后的反馈+「下一题」在矮屏上也
+   不溢出。每日训练内容自然排布不受影响，内容比剩余空间还高时
+   页面照常滚动，不裁切，渲染后滚到底保证最后一项可见。 */
 #page-review.on{display:flex;flex-direction:column;min-height:100%}
-#flashMode:not([hidden]),#examMode:not([hidden]){flex:1 1 auto;display:flex;flex-direction:column;justify-content:flex-end}
+#flashMode:not([hidden]){flex:1 1 auto;display:flex;flex-direction:column;justify-content:flex-end}
+#examMode:not([hidden]){flex:1 1 auto;display:flex;flex-direction:column}
+#examMode .examq,#examMode .modeend{margin-top:auto}
+body[data-review-mode="exam"] #page-review .topbar{display:none}
+/* 矮屏（Safari 工具栏占高时）：考试卡和选项收紧一点，
+   答题后多出的反馈+下一题也尽量一屏装下、不被挤出底部 */
+@media (max-height:720px){
+.examq{padding:12px 16px}
+.examq .qfront{font-size:30px}
+.examq .qfront.abbr{font-size:34px}
+.examq .qfront.sym{font-size:40px}
+.examq .qfront.mean{font-size:23px}
+.examopts{gap:7px;margin-top:8px}
+.examopt{min-height:44px;padding:8px 14px}
+.examfoot{margin-top:8px}
+}
 .modeprog{display:flex;align-items:center;gap:12px;margin:0 2px 10px}
 .modeprog .ptrack{flex:1}
 .flashcard{
@@ -740,7 +758,7 @@ body{background:#fff}
 }
 </style>
 </head>
-<body data-page="review">
+<body data-page="review" data-review-mode="daily">
 <div class="wrap" id="scrollWrap">
 
 <div class="standalone-note" id="standaloneNote" role="note">
@@ -3617,6 +3635,7 @@ return items;
 }
 function setReviewMode(mode){
 reviewMode=mode;
+document.body.setAttribute("data-review-mode",mode);
 document.querySelectorAll(".modeswitch button[data-mode]").forEach(function(b){
 var on=b.getAttribute("data-mode")===mode;
 b.classList.toggle("on",on);
@@ -3914,6 +3933,9 @@ return "<div>"+esc(t)+"</div>";}).join("")+"</div>":"")+
 '<button type="button" class="modebtn ghost" id="examToFlash">去闪卡</button></div></div>';
 $("examAgain").addEventListener("click",startExam);
 $("examToFlash").addEventListener("click",function(){setReviewMode("flash");});
+/* 完成卡沉底但先看成绩：装得下时本就在底部，错题多装不下时
+   从顶部成绩读起，不自动滚到底把成绩顶走 */
+$("scrollWrap").scrollTop=0;
 return;
 }
 var q=ex.qs[ex.idx];
@@ -3932,6 +3954,13 @@ return '<button type="button" class="examopt'+(q.mono?" mono":"")+'" data-exam-o
 box.querySelectorAll("[data-exam-opt]").forEach(function(btn){
 btn.addEventListener("click",function(){answerExam(Number(btn.getAttribute("data-exam-opt")));});
 });
+scrollExamBottom();
+}
+/* 题目卡+选项沉底；整块比屏幕还高时（长选项/矮屏）滚到底，
+   保证最后一个选项贴着底部栏、拇指够得着，不用先下滑找 */
+function scrollExamBottom(){
+var w=$("scrollWrap");
+w.scrollTop=w.scrollHeight;
 }
 function answerExam(pickedIdx){
 var ex=examState;
@@ -3960,6 +3989,8 @@ $("examFoot").innerHTML='<div class="examfb" aria-live="polite">'+
 '<div class="modebtns" style="margin-top:12px"><button type="button" class="modebtn" id="examNext">'+
 (ex.idx+1>=ex.qs.length?"看成绩":"下一题")+"</button></div>";
 $("examNext").addEventListener("click",function(){ex.idx++;ex.answered=false;renderExam();});
+/* 答题后多出反馈+下一题，整块变高：滚到底让「下一题」贴底部栏 */
+scrollExamBottom();
 }
 
 /* 历史归档：共 14 天分两页，每页 7 天。默认最近 7 天，
@@ -6194,7 +6225,11 @@ $("lookupInput").addEventListener("blur",function(){setTimeout(syncKb,60);});
      拇指够得着，下方不再留大片空白
    - 考试靠底 + 输入不自动激活 + ✕ 清除（2026-12-15）：考试题目/
      选项/下一题同闪卡压到屏幕底部；小测验下一题/重做不自动聚焦
-     输入框、不弹键盘；输入框内嵌 ✕ 清除（同查询），点它不抢焦点 */
+     输入框、不弹键盘；输入框内嵌 ✕ 清除（同查询），点它不抢焦点
+   - 考试卡沉底排法对齐查词（2026-12-15）：进度条留在顶部、题目卡
+     +选项+下一题沉底（原先整块含进度一起沉），考试时藏日期导航、
+     矮屏收紧卡片选项，答题/下一题渲染后滚到底保证最后一项贴
+     底部栏；考试完成卡同样沉底 */
 $("runSelfCheck").addEventListener("click",function(){
 var results=[];
 function check(name,fn){
@@ -6923,27 +6958,52 @@ switchPage(back);
 $("scrollWrap").scrollTop=savedScroll;
 return verdictOk&&domOk&&geoOk?true:{ok:false,note:note};
 });
-check("考试靠底、小测验不自动聚焦、输入框内 ✕ 只清输入",function(){
-/* 考试：临时切到考试模式，最后一项（选项/下一题）贴底部栏上方，
-   下方无大片空白；测完恢复原页面/模式/会话，不答题、不记日志 */
+check("考试卡靠底（进度留顶部）、小测验不自动聚焦、输入框内 ✕ 只清输入",function(){
+/* 考试：临时切到考试模式，进度条留在模式切换下方、日期导航藏起，
+   题目卡+选项沉底，答题后「下一题」贴底部栏，考试完成卡也沉底，
+   下方无大片空白；测完恢复原页面/模式/会话，答题不记记忆日志 */
 var back=currentPage,savedMode=reviewMode,savedExam=examState,
 savedDailyHidden=$("dailyMode").hidden,savedExamHidden=$("examMode").hidden,
 savedFlashHidden=$("flashMode").hidden,savedScroll=$("scrollWrap").scrollTop,
-savedExamHTML=$("examMode").innerHTML,geoOk=false,note="";
+savedExamHTML=$("examMode").innerHTML,savedLog=logMemory,geoOk=false,note="";
 try{
 switchPage("review");
 reviewMode="exam";
+document.body.setAttribute("data-review-mode","exam");
 $("dailyMode").hidden=true;$("flashMode").hidden=true;$("examMode").hidden=false;
 startExam();
+var tabs=document.querySelector("nav.tabs").getBoundingClientRect();
+var switchRect=document.querySelector("#page-review .modeswitch").getBoundingClientRect();
+var progRect=$("examMode").querySelector(".modeprog").getBoundingClientRect();
+var cardRect=$("examMode").querySelector(".examq").getBoundingClientRect();
 var opts=$("examMode").querySelectorAll("[data-exam-opt]");
 var last=opts[opts.length-1].getBoundingClientRect();
-var tabs=document.querySelector("nav.tabs").getBoundingClientRect();
 var gap=tabs.top-last.bottom;
-geoOk=opts.length>0&&gap>=-1&&gap<=24;
-note="选项距底部栏 "+Math.round(gap)+"px";
+var topbarHidden=getComputedStyle(document.querySelector("#page-review .topbar")).display==="none";
+var progTop=progRect.top-switchRect.bottom>=-1&&progRect.top-switchRect.bottom<=24;
+var cardBottom=cardRect.bottom<=opts[0].getBoundingClientRect().top+1;
+geoOk=opts.length>0&&gap>=-1&&gap<=24&&topbarHidden&&progTop&&cardBottom;
+note="选项距底部栏 "+Math.round(gap)+"px / 进度留顶部 "+progTop+
+" / 日期导航藏起 "+topbarHidden;
+/* 答题后：反馈+下一题多出一块，「下一题」仍贴底部栏（不记日志） */
+logMemory=function(){};
+opts[0].click();
+var nextRect=$("examNext").getBoundingClientRect();
+var nextGap=tabs.top-nextRect.bottom;
+geoOk=geoOk&&nextGap>=-1&&nextGap<=24;
+note+=" / 下一题距底部栏 "+Math.round(nextGap)+"px";
+/* 考试完成卡沉底 */
+examState.idx=examState.qs.length;
+renderExam();
+var endRect=$("examMode").querySelector(".modeend").getBoundingClientRect();
+var endGap=tabs.top-endRect.bottom;
+geoOk=geoOk&&endGap>=-1&&endGap<=24;
+note+=" / 完成卡距底部栏 "+Math.round(endGap)+"px";
 }catch(err){note=String(err&&err.message||err);}
+logMemory=savedLog;
 examState=savedExam;$("examMode").innerHTML=savedExamHTML;
 reviewMode=savedMode;
+document.body.setAttribute("data-review-mode",savedMode);
 $("dailyMode").hidden=savedDailyHidden;$("examMode").hidden=savedExamHidden;
 $("flashMode").hidden=savedFlashHidden;
 switchPage(back);$("scrollWrap").scrollTop=savedScroll;
@@ -6971,7 +7031,7 @@ return geoOk&&focusOk&&clearOk?true:
 {ok:false,note:note+" / 不自动聚焦 "+focusOk+" / ✕清除 "+clearOk};
 });
 var manual=[
-"真机：考试题目和选项靠屏幕底部、拇指够得着；小测验下一题不自动弹键盘，点输入框才激活，输入框内 ✕ 点一下清掉且键盘不收起",
+"真机：考试进度条在顶部、题目卡和选项靠屏幕底部，答题后「下一题」也贴底部、拇指够得着，考试时没有日期导航；小测验下一题不自动弹键盘，点输入框才激活，输入框内 ✕ 点一下清掉且键盘不收起",
 "真机：闪卡点开答案后左滑=不记得、右滑=记得，滑不够弹回，上下滑页面照常滚动；卡片和评分按钮靠屏幕底部、拇指够得着",
 "真机：在句子速记框打拼音，候选栏有中文候选词可选",
 "真机：查询页点键盘放大镜，能查询且键盘自动收起；空输入时键盘不收",
