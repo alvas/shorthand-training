@@ -262,13 +262,27 @@ display:flex;align-items:center;justify-content:center;
 .zempty{color:var(--muted);font-size:14px;line-height:1.6}
 .lactions{display:flex;gap:8px;flex-wrap:nowrap;margin-top:12px}
 .lactions .actbtn{flex:1;white-space:nowrap;padding:6px 4px;font-size:13.5px}
+/* 记录页同查词复习（2026-12-15）：顶部三张统计卡，词表 / 记忆分析
+   两个子 tab（分段开关复用 .modeswitch），词表带搜索 + 排序 */
+.recstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.recstat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 6px;text-align:center;box-shadow:var(--shadow)}
+.recstat b{font-size:24px;display:block;line-height:1.15;font-family:"IBM Plex Mono",monospace}
+.recstat span{color:var(--muted);font-size:12.5px;white-space:nowrap}
+.histsearchrow{display:flex;gap:8px;margin-bottom:10px}
+.histsearchrow input{flex:1;min-width:0;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:0 18px;min-height:44px;font-size:16px;outline:none}
+.histsearchrow select{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:0 14px;min-height:44px;font-size:14.5px;font-weight:700;outline:none}
+.memsub{color:var(--muted);font-size:13.5px;margin:0 2px 9px}
 .histtools{display:flex;gap:8px;justify-content:flex-end;flex-wrap:nowrap}
 .histlist{margin-top:9px;display:grid;gap:8px}
-.histrow{display:flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:7px 8px 7px 15px}
-.histmain{flex:1;min-width:0;text-align:left;background:none;border:none;color:var(--ink);padding:4px 0;min-height:40px}
-.histmain .hw{font-weight:800;font-size:16px;overflow-wrap:anywhere}
+.histrow{display:flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:11px 10px 11px 16px;box-shadow:var(--shadow)}
+.histmain{flex:1;min-width:0;text-align:left;background:none;border:none;color:var(--ink);padding:2px 0;min-height:40px}
+.histmain .hw{font-weight:800;font-size:17px;overflow-wrap:anywhere}
+.histmain .hz{color:var(--muted);font-weight:600;font-size:15px;margin-left:7px;overflow-wrap:anywhere}
 .histmain .ha{font-family:"IBM Plex Mono",monospace;font-weight:700;color:var(--accent);font-size:16px;margin-left:9px;overflow-wrap:anywhere}
-.histmain .hm{display:block;color:var(--muted);font-size:12.5px;margin-top:1px}
+.histmain .hm{display:block;color:var(--muted);font-size:13px;margin-top:3px}
+.histmain .dots{display:inline-flex;gap:3px;vertical-align:middle;margin-left:7px}
+.histmain .dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.histmain .dots i.on{background:var(--blue)}
 .customtag{display:inline-block;background:var(--teal-soft);color:var(--teal);font-size:11.5px;font-weight:800;border-radius:6px;padding:1px 7px;margin-left:8px;vertical-align:2px;white-space:nowrap}
 .histedit,.histdel{
 border:1.5px solid var(--line);background:var(--card);font-size:13.5px;font-weight:700;
@@ -808,29 +822,34 @@ body{background:#fff}
 </div>
 </div>
 
-<!-- ============ 记录 ============ -->
+<!-- ============ 记录（同查词复习：统计卡 + 词表 / 记忆分析两 tab） ============ -->
 <div class="page" id="page-history">
-<section aria-labelledby="h-memory">
-<div class="sechead">
-<h2 id="h-memory">记忆分析</h2>
-<span class="sub" id="memSub">每次训练、考试的结果自动记下来</span>
+<div class="recstats">
+<div class="recstat"><b id="recStatItems">0</b><span>词 / 标记</span></div>
+<div class="recstat"><b id="recStatLooked">0</b><span>查过的简写</span></div>
+<div class="recstat"><b id="recStatPct">—</b><span>首次回忆正确率</span></div>
 </div>
-<div class="memcard" id="memoryAnalysis"></div>
-</section>
+<div class="modeswitch" role="group" aria-label="记录视图">
+<button type="button" id="histWordsTab" class="on">词表</button>
+<button type="button" id="histAnalysisTab">记忆分析</button>
+</div>
 
-<section aria-labelledby="h-lookuphist">
-<div class="sechead">
-<h2 id="h-lookuphist">我查过的简写</h2>
-<span class="sub">点一条看简写，可编辑、删除</span>
+<div id="histWordsBox">
+<div class="histsearchrow">
+<input id="histSearch" type="search" placeholder="搜索词、标记或简写…" autocomplete="off" aria-label="搜索词表" />
+<select id="histSort" aria-label="词表排序">
+<option value="recent">最近的</option>
+<option value="count">练查最多</option>
+<option value="weak">最容易忘</option>
+</select>
 </div>
 <div class="histtools">
 <button class="actbtn" id="copyHist" type="button" hidden>复制记录</button>
 <button class="actbtn" id="clearHist" type="button" hidden>清空记录</button>
 </div>
 <div class="histlist" id="histList"></div>
-</section>
 
-<section aria-labelledby="h-archive">
+<section aria-labelledby="h-archive" style="margin-top:22px">
 <div class="sechead">
 <h2 id="h-archive">历史归档</h2>
 <span class="sub" id="archSub" aria-live="polite">最近 7 天 · 点任意一天回去复习</span>
@@ -842,6 +861,12 @@ body{background:#fff}
 <button class="navbtn" id="archLater" type="button" aria-label="往后翻页，回最近七天" disabled>最近 7 天 →</button>
 </div>
 </section>
+</div>
+
+<div id="histAnalysisBox" hidden>
+<p class="memsub" id="memSub">每次训练、考试的结果自动记下来</p>
+<div class="memcard" id="memoryAnalysis"></div>
+</div>
 </div>
 
 <!-- ============ 设置 ============ -->
@@ -2815,11 +2840,13 @@ it.label=e.label;it.answer=e.answer;it.zh=e.zh;it.cat=e.cat;it.last=e;
 if(e.result!==null){it.attempts++;it.lastGraded=e;}
 });
 firsts.forEach(function(e){itemMap[e.itemId].firsts.push(e);});
-var weak=Object.keys(itemMap).map(function(k){
+var allItems=Object.keys(itemMap).map(function(k){
 var it=itemMap[k],s=memStat(it.firsts);
 it.n=s.n;it.ok=s.ok;it.pct=s.pct;it.wrong=s.n-s.ok;
+it.kind=it.last?it.last.kind:"word";
 return it;
-}).filter(function(it){
+});
+var weak=allItems.filter(function(it){
 return it.wrong>=1||(it.n>=2&&it.pct<70);
 }).sort(function(a,b){
 return b.wrong-a.wrong||a.pct-b.pct||
@@ -2883,7 +2910,7 @@ insights.push("答错时平均想了 "+latency.no.sec+" 秒，答对只要 "+lat
 var weakCat=byCat.filter(function(s){return s.pct<70;})[0];
 if(weakCat)insights.push("「"+esc(weakCat.key)+"」这一类最弱（"+weakCat.pct+"%，"+weakCat.n+" 次），可以单独把这类词多刷一轮闪卡。");
 return{total:sorted.length,graded:graded.length,firsts:firsts,overall:overall,
-items:Object.keys(itemMap).length,weak:weak,byGap:byGap,byKind:byKind,
+items:Object.keys(itemMap).length,itemList:allItems,weak:weak,byGap:byGap,byKind:byKind,
 byDir:byDir,byMode:byMode,features:features,byCat:byCat,byFreq:byFreq,
 recovery:recovery,latency:latency,trend:trend,insights:insights.slice(0,5),
 activeDays:Object.keys(activeDays).length,
@@ -2904,6 +2931,7 @@ var a=analyzeMemory(memoryEvents);
 $("memSub").textContent=a.total?
 "已记录 "+a.total+" 次 · 正确率只算每天第一次回忆":
 "每次训练、考试的结果自动记下来";
+renderRecStats(a); /* 顶部统计卡跟分析同源，练完回来数字是对的 */
 if(!a.graded){
 box.innerHTML='<div class="memempty">'+
 (a.total?"已记录 "+a.total+" 次练习，还没有对错结果。":"还没有记忆结果。")+
@@ -5293,6 +5321,40 @@ function p(n){return (n<10?"0":"")+n;}
 if(dayNum(d)===dayNum(today))return p(d.getHours())+":"+p(d.getMinutes());
 return (d.getMonth()+1)+" 月 "+d.getDate()+" 日 "+p(d.getHours())+":"+p(d.getMinutes());
 }
+/* 词表（2026-12-15，同查词复习的记录页）：查过的简写和练过的词/标记
+   合并成一张表——同一个词查过又练过只占一行，查的次数和练的结果
+   都写在这一行；句子不进词表（在记忆分析里看）。 */
+function buildWordRows(a){
+var rows=[],byWord={};
+lookupHistory.forEach(function(e){
+var r={entry:e,word:e.word,abbr:entryAbbrDisplay(e),zh:e.zh||"",custom:!!e.custom,
+count:e.count||0,attempts:0,n:0,ok:0,pct:null,wrong:0,lastGraded:null,kind:"word",
+ts:(e.last instanceof Date?e.last:new Date(e.last)).getTime()||0};
+rows.push(r);byWord[String(e.word).toLowerCase()]=r;
+});
+(a.itemList||[]).forEach(function(it){
+if(it.kind==="sent"||!it.label)return;
+var k=String(it.label).toLowerCase(),r=byWord[k];
+if(!r){
+r={entry:null,word:it.label,abbr:it.answer||"",zh:it.zh||"",custom:false,
+count:0,attempts:0,n:0,ok:0,pct:null,wrong:0,lastGraded:null,kind:it.kind,ts:0};
+rows.push(r);byWord[k]=r;
+}
+r.attempts+=it.attempts;r.n+=it.n;r.ok+=it.ok;r.wrong+=it.wrong;
+r.pct=r.n?Math.round(r.ok/r.n*100):null;
+if(it.lastGraded&&(!r.lastGraded||it.lastGraded.ts>r.lastGraded.ts))r.lastGraded=it.lastGraded;
+if(it.last&&it.last.ts>r.ts)r.ts=it.last.ts;
+if(!r.zh&&it.zh)r.zh=it.zh;
+});
+return rows;
+}
+function renderRecStats(a,rows){
+if(!$("recStatItems"))return;
+rows=rows||buildWordRows(a);
+$("recStatItems").textContent=rows.length;
+$("recStatLooked").textContent=lookupHistory.length;
+$("recStatPct").textContent=a.overall.n?a.overall.pct+"%":"—";
+}
 function renderHistory(){
 saveLookupState(); /* 历史一变就持久保存，刷新/隔天打开恢复 */
 if(!lookupHistory.length)editingKey=null;
@@ -5302,27 +5364,72 @@ return '<button type="button" class="suggbtn" data-sugg="'+esc(e.word)+'">'+esc(
 }).join("");
 $("copyHist").hidden=!lookupHistory.length;
 $("clearHist").hidden=!lookupHistory.length;
-if(!lookupHistory.length){
-$("histList").innerHTML='<div class="lookupempty">还没有查过的简写，查词后记在这里。</div>';
+var a=analyzeMemory(memoryEvents),rows=buildWordRows(a);
+renderRecStats(a,rows);
+if(!rows.length){
+$("histList").innerHTML='<div class="lookupempty">还没有记录：查过的简写、练过的词和标记都会记在这里。</div>';
 return;
 }
-var srcShort={bank:"词库",fixed:"固定写法",gen:"现造",phrase:"短语",zh:"中文查询"};
-$("histList").innerHTML=lookupHistory.map(function(e){
-return '<div class="histitem"><div class="histrow">'+
-'<button type="button" class="histmain" data-hist="'+esc(e.key)+'" aria-label="查看 '+esc(e.word)+' 的简写">'+
-'<span class="hw">'+esc(e.word)+'</span>'+
-'<span class="ha">'+esc(entryAbbrDisplay(e))+'</span>'+
-(e.custom?'<span class="customtag">我的写法</span>':"")+
-'<span class="hm">'+(e.zh?esc(e.zh)+" · ":"")+(e.custom?"自己定的写法":!e.abbr?"中文查询 · 还没选定写法":srcShort[e.source]||"现造")+(e.count?" · 查过 "+e.count+" 次":"")+" · "+fmtHistTime(e.last)+
-'</span>'+
-'</button>'+
-'<button type="button" class="histedit" data-histedit="'+esc(e.key)+'" aria-label="编辑 '+esc(e.word)+' 的简写">编辑</button>'+
-'<button type="button" class="histdel" data-histdel="'+esc(e.key)+'" aria-label="从记录删除 '+esc(e.word)+'">删除</button>'+
+var q=($("histSearch").value||"").trim().toLowerCase();
+var sort=$("histSort").value;
+var shown=rows.filter(function(r){
+return !q||(r.word+" "+r.zh+" "+r.abbr).toLowerCase().indexOf(q)>=0;
+}).sort(function(x,y){
+if(sort==="count")return (y.count+y.attempts)-(x.count+x.attempts)||y.ts-x.ts;
+if(sort==="weak")return y.wrong-x.wrong||
+((x.pct==null?101:x.pct)-(y.pct==null?101:y.pct))||y.ts-x.ts;
+return y.ts-x.ts;
+});
+if(!shown.length){
+$("histList").innerHTML='<div class="lookupempty">词表里没找到「'+esc(q)+'」，换个词搜搜。</div>';
+return;
+}
+$("histList").innerHTML=shown.map(function(r){
+var e=r.entry,parts=[];
+if(r.count)parts.push("查过 "+r.count+" 次");
+if(r.attempts)parts.push("练过 "+r.attempts+" 次");
+if(r.n)parts.push("首次回忆 "+r.pct+"%（"+r.ok+"/"+r.n+"）");
+if(r.lastGraded)parts.push("最近"+(r.lastGraded.result===1?"记得":"没想起"));
+if(e&&!e.abbr)parts.push("还没选定写法");
+if(!parts.length)parts.push(e?"自己定的写法":"练过");
+var dots="";
+if(r.n){
+dots='<span class="dots" title="首次回忆答对 '+r.ok+' 次">';
+for(var i=0;i<7;i++)dots+='<i'+(i<Math.min(r.ok,7)?' class="on"':"")+'></i>';
+dots+="</span>";
+}
+var inner='<span class="hw">'+esc(r.word)+'</span>'+
+(r.zh?'<span class="hz">· '+esc(r.zh)+'</span>':"")+
+(r.abbr?'<span class="ha">'+esc(r.abbr)+'</span>':"")+
+(r.custom?'<span class="customtag">我的写法</span>':"")+
+'<span class="hm">'+esc(parts.join(" · "))+dots+'</span>';
+var main;
+if(e)main='<button type="button" class="histmain" data-hist="'+esc(e.key)+
+'" aria-label="查看 '+esc(e.word)+' 的简写">'+inner+'</button>';
+else if(r.kind==="sym")main='<div class="histmain">'+inner+'</div>';
+else main='<button type="button" class="histmain" data-sugg="'+esc(r.word)+
+'" aria-label="查 '+esc(r.word)+' 的简写">'+inner+'</button>';
+return '<div class="histitem"><div class="histrow">'+main+
+(e?'<button type="button" class="histedit" data-histedit="'+esc(e.key)+'" aria-label="编辑 '+esc(e.word)+' 的简写">编辑</button>'+
+'<button type="button" class="histdel" data-histdel="'+esc(e.key)+'" aria-label="从记录删除 '+esc(e.word)+'">删除</button>':"")+
 '</div>'+
-(editingKey===e.key?editFormHTML(e):"")+
+(e&&editingKey===e.key?editFormHTML(e):"")+
 '</div>';
 }).join("");
 }
+/* 记录页子 tab：词表 / 记忆分析（同查词复习），默认词表 */
+var histView="words";
+function setHistView(v){
+histView=v;
+$("histWordsTab").classList.toggle("on",v==="words");
+$("histAnalysisTab").classList.toggle("on",v==="analysis");
+$("histWordsBox").hidden=v!=="words";
+$("histAnalysisBox").hidden=v!=="analysis";
+}
+$("histWordsTab").addEventListener("click",function(){setHistView("words");});
+$("histAnalysisTab").addEventListener("click",function(){setHistView("analysis");});
+$("histSearch").addEventListener("input",renderHistory);
+$("histSort").addEventListener("change",renderHistory);
 function copyText(text,msg){
 function done(){toast(msg);}
 function fallback(){
@@ -6307,12 +6414,29 @@ var remoteCore=JSON.parse(remoteSyncCore({entries:[],deleted:{}}));
 return Array.isArray(core.memoryEvents)&&typeof core.memoryClearedAt==="number"&&
 Array.isArray(remoteCore.memoryEvents)&&remoteCore.memoryEvents.length===0;
 });
+check("记录页词表/记忆分析两 tab：默认词表、切换互斥、搜索能过滤",function(){
+var back=currentPage,savedQ=$("histSearch").value;
+switchPage("history");setHistView("words");
+var ok=!$("histWordsBox").hidden&&$("histAnalysisBox").hidden&&
+$("histWordsTab").classList.contains("on")&&
+$("recStatItems").textContent!==""&&$("recStatLooked").textContent!=="";
+setHistView("analysis");
+ok=ok&&$("histWordsBox").hidden&&!$("histAnalysisBox").hidden&&
+$("histAnalysisTab").classList.contains("on");
+setHistView("words");
+$("histSearch").value="zzz不存在的词zzz";renderHistory();
+var lt=$("histList").textContent;
+ok=ok&&(lt.indexOf("没找到")>=0||lt.indexOf("还没有记录")>=0);
+$("histSearch").value=savedQ;renderHistory();switchPage(back);
+return ok?true:{ok:false,note:"tab 切换或搜索过滤不对"};
+});
 check("记忆分析区在记录页且不横滚、间隔卡可评分",function(){
 var back=currentPage,wasHidden=$("dailyMode").hidden;
-switchPage("history");
+switchPage("history");setHistView("analysis");
 var box=$("memoryAnalysis");
 var ok=!!box&&box.textContent.length>0&&box.scrollWidth<=box.clientWidth+1&&
 !!$("memSub").textContent;
+setHistView("words");
 switchPage("review");$("dailyMode").hidden=false;
 var rev=document.querySelector(".revcard[data-rev]");
 ok=ok&&!!rev&&rev.getAttribute("role")==="button";
