@@ -325,6 +325,7 @@ text-align:center;padding:20px 18px;cursor:pointer;user-select:none;-webkit-user
 .backmain{font-size:32px;font-weight:800;line-height:1.3;overflow-wrap:anywhere}
 .backmain.abbr{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:38px;color:var(--accent)}
 .backmain.sym{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:52px;color:var(--blue)}
+.backmain.mean{font-size:28px}
 .backsub{color:var(--muted);font-size:15px;margin-top:7px;line-height:1.6;overflow-wrap:anywhere}
 .backsub.mono{font-family:"IBM Plex Mono",monospace}
 .fhint{color:var(--faint);font-size:14px;font-weight:600;margin-top:16px}
@@ -2400,10 +2401,23 @@ var completed=new Set();
    不再取模循环重复出题；只有点「重新做一轮」才重新开始（换顺序）。
    回忆式（2026-12-14 Qingyun 要求）：不再给四个选项认（识别≠回忆，
    选项里认得出不代表写笔记时想得出来），看词自己输入简写再判对错；
-   想不起来点「想不起来，看答案」记错并看正确答案。 */
+   想不起来点「想不起来，看答案」记错并看正确答案。
+   双向出题（2026-12-15 Qingyun 要求，同查词复习）：一轮里正反各半、
+   交错出现，防止单向记忆——正向看词/含义写简写/标记，反向看简写
+   输入原词拼写、看标记输入含义。方向记进记忆日志（w2a/a2w/m2s/s2m），
+   分析里能看出哪边更容易忘。闪卡、考试同样一组内正反各半。 */
 function freshQuiz(cycle){
-return{round:0,total:0,order:null,cycle:cycle||0,answer:null,orig:null,kind:null,
+return{round:0,total:0,order:null,dirs:null,reverse:false,cycle:cycle||0,
+answer:null,orig:null,kind:null,expectLabel:"简写",
 typed:null,answered:false,score:0,tried:0,wrong:[],done:false,word:null};
+}
+/* 一组题的方向分配：正反各半、顺序洗牌（true = 反向）。
+   种子固定时结果固定，小测验同一天同一轮方向不变；闪卡/考试传随机种子。 */
+function mixedDirs(total,seed){
+var dirs=[],i,j,t,rnd=mulberry32(seed);
+for(i=0;i<total;i++)dirs.push(i<Math.floor(total/2));
+for(i=dirs.length-1;i>0;i--){j=Math.floor(rnd()*(i+1));t=dirs[i];dirs[i]=dirs[j];dirs[j]=t;}
+return dirs;
 }
 var quiz=freshQuiz(0);
 var reviewMode="daily"; /* daily 每日训练 / flash 闪卡 / exam 考试 */
@@ -3154,7 +3168,11 @@ $("quiz").innerHTML=
 '<div class="qhead"><h3>小测验 · 本轮完成</h3><span class="score">得分 '+quiz.score+' / '+total+'</span></div>'+
 '<p class="qdone">'+summary+'</p>'+
 (quiz.wrong.length?'<div class="wronglist">'+quiz.wrong.map(function(wr){
-return '<div>'+esc(wr.word)+(wr.zh?' <span class="picked">（'+esc(wr.zh)+'）</span>':"")+' → <span class="mono">'+esc(wr.answer)+'</span>'+
+/* 答错清单按出题方向显示：正向 词 → 简写，反向 简写 → 词/含义 */
+var pair=wr.reverse?
+'<span class="mono">'+esc(wr.answer)+'</span> → '+esc(wr.word)+(wr.zh?' <span class="picked">（'+esc(wr.zh)+'）</span>':""):
+esc(wr.word)+(wr.zh?' <span class="picked">（'+esc(wr.zh)+'）</span>':"")+' → <span class="mono">'+esc(wr.answer)+'</span>';
+return '<div>'+pair+
 ' <span class="picked">'+(wr.typed==="__draw__"?"手画的没对上":wr.typed?"你写了 "+esc(wr.typed):"没想起来")+'</span></div>';
 }).join("")+'</div>':"")+
 '<button type="button" class="nextbtn qrestart" id="quizRestart">重新做一轮</button>';
@@ -3189,6 +3207,40 @@ if(t===normAbbr(oalts[j]))return{right:true,via:"orig"};
 }
 return{right:false,via:null};
 }
+/* 反向判分（看简写想原词）：输入原词拼写，大小写不算错；
+   同一个简写对应多个词时写哪个都对（2 = to / two、4 = for / four），
+   免得读对了却判错。shown 是题面显示的简写（可能是我的写法）。 */
+function quizJudgeWord(typed,word,shown){
+var t=String(typed||"").trim().toLowerCase();
+if(!t)return{right:false,via:null};
+if(t===String(word||"").toLowerCase())return{right:true,via:"main"};
+var shownNorm=normAbbr(shown);
+for(var i=0;i<WORDS.length;i++){
+var alts=String(WORDS[i].abbr).split(" / ");
+for(var a=0;a<alts.length;a++)
+if(normAbbr(alts[a])===shownNorm&&t===WORDS[i].word.toLowerCase())
+return{right:true,via:"alt"};
+}
+return{right:false,via:null};
+}
+/* 反向判分（看标记想含义）：输入中文含义，宽容匹配——写中含义里
+   任意一段（导致；变成 写「导致」或「变成」都对）、写一段的
+   核心部分（待办事项 写「待办」）或把一段包在句子里都算对；
+   单字含义（在、和、或）必须写得正好，免得「现在」蒙对「在」。 */
+function quizJudgeMeaning(typed,meaning){
+var t=String(typed||"").replace(/[\s，。；;、·]/g,"");
+if(!t)return{right:false,via:null};
+var segs=String(meaning||"").split(/[；;、，,·\/]/)
+.map(function(s){return s.replace(/[\s，。]/g,"");})
+.filter(function(s){return s;});
+for(var i=0;i<segs.length;i++){
+var seg=segs[i];
+if(t===seg)return{right:true,via:"main"};
+if(seg.length>=2&&t.indexOf(seg)!==-1)return{right:true,via:"alt"};
+if(t.length>=2&&seg.indexOf(t)!==-1)return{right:true,via:"alt"};
+}
+return{right:false,via:null};
+}
 /* 输入方式按答案自动选（2026-12-14 Qingyun「如果需要打字 显示输入框
    如果要画标识 显示画板」）：键盘打得出的（字母简写、wt、b/c、<= 这类
    ASCII）只出输入框；打不出的标记（→ ✓ ∅ °）只出画板手画。
@@ -3199,7 +3251,9 @@ return /^[\x20-\x7e]+$/.test(alt.trim());
 });
 }
 /* 小测验和每日训练同一个合并列表出题：8 词 + 4 标记一起测，
-   一轮 12 题、每项只出一次，顺序洗牌 */
+   一轮 12 题、每项只出一次，顺序洗牌；方向正反各半交错（dirs，
+   种子同顺序，手动重做一轮方向也换）。反向题一律打字：
+   看简写输入原词拼写、看标记输入含义，不用画板。 */
 function renderQuiz(focusInput){
 if(quiz.done){renderQuizDone();return;}
 var content=dayContent||getDayContent(selected);
@@ -3207,27 +3261,46 @@ var items=mergedDayItems(content);
 quiz.total=items.length;
 if(!quiz.order||quiz.order.length!==items.length)
 quiz.order=quizOrder(items.length,dayNum(selected)*131+quiz.cycle*997+5);
+if(!quiz.dirs||quiz.dirs.length!==items.length)
+quiz.dirs=mixedDirs(items.length,dayNum(selected)*131+quiz.cycle*997+7919);
 if(quiz.round>=items.length){quiz.done=true;renderQuizDone();return;}
 var it=items[quiz.order[quiz.round]];
-quiz.kind=it.kind; quiz.ago=it.x.ago;
+quiz.kind=it.kind; quiz.ago=it.x.ago; quiz.reverse=!!quiz.dirs[quiz.round];
 quiz.typed=null; quiz.answered=false; quiz.shownAt=Date.now();
 quiz.drawn=false; quiz.comparing=false;
 var promptHtml, placeholder, ariaLabel, heading, drawHint;
 if(it.kind==="word"){
 var w=it.x.w;
 quiz.answer=effAbbr(w); quiz.orig=w.abbr; quiz.word=w.word; quiz.zh=w.zh; quiz.target=w;
+if(quiz.reverse){
+quiz.expectLabel="原词";
+promptHtml='<span class="mono"><b>'+esc(quiz.answer)+'</b></span> 是哪个词的简写？输入原词拼写';
+placeholder="输入原词（英文拼写）"; ariaLabel=quiz.answer+" 是哪个词的简写";
+heading="小测验 · 看简写想原词";
+}else{
+quiz.expectLabel="简写";
 promptHtml='<b>'+esc(w.word)+'</b> <span style="color:var(--muted)">（'+esc(w.zh)+'）</span> 的简写是？';
 placeholder="输入你想到的简写"; ariaLabel=w.word+" 的简写"; drawHint="在这里画出简写";
 heading=quizNeedsDraw(quiz.answer)?"小测验 · 画出简写":"小测验 · 输入简写";
+}
 }else{
 var sym=it.x.s;
 quiz.answer=sym[0]; quiz.orig=null; quiz.word=sym[1]; quiz.zh=""; quiz.target=sym;
+if(quiz.reverse){
+quiz.expectLabel="含义";
+promptHtml='<span class="mono"><b>'+esc(sym[0])+'</b></span> 这个标记是什么意思？';
+placeholder="输入这个标记的含义"; ariaLabel=sym[0]+" 这个标记的意思";
+heading="小测验 · 看标记想含义";
+}else{
+quiz.expectLabel="标记";
 promptHtml='<b>'+esc(sym[1])+'</b> 的标记是？';
 placeholder="输入你想到的标记"; ariaLabel=sym[1]+" 的标记"; drawHint="在这里画出标记";
 heading=quizNeedsDraw(quiz.answer)?"小测验 · 画出标记":"小测验 · 输入标记";
 }
-/* 需要打字只显示输入框，要画标识只显示画板（见 quizNeedsDraw） */
-var drawMode=quizNeedsDraw(quiz.answer);
+}
+/* 需要打字只显示输入框，要画标识只显示画板（见 quizNeedsDraw）；
+   反向题答案是原词/含义，永远打字 */
+var drawMode=!quiz.reverse&&quizNeedsDraw(quiz.answer);
 var bodyHtml, footerHtml;
 if(drawMode){
 bodyHtml=
@@ -3264,14 +3337,18 @@ function answerQuiz(typed,gaveUp,selfRight){
 if(quiz.answered||quiz.done||!quiz.word)return;
 quiz.answered=true; quiz.typed=typed; quiz.tried++;
 var judged=selfRight!==undefined?{right:!!selfRight,via:"draw"}
-:gaveUp?{right:false,via:null}:quizJudge(typed,quiz.answer,quiz.orig);
+:gaveUp?{right:false,via:null}
+:quiz.reverse?(quiz.kind==="sym"?quizJudgeMeaning(typed,quiz.word)
+:quizJudgeWord(typed,quiz.word,quiz.answer))
+:quizJudge(typed,quiz.answer,quiz.orig);
 var right=judged.right;
 if(right)quiz.score++;
-else quiz.wrong.push({word:quiz.word,zh:quiz.zh,answer:quiz.answer,typed:typed});
+else quiz.wrong.push({word:quiz.word,zh:quiz.zh,answer:quiz.answer,typed:typed,reverse:quiz.reverse});
 if(quiz.target){
 var qitem=quiz.kind==="sym"?memItemSym(quiz.target,quiz.ago)
 :memItemWord(quiz.target,quiz.ago,"word");
-qitem.mode="quiz";qitem.dir=quiz.kind==="sym"?"m2s":"w2a";
+qitem.mode="quiz";
+qitem.dir=quiz.kind==="sym"?(quiz.reverse?"s2m":"m2s"):(quiz.reverse?"a2w":"w2a");
 qitem.result=right?1:0;qitem.grade=right?"right":"wrong";
 /* picked 字段存自己写错的写法（想不起来存空、手画存「（手画）」），记忆分析看混淆规律 */
 qitem.picked=right?"":(typed==="__draw__"?"（手画）":typed);
@@ -3282,8 +3359,12 @@ logMemory(qitem);
 var prompt=$("quizPrompt");
 if(prompt&&selfRight===undefined)prompt.innerHTML=(right?"✓ 答对了。":
 gaveUp?"X 没想起来。":"X 不对，你写了 "+esc(typed)+"。")+
+(quiz.reverse?
+" <span class='mono'>"+esc(quiz.answer)+"</span> → <b>"+esc(quiz.word)+"</b>"+
+(quiz.zh?' <span style="color:var(--muted)">（'+esc(quiz.zh)+'）</span>':"")+
+(quiz.kind==="sym"&&quiz.target?' <span style="color:var(--muted)">例：'+esc(quiz.target[2])+"</span>":""):
 " <b>"+esc(quiz.word)+"</b> → <span class='mono'>"+esc(quiz.answer)+"</span>"+
-(judged.via==="orig"?' <span style="color:var(--muted)">（你的写法）</span>':"");
+(judged.via==="orig"?' <span style="color:var(--muted)">（你的写法）</span>':""));
 var input=$("quizInput");
 if(input){input.classList.add(right?"right":"wrong");input.readOnly=true;}
 var submit=$("quizSubmit");
@@ -3389,7 +3470,7 @@ cancelQuizBlurJudge();
 if(quiz.answered){quizAdvance();return;}
 var qinp=$("quizInput");
 var qval=qinp?String(qinp.value||"").trim():"";
-if(!qval){toast("先输入你想到的"+(quiz.kind==="sym"?"标记":"简写")+"；想不起来点「想不起来，看答案」。");if(qinp)qinp.focus();return;}
+if(!qval){toast("先输入你想到的"+(quiz.expectLabel||"简写")+"；想不起来点「想不起来，看答案」。");if(qinp)qinp.focus();return;}
 answerQuiz(qval,false);
 }
 /* 按键盘上方那排的 ✓（Done）只收键盘、失焦，不触发 form submit；
@@ -3426,7 +3507,9 @@ else{quiz.round++;renderQuiz(true);}
 /* ================= 闪卡与考试（同查词复习的两种模式） =================
    都用所选日期当天的内容出题：8 个词 + 4 个速写标记 + 4 句 + 6 张间隔复习卡。
    闪卡含句子（看句想关键词与简写）；考试只考词和标记的选择题，一轮 10 题。
-   只在本轮内记记得/得分，不改每日训练的进度和复习安排。 */
+   双向出题（2026-12-15）：词、标记、间隔卡一组内正反各半交错——
+   正向看词/含义想简写/标记，反向看简写/标记想原词/含义，防单向记忆；
+   方向记进记忆日志。只在本轮内记记得/得分，不改每日训练进度和复习安排。 */
 function shuffleArr(a){
 a=a.slice();
 for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}
@@ -3468,6 +3551,11 @@ b.addEventListener("click",function(){setReviewMode(b.getAttribute("data-mode"))
 var flashSession=null;
 function startFlash(){
 var pool=shuffleArr(dayItems(true));
+/* 词/标记/间隔卡正反各半（句子不分方向）；不记得重试的还是同一张卡、同一方向 */
+var dirPool=pool.filter(function(it){return it.kind!=="sent";});
+mixedDirs(dirPool.length,Math.floor(Math.random()*1e9)).forEach(function(rev,i){
+dirPool[i].reverse=rev;
+});
 flashSession={queue:pool,total:pool.length,done:0,forgotIds:{},revealed:false,retried:{},
 shownAt:Date.now(),revealedAt:null,
 id:"flash-"+Date.now().toString(36)};
@@ -3475,15 +3563,25 @@ renderFlash();
 }
 function flashFace(it){
 var ago=it.ago?it.ago+" 天前学过 · ":"";
-if(it.kind==="word")return{
-label:ago+"单词 · 先想简写",front:it.w.word,frontClass:"",sub:it.w.zh,
-back:'<div class="backmain abbr">'+esc(effAbbr(it.w))+'</div><div class="backsub">'+esc(it.w.zh)+" · "+esc(it.w.cat)+"</div>"};
-if(it.kind==="rev")return{
-label:it.when+"学过 · 间隔复习，先读原词",front:effAbbr(it.w),frontClass:"abbr",sub:"",
-back:'<div class="backmain">'+esc(it.w.word)+'</div><div class="backsub">'+esc(it.w.zh)+"</div>"};
-if(it.kind==="sym")return{
+if(it.kind==="word"||it.kind==="rev"){
+var pre=it.kind==="rev"?it.when+"学过 · 间隔复习，":ago+"单词 · ";
+if(it.reverse)return{
+label:pre+"看简写想原词",front:effAbbr(it.w),frontClass:"abbr",sub:"",
+back:'<div class="backmain">'+esc(it.w.word)+'</div><div class="backsub">'+esc(it.w.zh)+
+(it.kind==="word"?" · "+esc(it.w.cat):"")+"</div>"};
+return{
+label:pre+"先想简写",front:it.w.word,frontClass:"",sub:it.w.zh,
+back:'<div class="backmain abbr">'+esc(effAbbr(it.w))+'</div><div class="backsub">'+esc(it.w.zh)+
+(it.kind==="word"?" · "+esc(it.w.cat):"")+"</div>"};
+}
+if(it.kind==="sym"){
+if(it.reverse)return{
+label:ago+"速写标记 · 看标记想含义",front:it.s[0],frontClass:"sym",sub:"",
+back:'<div class="backmain mean">'+esc(it.s[1])+'</div><div class="backsub mono">'+esc(it.s[2])+"</div>"};
+return{
 label:ago+"速写标记 · 先想标记",front:it.s[1],frontClass:"mean",sub:"",
 back:'<div class="backmain sym">'+esc(it.s[0])+'</div><div class="backsub mono">'+esc(it.s[2])+"</div>"};
+}
 var kws=it.d[1].split(" · ").map(function(k){return '<span class="kw">'+esc(k)+"</span>";}).join("");
 return{
 label:(it.ago?it.ago+" 天前练过 · ":"")+it.label+"句子 · 先想关键词和简写",
@@ -3539,7 +3637,8 @@ var fitem=it.kind==="sym"?memItemSym(it.s,it.ago):
 it.kind==="sent"?memItemSent(it.lang,it.d,it.ago):
 memItemWord(it.w,it.kind==="rev"?parseInt(it.when,10):it.ago,it.kind);
 fitem.mode="flash";
-fitem.dir=it.kind==="rev"?"a2w":it.kind==="sym"?"m2s":it.kind==="sent"?"sent":"w2a";
+fitem.dir=it.kind==="sent"?"sent":
+it.kind==="sym"?(it.reverse?"s2m":"m2s"):(it.reverse?"a2w":"w2a");
 fitem.result=remembered?1:0;
 fitem.grade=remembered?"remember":"forgot";
 fitem.attempt=(s.retried[fid]||0)+1;
@@ -3573,10 +3672,10 @@ if(out.length<count&&v&&!seen[v]&&valid(v)){seen[v]=true;out.push(v);}
 });
 return out;
 }
-function makeExamQ(it,poolWords){
+function makeExamQ(it,poolWords,reverse){
 if(it.kind==="sym"){
 var s=it.s;
-if(Math.random()<0.5)return{
+if(!reverse)return{
 label:"速写标记 · 这个含义用哪个标记？",front:s[1],frontClass:"mean",sub:"",
 answer:s[0],mono:true,explain:s[0]+" "+s[1]+" · 例："+s[2],
 memDir:"m2s",memItem:memItemSym(s,it.ago),
@@ -3594,7 +3693,7 @@ var poolAbbr=poolWords.map(function(x){return effAbbr(x);})
 .concat(TRAIN_WORDS.map(function(x){return effAbbr(x);}));
 var poolWord=poolWords.map(function(x){return x.word;})
 .concat(TRAIN_WORDS.map(function(x){return x.word;}));
-if(Math.random()<0.6)return{
+if(!reverse)return{
 label:"单词 · 选出正确简写",front:w.word,frontClass:"",sub:w.zh,
 answer:wAbbr,mono:true,explain:w.word+" → "+wAbbr+"（"+w.zh+"）",
 memDir:"w2a",memItem:memItemWord(w,it.kind==="rev"?parseInt(it.when,10):it.ago,it.kind),
@@ -3618,8 +3717,10 @@ if(!seen[id]){seen[id]=true;items.push(it);}
 });
 var poolWords=items.filter(function(it){return it.w;}).map(function(it){return it.w;});
 var picked=shuffleArr(items).slice(0,Math.min(10,items.length));
+/* 一轮 10 题正反各半，不再逐题随机（可能一轮全是同一方向） */
+var examDirs=mixedDirs(picked.length,Math.floor(Math.random()*1e9));
 examState={
-qs:picked.map(function(it){return makeExamQ(it,poolWords);}),
+qs:picked.map(function(it,i){return makeExamQ(it,poolWords,examDirs[i]);}),
 idx:0,score:0,answered:false,wrong:[],shownAt:Date.now(),shownIdx:-1,
 id:"exam-"+Date.now().toString(36)};
 renderExam();
@@ -6188,6 +6289,7 @@ var items=mergedDayItems(content),symIdx=-1;
 items.forEach(function(it,i){if(it.kind==="sym"&&symIdx<0)symIdx=i;});
 quiz=freshQuiz(0);
 quiz.order=items.map(function(_,i){return i;});
+quiz.dirs=items.map(function(){return false;}); /* 本项只测正向的画板/输入框选择 */
 quiz.round=symIdx;
 content.symbols[0]={s:["→","导致；变成","rain → delay"],ago:0};
 renderQuiz();
@@ -6209,6 +6311,66 @@ $("quiz").textContent.indexOf("输入标记")!==-1;
 content.symbols[0]=savedSym;quiz=savedQuiz;$("quiz").innerHTML=savedHTML;
 return ruleOk&&drawOk&&compareOk&&typeOk?true:
 {ok:false,note:"自动选 "+ruleOk+" / 画板 "+drawOk+" / 对照自判 "+compareOk+" / 输入框 "+typeOk};
+});
+check("双向测试：小测验/闪卡/考试一组内正反各半、反向判分",function(){
+/* 方向分配正反各半且种子固定可复现（12 题 6 反、10 题 5 反） */
+function revCount(d){return d.filter(function(x){return x;}).length;}
+var dirsOk=revCount(mixedDirs(12,42))===6&&revCount(mixedDirs(10,42))===5&&
+mixedDirs(12,42).join()===mixedDirs(12,42).join()&&revCount(mixedDirs(18,7))===9;
+/* 反向判分：看简写输入原词（同简写 to/two 都对）、看标记输入含义
+   （写中一段、核心部分都对，单字含义不许蒙） */
+var judgeOk=
+quizJudgeWord("independent","independent","indep").right&&
+quizJudgeWord(" Independent ","independent","indep").right&&
+quizJudgeWord("two","to","2").right&&
+!quizJudgeWord("indep","independent","indep").right&&
+!quizJudgeWord("","independent","indep").right&&
+quizJudgeMeaning("导致","导致；变成").right&&
+quizJudgeMeaning("变成","导致；变成").right&&
+quizJudgeMeaning("待办","待办事项").right&&
+quizJudgeMeaning("在","在；地点 · 邮箱符号").right&&
+!quizJudgeMeaning("现在","在；地点 · 邮箱符号").right&&
+!quizJudgeMeaning("等待","导致；变成").right;
+/* 闪卡双向面：词正向看词想简写、反向看简写想原词；标记反向看标记想含义 */
+var tw={word:"independent",abbr:"indep",zh:"独立的",cat:"形容词"};
+var faceOk=
+flashFace({kind:"word",w:tw,ago:0,reverse:false}).front==="independent"&&
+flashFace({kind:"word",w:tw,ago:0,reverse:true}).front==="indep"&&
+flashFace({kind:"rev",w:tw,when:"3 天前",reverse:false}).front==="independent"&&
+flashFace({kind:"rev",w:tw,when:"3 天前",reverse:true}).front==="indep"&&
+flashFace({kind:"sym",s:["→","导致；变成","rain → delay"],ago:0,reverse:true}).front==="→"&&
+flashFace({kind:"sym",s:["→","导致；变成","rain → delay"],ago:0,reverse:false}).front==="导致；变成";
+/* 考试双向：正向选简写/标记，反向选原词/含义，方向记对 */
+var examOk=
+makeExamQ({kind:"word",w:tw,ago:0},[tw],false).memDir==="w2a"&&
+makeExamQ({kind:"word",w:tw,ago:0},[tw],true).memDir==="a2w"&&
+makeExamQ({kind:"word",w:tw,ago:0},[tw],true).answer==="independent"&&
+makeExamQ({kind:"sym",s:["wt","等待","wt 5min"],ago:0},[],false).memDir==="m2s"&&
+makeExamQ({kind:"sym",s:["wt","等待","wt 5min"],ago:0},[],true).memDir==="s2m"&&
+makeExamQ({kind:"sym",s:["wt","等待","wt 5min"],ago:0},[],true).answer==="等待";
+/* 小测验反向题 DOM：看简写输入原词、看标记输入含义，都打字不出画板。
+   测完恢复原测验状态，不记记忆日志 */
+var savedQuiz=quiz,savedHTML=$("quiz").innerHTML,domOk=false;
+try{
+var content=dayContent||getDayContent(selected);
+var items=mergedDayItems(content),symIdx=-1;
+items.forEach(function(it,i){if(it.kind==="sym"&&symIdx<0)symIdx=i;});
+quiz=freshQuiz(0);
+quiz.order=items.map(function(_,i){return i;});
+quiz.dirs=items.map(function(){return true;});
+quiz.round=0;renderQuiz();
+domOk=quiz.reverse&&!!$("quizInput")&&!$("quizDraw")&&
+$("quiz").textContent.indexOf("看简写想原词")!==-1&&
+$("quizInput").getAttribute("placeholder").indexOf("原词")!==-1;
+quiz.round=symIdx;renderQuiz();
+domOk=domOk&&quiz.reverse&&!!$("quizInput")&&!$("quizDraw")&&
+$("quiz").textContent.indexOf("看标记想含义")!==-1&&
+$("quizInput").getAttribute("placeholder").indexOf("含义")!==-1;
+}catch(e){quiz=savedQuiz;$("quiz").innerHTML=savedHTML;throw e;}
+quiz=savedQuiz;$("quiz").innerHTML=savedHTML;
+return dirsOk&&judgeOk&&faceOk&&examOk&&domOk?true:
+{ok:false,note:"方向各半 "+dirsOk+" / 反向判分 "+judgeOk+" / 闪卡双向 "+faceOk+
+" / 考试双向 "+examOk+" / 小测验反向 DOM "+domOk};
 });
 check("词与标记合并一个列表：交错排、无单独标记区块",function(){
 var back=currentPage,wasHidden=$("dailyMode").hidden;
