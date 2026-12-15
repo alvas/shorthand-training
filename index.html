@@ -1036,7 +1036,10 @@ var WORD_GROUPS = [
 var WORDS = [];
 WORD_GROUPS.forEach(function(g){ g[1].forEach(function(w){ WORDS.push({word:w[0],abbr:w[1],zh:w[2],cat:g[0]});});});
 
-/* 短词不进训练（2026-12-14）：两三个字母的词本身就够短（如 how、gym、
+/* 没简写 / 短词不进训练（2026-12-14 两次清理）：简写就是原词本身的词
+   （grandson→grandson、only→only、beer→beer，共 368 个）没有简写可练，
+   照原样写即可，拿来出题没意义，和引号标记一类，一律不进训练。
+   两三个字母的词本身就够短（如 how、gym、
    man），照原样写即可，拿来练简写没有意义——以前 how 还会出现在
    间隔复习卡上。只省一个字母的写法（day→dy、age→ag、tax→tx）也不算
    厉害，同样不练。例外只有经典强缩写：一笔符号、同音单字母、数字，
@@ -1050,6 +1053,7 @@ why:"y",you:"u",see:"c",and:"&",or:"/",for:"4",to:"2",at:"@",
 one:"1",two:"2",six:"6",ten:"10"
 };
 function isTrainableWord(w){
+if(w.abbr.toLowerCase()===w.word.toLowerCase())return false;
 var letters=w.word.replace(/[^A-Za-z]/g,"");
 if(letters.length>3)return true;
 return SHORT_WORD_STRONG[w.word.toLowerCase()]===w.abbr;
@@ -1058,26 +1062,29 @@ var TRAIN_WORDS=WORDS.filter(isTrainableWord);
 var WORD_ABBR={};
 WORDS.forEach(function(w){WORD_ABBR[w.word.toLowerCase()]=w.abbr;});
 
-/* 速写标记共 200 个（原 40 + 新增 160 字母简写与一笔标记；∅ 表示 nothing / none，
-   顶替很少用的 ^，总数与轮换不变），与单词/句子一样按日期轮换（每天 4 个，50 天一轮）、复习日分层抽取。
-   只用一两笔能写完的键盘符号或字母简写，不用要描画的图标（电话、信封、铅笔等） */
+/* 速写标记共 183 个，与单词/句子一样按日期轮换（每天 4 个，50 天一轮）、复习日分层抽取。
+   只用一两笔能写完的键盘符号或字母简写，不用要描画的图标（电话、信封、铅笔等）。
+   2026-12-14 删掉 17 个没意义的：引号“”、括号 ( ) [ ]、冒号、省略号、竖线、下划线
+   这类普通标点照原样写、本来就会，不算速记；so/but/if/also/even/still/yet/once/key/note
+   这类完整单词没有缩写，练了也白练。留下的符号都是替掉一个词的（& 和、@ 在、? 待确认、
+   ! 重要、* 重点、∅ 没有），不是排版标点。 */
 var SYMBOLS = [
 ["→","导致；变成","rain → delay"],["←","来自；源于","idea ← research"],["↑","增加；上升","price ↑"],["↓","减少；下降","cost ↓"],
 ["vs","对比；对","A vs B"],["<=","不超过；至多","<= 30 min"],["!=","不等于；不同","plan A != plan B"],["=","等于；就是","time = money"],
-[">","大于；多于","quality > quantity"],["<","小于；少于","cost < budget"],["so","所以；因此","late, so hurry"],["b/c","因为；由于","b/c rain, stay home"],
+[">","大于；多于","quality > quantity"],["<","小于；少于","cost < budget"],["b/c","因为；由于","b/c rain, stay home"],
 ["&","和；以及","sales & marketing"],["+","加；更多；优点","+ speed"],["-","减；更少；缺点","- cost"],["x","倍；乘","2x / week"],
 ["%","百分比","↑ 12%"],["#","号码；数量","# of students"],["@","在；地点 · 邮箱符号","mtg @ 3pm"],["?","疑问；待确认","budget?"],
 ["!","重要；注意","DL Fri!"],["*","重点","* review daily"],["✓","完成；正确","homework ✓"],["X","错误；取消","mtg X"],
-["chg","变化","price chg"],["~","大约；左右","~5 people"],["/","或；每","and/or, km/h"],[":","即；定义是","goal: finish Fri"],
-["...","等等","apples, pears..."],["$","钱；价格","$50 / month"],["P1","优先；最重要","P1 call mgr"],["TBD","待定；待办","hotel TBD"],
-["key","核心；要点","key: main idea"],["re:","关于","re: budget"],["pt","部分；章节","pt 3 rules"],["alw","一直；总是","practice alw"],
-["note","记下；写","note ph #"],["ph","电话","ph 555-0100"],["eml","邮件","eml report"],["F/U","跟进；提醒","F/U Fri"],
+["chg","变化","price chg"],["~","大约；左右","~5 people"],["/","或；每","and/or, km/h"],
+["$","钱；价格","$50 / month"],["P1","优先；最重要","P1 call mgr"],["TBD","待定；待办","hotel TBD"],
+["re:","关于","re: budget"],["pt","部分；章节","pt 3 rules"],["alw","一直；总是","practice alw"],
+["ph","电话","ph 555-0100"],["eml","邮件","eml report"],["F/U","跟进；提醒","F/U Fri"],
 /* 新增 160 个（8 组 × 20）：逻辑连接 */
-["but","但是；不过","good but slow"],["if","如果","if rain, stay"],["thn","然后；那么","eat thn go"],["w/","带；和…一起","mtg w/ team"],
+["thn","然后；那么","eat thn go"],["w/","带；和…一起","mtg w/ team"],
 ["w/o","没有；不带","tea w/o sugar"],["eg","例如","eg apples, pears"],["ie","即；换句话说","ie Fri"],["etc","等等","pens, paper, etc"],
-["also","也；而且","also bring ID"],["even","甚至","even kids can"],["still","仍然","still waiting"],["yet","然而；尚未","not yet"],
+
 ["tho","虽然；尽管","tho tired, go"],["inst","代替；反而","walk inst drive"],["esp","尤其；特别","esp Fri"],["gen","一般；通常","gen start 9am"],
-["oft","经常","oft late"],["smt","有时","smt busy"],["nvr","从不","nvr late"],["once","一旦；曾经","once done, rest"],
+["oft","经常","oft late"],["smt","有时","smt busy"],["nvr","从不","nvr late"],
 /* 时间与日程 */
 ["tdy","今天","tdy 3pm mtg"],["tmrw","明天","tmrw 9am"],["yst","昨天","yst rain"],["2nite","今晚","2nite 8pm call"],
 ["morn","早上","morn run"],["am","上午","9am"],["pm","下午","3pm"],["eve","傍晚；前夕","Fri eve"],
@@ -1115,12 +1122,25 @@ var SYMBOLS = [
 ["bk","书","read bk"],["fav","收藏；最爱","fav song"],["sub","订阅","sub channel"],["wifi","无线网络","wifi pwd"],
 ["PC","电脑","PC slow"],["cam","相机；摄像头","cam pic"],["batt","电池；电量","batt low"],["scrn","屏幕","scrn bright"],
 /* 符号与格式 */
-["att","附件","att: report"],["°","度","30° tdy"],["( )","补充说明","(see pg 5)"],["[ ]","待填；选项","[name]"],
-["“”","原话；引用","“yes” she said"],["|","分隔；或者","tea | coffee"],["_","空缺；待填","fill ___"],["∅","没有；无 · nothing / none","∅ left, ∅ to do"],
+["att","附件","att: report"],["°","度","30° tdy"],
+["∅","没有；无 · nothing / none","∅ left, ∅ to do"],
 ["NB","注意；特别说明","NB: DL Fri"],["PS","附言；补充","PS brg ID"],["cc","抄送","cc mgr"],["sig","签名","sig here"],
 ["ref","参考；编号","ref #123"],["src","来源","src: news"],["cpy","复制；副本","cpy file"],["ver","版本","ver 2"],
 ["upd","更新","upd sched"],["del","删除","del file"],["err","错误；故障","err msg"],["urg","紧急的","urg call"]
 ];
+
+/* 原 200 个标记的轮换槽位（值 = SYMBOLS 下标，-1 = 已删的 17 个）。
+   每日标记仍按原槽位抽，抽到已删槽位就换一个可练标记（见 dailySymbols），
+   这样已经学过的日子除删掉的外原样保留，间隔复习对得上，不整套洗牌。 */
+var SYMBOL_ROTATION=[
+0,1,2,3,4,5,6,7,8,9,-1,10,11,12,13,14,15,16,17,18,19,20,21,22,23,
+24,25,-1,-1,26,27,28,-1,29,30,31,-1,32,33,34,-1,-1,35,36,37,38,39,40,-1,-1,
+-1,-1,41,42,43,44,45,46,47,-1,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,
+63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,
+88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,
+113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,
+138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,
+163,164,165,166,167,168,169,-1,-1,-1,-1,-1,170,171,172,173,174,175,176,177,178,179,180,181,182];
 
 /* 句子库：中英文各 500 句（最终目标，不再扩充；原各 40 + 第一批各 210 + 第二批各 250 日常句），与单词/标记一样按日期轮换、复习日分层抽取 */
 var SENT_EN = [
@@ -2137,14 +2157,14 @@ var RULES = [
 ["高频词固定简写","天天出现的词给它一个专属写法，永远不变。","with → w/ · because → b/c · between → btwn"],
 ["一两笔原则","只用键盘上有的简单符号或字母简写；要描画的图标一律不用。有现成符号的词先写符号，字母简写只作备查，不用写全。","nothing → ∅ / nthng · different → != / diff · approximately → ~ / approx"],
 ["只记实词","冠词、助动词全丢，只留名词、动词、数字、时间。","The meeting is on Friday → mtg Fri"],
-["短词不缩","两三个字母的词本身就够短，照原样写，不进训练；只省一个字母的写法也不值得记。只有经典强缩写（一笔符号、同音单字母、数字）才练。","how · gym 照写 · why → y · you → u · see → c · at → @ · for → 4"],
+["没简写不练","简写就是原词本身的、两三个字母的短词，照原样写，不进训练；引号、括号这类普通标点也不算速记。只有真缩短了的写法和经典强缩写（一笔符号、同音单字母、数字）才练。","grandson · how · gym 照写 · why → y · you → u · see → c · at → @ · for → 4"],
 ["数字原样记","数字和时间最容易记错，照抄不缩，单位缩写。","30 min · 2x/wk · 7:40"]
 ];
 
 var FOCUSES = [
 "<b>今日技巧 · 去元音：</b>写长词时先在心里删掉 a e i o u，只写辅音骨架。读不回来说明删过头，补回一个元音。",
 "<b>今日技巧 · 只记实词：</b>听句子时只抓名词、动词、数字和时间，the、is、a 全部跳过，速度立刻翻倍。",
-"<b>今日技巧 · 一两笔原则：</b>nothing 写 ∅、different 写 !=，因为、所以用 b/c、so，电话用 ph，邮件用 eml；有符号就只写符号，不画图标，画图标比写字还慢。",
+"<b>今日技巧 · 一两笔原则：</b>nothing 写 ∅、different 写 !=，因为用 b/c，电话用 ph，邮件用 eml；有符号就只写符号，不画图标，画图标比写字还慢。",
 "<b>今日技巧 · 数字优先：</b>一句话里最不能错的是数字和时间，听到先写下来，其余内容后补。",
 "<b>今日技巧 · 固定写法：</b>同一个词永远同一种简写。写法飘忽，复习时就读不回来。",
 "<b>今日技巧 · 抓转折：</b>but、although、然而 后面的内容往往是重点，听到转折词立刻竖起耳朵。",
@@ -2193,10 +2213,29 @@ out.push(cand);
 });
 return out;
 }
+/* 每日 4 标记仍按原 200 槽位轮换抽，只把抽到的已删槽位（引号等）
+   换成一个可练标记（按日期确定性抽取，同一天永远换成同一个）。 */
+function dailySymbols(date){
+var raw=pickDaily(SYMBOL_ROTATION,4,date,23),used={},out=[];
+raw.forEach(function(ix){if(ix>=0)used[ix]=true;});
+var rnd=mulberry32(dayNum(date)*7919+209317);
+raw.forEach(function(ix){
+if(ix>=0){out.push(SYMBOLS[ix]);return;}
+var cand=-1,guard=0;
+while(cand<0&&guard++<500){
+var c=Math.floor(rnd()*SYMBOLS.length);
+if(!used[c])cand=c;
+}
+if(cand<0)cand=0;
+used[cand]=true;
+out.push(SYMBOLS[cand]);
+});
+return out;
+}
 function getSet(date){
 return {
 words: dailyWords(date),
-symbols: pickDaily(SYMBOLS,4,date,23),
+symbols: dailySymbols(date),
 en: pickDaily(SENT_EN,2,date,37),
 zh: pickDaily(SENT_ZH,2,date,53)
 };
@@ -3106,9 +3145,9 @@ return '<div>'+esc(wr.word)+(wr.zh?' <span class="picked">（'+esc(wr.zh)+'）</
    （nothing 写 ∅ 或 nthng、important 写 ! 或 imp，符号不好打时写字母）；
    改过我的写法时写原写法也算对，反馈里提醒自己的写法。
    打不出来的标记接受键盘近似写法：→ 写 ->、← 写 <-、↑ 写 ^、↓ 写 v、
-   ✓ 写 v 或 ok、° 写 deg、“” 写 ""、∅ 写 0。 */
+   ✓ 写 v 或 ok、° 写 deg、∅ 写 0。 */
 var QUIZ_SYMBOL_ALIASES={"→":["->"],"←":["<-"],"↑":["^"],"↓":["v"],
-"✓":["v","ok"],"°":["deg"],"“”":['""'],"∅":["0"]};
+"✓":["v","ok"],"°":["deg"],"∅":["0"]};
 function normAbbr(s){
 return String(s||"").trim().toLowerCase()
 .replace(/[！-～]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-0xFEE0);})
@@ -3828,7 +3867,7 @@ lines.push("导出日期："+fmtDate(today)+" "+WEEK[today.getDay()]);
 lines.push("");
 lines.push("共 "+WORDS.length+" 个单词、"+SYMBOLS.length+" 个速写标记、"+
 (SENT_EN.length+SENT_ZH.length)+" 个句子（英文 "+SENT_EN.length+" · 中文 "+SENT_ZH.length+"）。");
-lines.push("其中进每日训练的 "+TRAIN_WORDS.length+" 个：两三个字母的短词（如 how、gym）本身够短、不练，只有 why→y、you→u、see→c、and→&、or→/、for→4、to→2、at→@ 和数字词这类经典强缩写例外。");
+lines.push("其中进每日训练的 "+TRAIN_WORDS.length+" 个：简写就是原词本身的（如 grandson、only）和两三个字母的短词（如 how、gym）没简写可练、不练，只有 why→y、you→u、see→c、and→&、or→/、for→4、to→2、at→@ 和数字词这类经典强缩写例外。");
 lines.push("");
 
 /* 复习安排 */
@@ -4369,6 +4408,7 @@ return{word:bank.word,abbr:bank.abbr,zh:bank.zh,cat:bank.cat,source:"bank",
 label:"词库固定写法",
 why:sym?("这个词有现成符号：实际书写只写 "+sym+"，一两笔写完，不用写后面的字母简写；字母简写跟在后面只是备查，怕忘了符号时对照。"):
 isTrainableWord(bank)?"词库里已有固定写法，每天轮换和间隔复习里也会出现，照这个写就行。":
+bank.abbr.toLowerCase()===bank.word.toLowerCase()?"这个词在词库里没有简写，照原样写就行，拿来练没意义，所以不进每日训练。":
 "这个词只有两三个字母，本身就够短，照原样写就行，所以不进每日训练；只有 why→y、you→u、see→c、at→@ 这类经典强缩写才值得练。",
 candidates:null};
 }
@@ -5645,7 +5685,12 @@ $("lookupInput").addEventListener("blur",function(){setTimeout(syncKb,60);});
    - 词与标记合并（2026-12-14）：以前今日新词和今日速写标记分两个
      区块；现在 8 词 + 4 标记交错成一个列表（标记卡看含义想标记、
      默认遮住、同一开关），小测验也词+标记一起测（一轮 12 题），
-     复制/导出同样合并 */
+     复制/导出同样合并
+   - 删没意义的标记和无简写词（2026-12-14）：原话→“” 这种普通标点
+     照原样写、本来就会，不算速记；标记库删 17 个（引号/括号/冒号/
+     省略号/竖线/下划线 + so/but/also/still 等完整单词），剩 183 个。
+     同理词库里简写=原词的 368 个词（grandson/only/beer）不进训练，
+     查询仍可查；留下的符号都是替掉一个词的（& @ ? ! * ∅） */
 $("runSelfCheck").addEventListener("click",function(){
 var results=[];
 function check(name,fn){
@@ -6028,14 +6073,15 @@ var rev=getDayContent(addDays(START_DATE,27)); /* 第 28 天中期复习 */
 var revWords=rev.words.concat(rev.extra||[]);
 for(var r=0;r<revWords.length;r++)
 if(!isTrainableWord(revWords[r].w))return{ok:false,note:"复习日出现 "+revWords[r].w.word};
-/* 已学过的日子除短词外不变：2026-12-11 原有 how，其余 7 词保留；
-   2026-12-14 本来就没有短词，8 词与改版前完全一致 */
+/* 已学过的日子除没简写的词外不变：2026-12-11 原有 how 和 beer
+   （beer 简写就是原词），其余 6 词保留；
+   2026-12-14 本来就没有这类词，8 词与改版前完全一致 */
 var dec11=getSet(new Date(2026,11,11,12)).words.map(function(w){return w.word;});
 var dec14=getSet(new Date(2026,11,14,12)).words.map(function(w){return w.word;});
-var kept11=["depart","actor","surprise","ankle","noodle","employee","beer"]
+var kept11=["depart","actor","surprise","ankle","noodle","employee"]
 .every(function(w){return dec11.indexOf(w)!==-1;});
-if(!kept11||dec11.indexOf("how")!==-1)
-return{ok:false,note:"12-11 应只换掉 how，实际 "+dec11.join(",")};
+if(!kept11||dec11.indexOf("how")!==-1||dec11.indexOf("beer")!==-1)
+return{ok:false,note:"12-11 应只换掉 how/beer，实际 "+dec11.join(",")};
 if(dec14.join(",")!=="humidity,pepper,generous,grab,independent,breakfast,habitat,traditional")
 return{ok:false,note:"12-14 无短词不应变化，实际 "+dec14.join(",")};
 /* 词库和查询不受影响：how 仍查得到，see/at 是新强缩写 */
@@ -6044,6 +6090,35 @@ singleWordResult("how",true).abbr==="how"&&
 singleWordResult("see",true).abbr==="c"&&
 singleWordResult("at",true).abbr==="@"&&
 singleWordResult("for",true).abbr==="4";
+});
+check("没意义的不进训练：引号等标点/完整词标记已删、无简写词不在训练池",function(){
+var gone=["“”","( )","[ ]","|","_",":","...","so","key","note","but","if",
+"also","even","still","yet","once"];
+var syms=SYMBOLS.map(function(s){return s[0];});
+for(var i=0;i<gone.length;i++)if(syms.indexOf(gone[i])!==-1)
+return{ok:false,note:"标记库还有 "+gone[i]};
+if(SYMBOLS.length!==183)return{ok:false,note:"标记应 183 个，实际 "+SYMBOLS.length};
+if(SYMBOL_ROTATION.length!==200)return{ok:false,note:"轮换槽位应 200，实际 "+SYMBOL_ROTATION.length};
+/* 已学过的日子除删掉的外不变：12-11 四个标记原样，12-14 原有 :/sub/cb/“”，
+   只换掉 : 和 “”，sub/cb 保留 */
+var dec11s=getSet(new Date(2026,11,11,12)).symbols.map(function(s){return s[0];});
+if(dec11s.join(",")!=="oz,b/c,wk,W")
+return{ok:false,note:"12-11 标记应不变，实际 "+dec11s.join(",")};
+var dec14s=getSet(new Date(2026,11,14,12)).symbols.map(function(s){return s[0];});
+if(dec14s.indexOf("sub")===-1||dec14s.indexOf("cb")===-1||
+dec14s.indexOf("“”")!==-1||dec14s.indexOf(":")!==-1)
+return{ok:false,note:"12-14 应只换掉 :/“”，实际 "+dec14s.join(",")};
+var stray=TRAIN_WORDS.filter(function(w){
+return w.abbr.toLowerCase()===w.word.toLowerCase();});
+if(stray.length)return{ok:false,note:"训练池混入无简写词 "+stray[0].word};
+for(var d=0;d<120;d++){
+var set=getSet(addDays(START_DATE,d));
+for(var j=0;j<set.symbols.length;j++)
+if(gone.indexOf(set.symbols[j][0])!==-1)
+return{ok:false,note:"第 "+(d+1)+" 天标记出现 "+set.symbols[j][0]};
+}
+return singleWordResult("grandson",true).abbr==="grandson"&&
+singleWordResult("only",true).abbr==="only";
 });
 check("删掉的红点徽标没回来",function(){
 return !document.querySelector("nav.tabs .badge,nav.tabs .dot,nav.tabs .count");
