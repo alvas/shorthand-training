@@ -453,6 +453,24 @@ margin-top:2px;border:none;background:none;color:var(--muted);
 font-size:14px;font-weight:600;padding:8px 2px;min-height:40px;
 }
 .quiz .prompt .mono{font-weight:700}
+.quiz .prompt .qanswer{font-size:26px;color:var(--blue)}
+/* 标记题手画（2026-12-14）：→ ✓ ∅ 打不出来，在画布上用手指画，
+   画完点 ✓ 显示答案对照、自己判对了/不对；字母标记可切打字输入 */
+.quiz .qdrawwrap{position:relative}
+.quiz .qdraw{display:block;width:100%;height:150px;background:var(--card);
+border:1.5px solid var(--line);border-radius:14px;touch-action:none;cursor:crosshair}
+.quiz .qdraw.locked{pointer-events:none;border-color:color-mix(in srgb,var(--blue) 45%,transparent)}
+.quiz .qdrawhint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+color:var(--faint);font-size:15px;font-weight:600;pointer-events:none}
+.quiz .qdrawhint[hidden]{display:none}
+.quiz .qdrawbar{display:flex;gap:8px;align-items:center;margin-top:8px}
+.quiz .qspacer{flex:1}
+.quiz .qtool{border:1.5px solid var(--line);background:var(--card);color:var(--muted);
+border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px;min-height:40px}
+.quiz .qself{flex:1;min-height:48px;border-radius:999px;font-weight:800;font-size:16px;
+border:1.5px solid var(--line);background:var(--card);color:var(--accent)}
+.quiz .qself.right{background:var(--teal);border-color:var(--teal);color:#fff}
+@media (prefers-color-scheme: dark){.quiz .qself.right{color:#0e1524}}
 .quiz .nextbtn{
 margin-top:8px;border:none;background:var(--blue);color:#fff;border-radius:999px;
 padding:7px 18px;font-weight:700;font-size:14px;
@@ -2387,6 +2405,7 @@ return{round:0,total:0,order:null,cycle:cycle||0,answer:null,orig:null,kind:null
 typed:null,answered:false,score:0,tried:0,wrong:[],done:false,word:null};
 }
 var quiz=freshQuiz(0);
+var quizSymMode="draw"; /* 标记题输入方式：draw 手画（默认，符号打不出来）/ type 打字 */
 var reviewMode="daily"; /* daily 每日训练 / flash 闪卡 / exam 考试 */
 var dayContent=null, dayRev=[]; /* render() 存下当天内容，闪卡与考试从这里出题 */
 var timers={};
@@ -3136,7 +3155,7 @@ $("quiz").innerHTML=
 '<p class="qdone">'+summary+'</p>'+
 (quiz.wrong.length?'<div class="wronglist">'+quiz.wrong.map(function(wr){
 return '<div>'+esc(wr.word)+(wr.zh?' <span class="picked">（'+esc(wr.zh)+'）</span>':"")+' → <span class="mono">'+esc(wr.answer)+'</span>'+
-' <span class="picked">'+(wr.typed?"你写了 "+esc(wr.typed):"没想起来")+'</span></div>';
+' <span class="picked">'+(wr.typed==="__draw__"?"手画的没对上":wr.typed?"你写了 "+esc(wr.typed):"没想起来")+'</span></div>';
 }).join("")+'</div>':"")+
 '<button type="button" class="nextbtn qrestart" id="quizRestart">重新做一轮</button>';
 }
@@ -3183,38 +3202,67 @@ if(quiz.round>=items.length){quiz.done=true;renderQuizDone();return;}
 var it=items[quiz.order[quiz.round]];
 quiz.kind=it.kind; quiz.ago=it.x.ago;
 quiz.typed=null; quiz.answered=false; quiz.shownAt=Date.now();
-var promptHtml, placeholder, ariaLabel;
+quiz.drawn=false; quiz.comparing=false;
+var promptHtml, placeholder, ariaLabel, heading, drawMode=false;
 if(it.kind==="word"){
 var w=it.x.w;
 quiz.answer=effAbbr(w); quiz.orig=w.abbr; quiz.word=w.word; quiz.zh=w.zh; quiz.target=w;
 promptHtml='<b>'+esc(w.word)+'</b> <span style="color:var(--muted)">（'+esc(w.zh)+'）</span> 的简写是？';
 placeholder="输入你想到的简写"; ariaLabel=w.word+" 的简写";
+heading="小测验 · 输入简写";
 }else{
 var sym=it.x.s;
 quiz.answer=sym[0]; quiz.orig=null; quiz.word=sym[1]; quiz.zh=""; quiz.target=sym;
 promptHtml='<b>'+esc(sym[1])+'</b> 的标记是？';
 placeholder="输入你想到的标记"; ariaLabel=sym[1]+" 的标记";
+/* 标记符号键盘打不出来（→ ✓ ∅…），默认手画；切过打字就按打字出，
+   本轮标记题都跟随上次选的方式 */
+drawMode=quizSymMode==="draw";
+heading=drawMode?"小测验 · 画出标记":"小测验 · 输入标记";
 }
-$("quiz").innerHTML=
-'<div class="qhead"><h3>小测验 · 输入简写</h3><span class="score">'+quizScoreText()+'</span></div>'+
-'<p class="prompt" id="quizPrompt" aria-live="polite">'+promptHtml+'</p>'+
+var bodyHtml, footerHtml;
+if(drawMode){
+bodyHtml=
+'<div class="qdrawwrap"><canvas class="qdraw" id="quizDraw" '+
+'aria-label="'+esc(ariaLabel)+'，在画布上用手指画出来"></canvas>'+
+'<div class="qdrawhint" id="quizDrawHint">在这里画出标记</div></div>'+
+'<div class="qdrawbar" id="quizDrawBar">'+
+'<button type="button" class="qtool" id="quizDrawClear">清除</button>'+
+'<button type="button" class="qtool" id="quizModeToggle">打字输入</button>'+
+'<span class="qspacer"></span>'+
+'<button type="button" class="nextbtn qsubmit" id="quizDrawSubmit" aria-label="画好了，对照答案">✓</button>'+
+'</div>';
+footerHtml='<button type="button" class="qgiveup" id="quizGiveUp">想不起来，看答案</button>';
+}else{
+bodyHtml=
 '<form class="qform" id="quizForm">'+
 '<input class="qinput" id="quizInput" type="text" placeholder="'+placeholder+'" maxlength="60" '+
 'autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" '+
 'aria-label="'+esc(ariaLabel)+'" />'+
 '<button type="submit" class="nextbtn qsubmit" id="quizSubmit" aria-label="判对错">✓</button>'+
-'</form>'+
-'<button type="button" class="qgiveup" id="quizGiveUp">想不起来，看答案</button>';
+'</form>';
+footerHtml=it.kind==="sym"
+?'<div class="qdrawbar"><button type="button" class="qgiveup" id="quizGiveUp">想不起来，看答案</button>'+
+'<span class="qspacer"></span>'+
+'<button type="button" class="qtool" id="quizModeToggle">手画标记</button></div>'
+:'<button type="button" class="qgiveup" id="quizGiveUp">想不起来，看答案</button>';
+}
+$("quiz").innerHTML=
+'<div class="qhead"><h3>'+heading+'</h3><span class="score">'+quizScoreText()+'</span></div>'+
+'<p class="prompt" id="quizPrompt" aria-live="polite">'+promptHtml+'</p>'+
+bodyHtml+footerHtml;
 /* 只在点「下一题 / 重新做一轮」后聚焦（键盘保持弹起、一题接一题）；
    打开页面和换日期时不自动聚焦，不弹键盘 */
 if(focusInput){var qi=$("quizInput");if(qi)qi.focus();}
 }
-/* 判一题（输入判对错或想不起来看答案）：记分、记记忆日志，
-   反馈写回题面行，按钮原地变「下一题 / 完成这一轮」 */
-function answerQuiz(typed,gaveUp){
+/* 判一题（输入判对错、想不起来看答案，或手画后自己判对了/不对）：
+   记分、记记忆日志，反馈写回题面行，按钮原地变「下一题 / 完成这一轮」。
+   selfRight 有值 = 手画自判（typed 存 "__draw__" 标记），判完直接进下一题 */
+function answerQuiz(typed,gaveUp,selfRight){
 if(quiz.answered||quiz.done||!quiz.word)return;
 quiz.answered=true; quiz.typed=typed; quiz.tried++;
-var judged=gaveUp?{right:false,via:null}:quizJudge(typed,quiz.answer,quiz.orig);
+var judged=selfRight!==undefined?{right:!!selfRight,via:"draw"}
+:gaveUp?{right:false,via:null}:quizJudge(typed,quiz.answer,quiz.orig);
 var right=judged.right;
 if(right)quiz.score++;
 else quiz.wrong.push({word:quiz.word,zh:quiz.zh,answer:quiz.answer,typed:typed});
@@ -3223,14 +3271,14 @@ var qitem=quiz.kind==="sym"?memItemSym(quiz.target,quiz.ago)
 :memItemWord(quiz.target,quiz.ago,"word");
 qitem.mode="quiz";qitem.dir=quiz.kind==="sym"?"m2s":"w2a";
 qitem.result=right?1:0;qitem.grade=right?"right":"wrong";
-/* picked 字段存自己写错的写法（想不起来存空），记忆分析看混淆规律 */
-qitem.picked=right?"":typed;
+/* picked 字段存自己写错的写法（想不起来存空、手画存「（手画）」），记忆分析看混淆规律 */
+qitem.picked=right?"":(typed==="__draw__"?"（手画）":typed);
 qitem.latencyMs=quiz.shownAt?Date.now()-quiz.shownAt:null;
 qitem.session="quiz-"+isoDate(selected);
 logMemory(qitem);
 }
 var prompt=$("quizPrompt");
-if(prompt)prompt.innerHTML=(right?"✓ 答对了。":
+if(prompt&&selfRight===undefined)prompt.innerHTML=(right?"✓ 答对了。":
 gaveUp?"X 没想起来。":"X 不对，你写了 "+esc(typed)+"。")+
 " <b>"+esc(quiz.word)+"</b> → <span class='mono'>"+esc(quiz.answer)+"</span>"+
 (judged.via==="orig"?' <span style="color:var(--muted)">（你的写法）</span>':"");
@@ -3241,9 +3289,96 @@ if(submit){submit.textContent=quizNextLabel();submit.classList.add("next");
 submit.setAttribute("aria-label",quizNextLabel());}
 var giveUpBtn=$("quizGiveUp");
 if(giveUpBtn)giveUpBtn.hidden=true;
+var modeToggle=$("quizModeToggle");
+if(modeToggle)modeToggle.hidden=true;
+/* 手画题想不起来看答案：锁住画布，按钮行换「下一题 / 完成这一轮」 */
+var drawCv=$("quizDraw");
+if(drawCv&&selfRight===undefined){
+drawCv.classList.add("locked");
+var drawHint=$("quizDrawHint");if(drawHint)drawHint.hidden=true;
+var drawBar=$("quizDrawBar");
+if(drawBar)drawBar.innerHTML='<span class="qspacer"></span>'+
+'<button type="button" class="nextbtn qsubmit next" id="quizDrawNext">'+quizNextLabel()+'</button>';
+}
 var scoreEl=document.querySelector(".quiz .score");
 if(scoreEl)scoreEl.textContent=quizScoreText();
 }
+/* 手画画好了点 ✓：答案显示在题面行，和画的对照，自己判对了/不对；
+   判完直接进下一题，不再多按一次。没画就点 ✓ 只提醒，不判 */
+function quizDrawCompare(){
+if(quiz.answered||quiz.comparing||!quiz.word)return;
+if(!quiz.drawn){toast("先在画布上画出标记；想不起来点「想不起来，看答案」。");return;}
+quiz.comparing=true;
+var prompt=$("quizPrompt");
+if(prompt)prompt.innerHTML="<b>"+esc(quiz.word)+"</b> → "+
+"<span class='mono qanswer'>"+esc(quiz.answer)+"</span> "+
+'<span style="color:var(--muted)">和你画的一样吗？</span>';
+var cv=$("quizDraw");if(cv)cv.classList.add("locked");
+var hint=$("quizDrawHint");if(hint)hint.hidden=true;
+var bar=$("quizDrawBar");
+if(bar)bar.innerHTML=
+'<button type="button" class="qself" id="quizSelfWrong">不对</button>'+
+'<button type="button" class="qself right" id="quizSelfRight">对了 ✓</button>';
+var giveUpBtn=$("quizGiveUp");if(giveUpBtn)giveUpBtn.hidden=true;
+}
+function quizSelfJudge(right){
+if(quiz.answered||!quiz.comparing)return;
+answerQuiz("__draw__",false,right);
+quizAdvance();
+}
+function clearQuizDraw(){
+var cv=$("quizDraw");
+if(!cv||quiz.answered||quiz.comparing)return;
+var ctx=cv.getContext("2d");
+ctx.save();ctx.setTransform(1,0,0,1,0,0);
+ctx.clearRect(0,0,cv.width,cv.height);ctx.restore();
+quiz.drawn=false;
+var hint=$("quizDrawHint");if(hint)hint.hidden=false;
+}
+/* 手画画布笔触：事件委托在 document 上，测验区重渲染后不用重绑。
+   画布尺寸在落笔时按实际大小定（隐藏时渲染宽为 0 也没事），
+   touch-action:none 让手指在画布上只画画、不滚页面 */
+var quizDrawState={drawing:false,last:null};
+function quizDrawCtx(cv){
+var r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+var w=Math.round(r.width*dpr),h=Math.round(r.height*dpr);
+if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
+var ctx=cv.getContext("2d");
+ctx.setTransform(dpr,0,0,dpr,0,0);
+ctx.lineWidth=3.2;ctx.lineCap="round";ctx.lineJoin="round";
+ctx.strokeStyle=getComputedStyle(document.documentElement)
+.getPropertyValue("--ink").trim()||"#17233b";
+return ctx;
+}
+function quizDrawPos(cv,e){
+var r=cv.getBoundingClientRect();
+return{x:e.clientX-r.left,y:e.clientY-r.top};
+}
+document.addEventListener("pointerdown",function(e){
+if(!e.target||e.target.id!=="quizDraw"||quiz.answered||quiz.comparing)return;
+e.preventDefault();
+var cv=e.target,ctx=quizDrawCtx(cv);
+quizDrawState.drawing=true;quizDrawState.last=quizDrawPos(cv,e);
+try{cv.setPointerCapture(e.pointerId);}catch(err){}
+ctx.beginPath();
+ctx.moveTo(quizDrawState.last.x,quizDrawState.last.y);
+ctx.lineTo(quizDrawState.last.x+0.1,quizDrawState.last.y+0.1);
+ctx.stroke();
+quiz.drawn=true;
+var hint=$("quizDrawHint");if(hint)hint.hidden=true;
+});
+document.addEventListener("pointermove",function(e){
+if(!quizDrawState.drawing||!e.target||e.target.id!=="quizDraw")return;
+e.preventDefault();
+var cv=e.target,ctx=cv.getContext("2d"),p=quizDrawPos(cv,e);
+ctx.beginPath();
+ctx.moveTo(quizDrawState.last.x,quizDrawState.last.y);
+ctx.lineTo(p.x,p.y);ctx.stroke();
+quizDrawState.last=p;
+});
+["pointerup","pointercancel"].forEach(function(ev){
+document.addEventListener(ev,function(){quizDrawState.drawing=false;});
+});
 /* 确认提交的统一入口：点 ✓、键盘回车 ✓ 都走这里（判一题 / 进下一题） */
 var quizBlurTimer=null;
 function cancelQuizBlurJudge(){
@@ -3254,7 +3389,7 @@ cancelQuizBlurJudge();
 if(quiz.answered){quizAdvance();return;}
 var qinp=$("quizInput");
 var qval=qinp?String(qinp.value||"").trim():"";
-if(!qval){toast("先输入你想到的简写；想不起来点「想不起来，看答案」。");if(qinp)qinp.focus();return;}
+if(!qval){toast("先输入你想到的"+(quiz.kind==="sym"?"标记":"简写")+"；想不起来点「想不起来，看答案」。");if(qinp)qinp.focus();return;}
 answerQuiz(qval,false);
 }
 /* 按键盘上方那排的 ✓（Done）只收键盘、失焦，不触发 form submit；
@@ -3600,7 +3735,7 @@ item.session="daily-"+isoDate(selected);
 logMemory(item);
 }
 document.addEventListener("click",function(e){
-var el=e.target.closest("[data-done],[data-missdone],[data-reveal],[data-reveal-sym],[data-reveal-sent],[data-timer],[data-rate],[data-revgrade],[data-rev],[data-arch],[data-edit-word],[data-wedit-cancel],[data-wedit-restore],#quizGiveUp,#quizRestart");
+var el=e.target.closest("[data-done],[data-missdone],[data-reveal],[data-reveal-sym],[data-reveal-sent],[data-timer],[data-rate],[data-revgrade],[data-rev],[data-arch],[data-edit-word],[data-wedit-cancel],[data-wedit-restore],#quizGiveUp,#quizRestart,#quizDrawClear,#quizModeToggle,#quizDrawSubmit,#quizSelfRight,#quizSelfWrong,#quizDrawNext");
 if(!el)return;
 
 if(el.hasAttribute("data-edit-word")){
@@ -3754,6 +3889,19 @@ answerQuiz(ginput?String(ginput.value||"").trim():"",true);
 return;
 }
 if(el.id==="quizRestart"){quiz=freshQuiz(quiz.cycle+1);renderQuiz(true);return;}
+if(el.id==="quizDrawClear"){clearQuizDraw();return;}
+if(el.id==="quizModeToggle"){
+if(quiz.answered||quiz.comparing)return;
+quizSymMode=quizSymMode==="draw"?"type":"draw";
+var shownAt=quiz.shownAt;
+renderQuiz(quizSymMode==="type");
+quiz.shownAt=shownAt; /* 切换输入方式不重置思考计时 */
+return;
+}
+if(el.id==="quizDrawSubmit"){quizDrawCompare();return;}
+if(el.id==="quizSelfRight"){quizSelfJudge(true);return;}
+if(el.id==="quizSelfWrong"){quizSelfJudge(false);return;}
+if(el.id==="quizDrawNext"){quizAdvance();return;}
 if(el.hasAttribute("data-arch")){
 selected=addDays(today,-Number(el.getAttribute("data-arch")));
 render(); switchPage("review"); $("scrollWrap").scrollTo({top:0,behavior:"smooth"});
@@ -5842,14 +5990,16 @@ var prim=card.querySelector(".sentactions .primary").getBoundingClientRect();
 var timer=card.querySelector(".timer");
 var sentOk=Math.abs(prim.right-ta.right)<=2&&(!timer.textContent?timer.getBoundingClientRect().width===0:true);
 /* 回忆式小测验：输入框与「判对错/下一题」按钮同一行、无选项按钮；
-   本轮已做完时停在结果页、只有重做钮，也算对齐契约成立 */
-var qinput=$("quizInput"),qsubmit=$("quizSubmit");
+   标记题默认手画画布（宽够画、✓ 在按钮行）；本轮已做完时停在
+   结果页、只有重做钮，也算对齐契约成立 */
+var qinput=$("quizInput"),qsubmit=$("quizSubmit"),qdraw=$("quizDraw");
 var quizOk=document.querySelectorAll(".quiz .optbtn").length===0&&
-((!!qinput&&!!qsubmit)||!!$("quizRestart"));
+((!!qinput&&!!qsubmit)||(!!qdraw&&!!$("quizDrawSubmit"))||!!$("quizRestart"));
 if(qinput&&qsubmit){
 var ir=qinput.getBoundingClientRect(),br=qsubmit.getBoundingClientRect();
 quizOk=quizOk&&Math.abs(mid(ir)-mid(br))<ir.height&&ir.width>80;
 }
+if(qdraw)quizOk=quizOk&&qdraw.getBoundingClientRect().width>80;
 $("dailyMode").hidden=wasHidden;switchPage(back);
 return ghOk&&sentOk&&quizOk?true:{ok:false,note:"设置同行 "+ghOk+" / 句子对齐 "+sentOk+" / 小测验两列 "+quizOk};
 });
@@ -6005,18 +6155,21 @@ quizJudge("mon","Mon").right&&
 quizJudge("->","→").right&&
 quizJudge("guarant","guarnt","guarant").right&&
 quizJudge("guarnt","guarnt","guarant").via==="main";
-/* DOM：没做完时有输入框+✓确认钮+想不起来、没有任何选项按钮 */
+/* DOM：没做完时有输入框（词题/打字标记）或手画画布（标记题默认）
+   +✓确认钮+想不起来、没有任何选项按钮 */
 var domOk=document.querySelectorAll(".quiz .optbtn").length===0&&
-((!!$("quizInput")&&!!$("quizSubmit")&&!!$("quizGiveUp"))||!!$("quizRestart"));
+((!!$("quizInput")&&!!$("quizSubmit")&&!!$("quizGiveUp"))||
+(!!$("quizDraw")&&!!$("quizDrawSubmit")&&!!$("quizGiveUp"))||!!$("quizRestart"));
 return judgeOk&&domOk?true:
 {ok:false,note:"判分 "+judgeOk+" / 输入式 DOM "+domOk};
 });
 check("小测验确认提交：按钮是 ✓、回车与收键盘都判题",function(){
 /* 判题按钮只显示 ✓（判完才变下一题）；键盘回车走 keydown 显式判题、
    收键盘失焦且已输入也判，没输入收键盘不判、已判过不重复判 */
-var btn=$("quizSubmit"),btnOk=true;
-if(btn&&!quiz.answered)btnOk=btn.textContent.trim()==="✓"&&
-btn.getAttribute("aria-label")==="判对错";
+var btn=$("quizSubmit")||$("quizDrawSubmit"),btnOk=true;
+if(btn&&!quiz.answered&&!quiz.comparing)btnOk=btn.textContent.trim()==="✓"&&
+(btn.getAttribute("aria-label")==="判对错"||
+btn.getAttribute("aria-label")==="画好了，对照答案");
 if(btn&&quiz.answered)btnOk=btn.textContent.trim()===quizNextLabel();
 var blurOk=quizBlurShouldJudge(false,"habt")&&
 !quizBlurShouldJudge(false,"")&&!quizBlurShouldJudge(false,"  ")&&
@@ -6025,6 +6178,37 @@ var inp=$("quizInput");
 var hintOk=!inp||inp.getAttribute("enterkeyhint")==="done";
 return btnOk&&blurOk&&hintOk?true:
 {ok:false,note:"✓按钮 "+btnOk+" / 失焦判题 "+blurOk+" / 回车键提示 "+hintOk};
+});
+check("标记题手画：默认画布、画完对照自判、可切打字",function(){
+/* 标记符号打不出来，标记题默认手画：有画布+清除+✓、没有输入框；
+   没画点 ✓ 不进入对照；画了点 ✓ 显示答案+对了/不对自判按钮；
+   切打字后是输入框。测完恢复原测验状态，不记记忆日志 */
+var savedQuiz=quiz,savedHTML=$("quiz").innerHTML,savedMode=quizSymMode;
+var drawOk=false,compareOk=false,typeOk=false;
+try{
+var content=dayContent||getDayContent(selected);
+var items=mergedDayItems(content),symIdx=-1;
+items.forEach(function(it,i){if(it.kind==="sym"&&symIdx<0)symIdx=i;});
+quiz=freshQuiz(0);
+quiz.order=items.map(function(_,i){return i;});
+quiz.round=symIdx;quizSymMode="draw";
+renderQuiz();
+drawOk=!!$("quizDraw")&&!!$("quizDrawClear")&&!!$("quizDrawSubmit")&&
+!!$("quizModeToggle")&&!$("quizInput")&&
+$("quiz").textContent.indexOf("画出标记")!==-1;
+quizDrawCompare(); /* 没画：不许进入对照、不露答案 */
+compareOk=!quiz.comparing&&!$("quizSelfRight");
+quiz.drawn=true;quizDrawCompare();
+compareOk=compareOk&&quiz.comparing&&!!$("quizSelfRight")&&!!$("quizSelfWrong")&&
+$("quizPrompt").textContent.indexOf(quiz.answer)!==-1&&
+$("quizDraw").classList.contains("locked");
+quizSymMode="type";renderQuiz();
+typeOk=!!$("quizInput")&&!!$("quizSubmit")&&!$("quizDraw")&&
+$("quizModeToggle").textContent.indexOf("手画")!==-1;
+}catch(e){quiz=savedQuiz;$("quiz").innerHTML=savedHTML;quizSymMode=savedMode;throw e;}
+quiz=savedQuiz;$("quiz").innerHTML=savedHTML;quizSymMode=savedMode;
+return drawOk&&compareOk&&typeOk?true:
+{ok:false,note:"手画默认 "+drawOk+" / 对照自判 "+compareOk+" / 切打字 "+typeOk};
 });
 check("词与标记合并一个列表：交错排、无单独标记区块",function(){
 var back=currentPage,wasHidden=$("dailyMode").hidden;
