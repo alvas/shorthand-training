@@ -314,7 +314,9 @@ border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44
 .lresult .labbr{font-size:35px}
 }
 
-/* ---------- 复习三种模式：每日训练 / 闪卡 / 考试（闪卡与考试同查词复习） ---------- */
+/* ---------- 复习三种模式：每日训练 / 闪卡 / 考试 ----------
+   短标题（2026-12-15）：就叫「闪卡」「考试」，不用「闪卡复习 /
+   考试模式」这类长标题；两个 app 同一套叫法、同一套样式。 */
 .modeswitch{display:flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px;margin-bottom:12px;box-shadow:var(--shadow)}
 .modeswitch button{flex:1;border:0;background:transparent;border-radius:999px;min-height:44px;font-size:15.5px;font-weight:700;color:var(--muted);padding:0 4px}
 .modeswitch button.on{background:var(--blue);color:#fff}
@@ -6229,7 +6231,9 @@ $("lookupInput").addEventListener("blur",function(){setTimeout(syncKb,60);});
    - 考试卡沉底排法对齐查词（2026-12-15）：进度条留在顶部、题目卡
      +选项+下一题沉底（原先整块含进度一起沉），考试时藏日期导航、
      矮屏收紧卡片选项，答题/下一题渲染后滚到底保证最后一项贴
-     底部栏；考试完成卡同样沉底 */
+     底部栏；考试完成卡同样沉底
+   - 模式短标题（2026-12-15）：切换就叫「每日训练 / 闪卡 / 考试」，
+     不用「闪卡复习 / 考试模式」长标题，两个 app 叫法和样式一致 */
 $("runSelfCheck").addEventListener("click",function(){
 var results=[];
 function check(name,fn){
@@ -7029,6 +7033,16 @@ focusOk=document.activeElement!==$("quizInput");
 quiz=savedQuiz;$("quiz").innerHTML=savedHTML;
 return geoOk&&focusOk&&clearOk?true:
 {ok:false,note:note+" / 不自动聚焦 "+focusOk+" / ✕清除 "+clearOk};
+});
+check("模式短标题：每日训练 / 闪卡 / 考试，不用长标题",function(){
+/* 切换按钮和记忆分析里的模式名都用短名，和查词复习同一套叫法 */
+var labels=Array.prototype.map.call(
+document.querySelectorAll("#page-review .modeswitch button[data-mode]"),
+function(b){return b.textContent.trim();});
+var ok=labels.join("/")==="每日训练/闪卡/考试"&&
+MEM_MODE_LABEL.flash==="闪卡"&&MEM_MODE_LABEL.exam==="考试";
+return ok?true:{ok:false,note:"切换 "+labels.join("/")+
+" / 分析 "+MEM_MODE_LABEL.flash+"、"+MEM_MODE_LABEL.exam};
 });
 var manual=[
 "真机：考试进度条在顶部、题目卡和选项靠屏幕底部，答题后「下一题」也贴底部、拇指够得着，考试时没有日期导航；小测验下一题不自动弹键盘，点输入框才激活，输入框内 ✕ 点一下清掉且键盘不收起",
