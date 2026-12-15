@@ -119,7 +119,6 @@ padding:8px 18px;font-weight:700;font-size:14px;
 .hero .ptrack{margin-top:10px}
 
 .age{font-size:12.5px;color:var(--amber);font-weight:700}
-.scard .age{margin-top:6px}
 .sentcard .age{margin-left:9px}
 .scard .sym.hidden-sym{filter:blur(11px);cursor:pointer;user-select:none}
 .scard .ex.hidden-ex{filter:blur(6px);user-select:none}
@@ -180,15 +179,16 @@ color:var(--muted);border-radius:999px;padding:4px 14px;font-size:13px;font-weig
 }
 .donebtn[aria-pressed="true"]{background:var(--teal-soft);border-color:var(--teal);color:var(--teal)}
 
-.symgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-@media (max-width:900px){.symgrid{grid-template-columns:repeat(2,1fr)}}
+/* 词卡和标记卡在同一个列表里交错排（2026-12-14 合并）：标记卡与词卡
+   同构——先看含义想标记，标记和例子默认遮住，点开核对 */
 .scard{
 background:var(--card);border:1.5px solid var(--line);border-radius:var(--radius);
-padding:12px 14px 11px;box-shadow:var(--shadow);display:flex;flex-direction:column;
+padding:12px 14px 11px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:2px;
 }
-.scard .sym{font-size:36px;font-weight:700;line-height:1.15;color:var(--blue);font-family:"IBM Plex Mono",monospace}
-.scard .mean{font-weight:900;font-size:16px;margin-top:4px}
-.scard .ex{font-family:"IBM Plex Mono",monospace;color:var(--muted);font-size:14px;margin-top:3px;flex:1;overflow-wrap:anywhere}
+.scard .cat{font-size:12px;font-weight:700;color:var(--faint);letter-spacing:.08em}
+.scard .mean{font-weight:900;font-size:19px;line-height:1.3;overflow-wrap:anywhere}
+.scard .sym{font-size:30px;font-weight:700;line-height:1.25;min-height:38px;color:var(--blue);font-family:"IBM Plex Mono",monospace;overflow-wrap:anywhere}
+.scard .ex{font-family:"IBM Plex Mono",monospace;color:var(--muted);font-size:14px;line-height:1.5;flex:1;overflow-wrap:anywhere}
 
 /* ---------- 主动查简写 ---------- */
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
@@ -433,16 +433,24 @@ border-radius:var(--radius);padding:13px 15px;
 .quiz .score{font-family:"IBM Plex Mono",monospace;font-weight:700;color:var(--blue);font-size:14px}
 .quiz .prompt{font-size:17px;margin:8px 0 10px}
 .quiz .prompt b{font-size:21px}
-.quiz .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.optbtn{
-font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:17px;
+/* 回忆式小测验（2026-12-14）：看词自己输入简写再判对错，不给选项认。
+   判完「判对错」按钮原地变「下一题」，反馈写回题面行，输入框不动位，
+   键盘不用收起就能一题接一题（回车判对错、再回车下一题）。 */
+.quiz .qform{display:flex;gap:8px;align-items:stretch}
+.quiz .qinput{
+flex:1;min-width:0;font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:17px;
 background:var(--card);color:var(--ink);border:1.5px solid var(--line);
-border-radius:12px;padding:8px 10px;min-height:44px;overflow-wrap:anywhere;
+border-radius:12px;padding:8px 12px;min-height:48px;
 }
-.optbtn.right{background:var(--teal-soft);border-color:var(--teal);color:var(--teal)}
-.optbtn.wrong{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
-.quiz .feedback{margin-top:10px;font-size:14.5px;font-weight:600}
-.quiz .feedback:empty{display:none}
+.quiz .qinput::placeholder{font-family:inherit;font-weight:500;font-size:15px;color:var(--faint)}
+.quiz .qinput.right{background:var(--teal-soft);border-color:var(--teal);color:var(--teal)}
+.quiz .qinput.wrong{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.quiz .nextbtn.qsubmit{flex:none;margin-top:0;min-height:48px;padding:8px 20px;font-size:15px}
+.quiz .qgiveup{
+margin-top:2px;border:none;background:none;color:var(--muted);
+font-size:14px;font-weight:600;padding:8px 2px;min-height:40px;
+}
+.quiz .prompt .mono{font-weight:700}
 .quiz .nextbtn{
 margin-top:8px;border:none;background:var(--blue);color:#fff;border-radius:999px;
 padding:7px 18px;font-weight:700;font-size:14px;
@@ -698,20 +706,12 @@ body{background:#fff}
 
 <section aria-labelledby="h-words">
 <div class="sechead">
-<h2 id="h-words">今日新词</h2>
-<span class="sub" id="wordsSub">已遮住：先想，再点开</span>
+<h2 id="h-words">今日新词与标记</h2>
+<span class="sub" id="wordsSub">先想，再点开</span>
 <button class="togglebtn" id="hideToggle" type="button" aria-pressed="true">显示简写</button>
 </div>
 <div class="wordgrid" id="wordGrid"></div>
 <div class="quiz" id="quiz"></div>
-</section>
-
-<section aria-labelledby="h-symbols">
-<div class="sechead">
-<h2 id="h-symbols">今日速写标记</h2>
-<span class="sub" id="symSub">一两笔写完，不画图标</span>
-</div>
-<div class="symgrid" id="symGrid"></div>
 </section>
 
 <section aria-labelledby="h-sentences">
@@ -2313,6 +2313,19 @@ extra:null
 function practicedWords(date){
 return getDayContent(date).words.map(function(x){return x.w;});
 }
+/* 词和速写标记合在一起练（2026-12-14 Qingyun 要求）：不再分「今日新词」
+   和「今日速写标记」两个区块，8 词 + 4 标记交错成一个列表（两词一标记），
+   每日训练卡片、小测验、复制/导出都用这同一个顺序。i 是各自数组里的
+   下标，进度键 w{i}/s{i} 和记忆日志不变。 */
+function mergedDayItems(content){
+var items=[],wi=0,si=0;
+while(wi<content.words.length||si<content.symbols.length){
+for(var k=0;k<2&&wi<content.words.length;k++,wi++)
+items.push({kind:"word",x:content.words[wi],i:wi});
+if(si<content.symbols.length){items.push({kind:"sym",x:content.symbols[si],i:si});si++;}
+}
+return items;
+}
 
 /* ================= 状态 ================= */
 var today=new Date(); today=new Date(today.getFullYear(),today.getMonth(),today.getDate(),12);
@@ -2324,10 +2337,13 @@ var HIDE_ABBR_DEFAULT=true;
 var hideAbbr=HIDE_ABBR_DEFAULT;
 var completed=new Set();
 /* 小测验一轮 = 当天每个词只出一次（2026-12-14）：做完停在结果页，
-   不再取模循环重复出题；只有点「重新做一轮」才重新开始（换顺序）。 */
+   不再取模循环重复出题；只有点「重新做一轮」才重新开始（换顺序）。
+   回忆式（2026-12-14 Qingyun 要求）：不再给四个选项认（识别≠回忆，
+   选项里认得出不代表写笔记时想得出来），看词自己输入简写再判对错；
+   想不起来点「想不起来，看答案」记错并看正确答案。 */
 function freshQuiz(cycle){
-return{round:0,total:0,order:null,cycle:cycle||0,answer:null,picked:null,
-score:0,tried:0,wrong:[],done:false,word:null};
+return{round:0,total:0,order:null,cycle:cycle||0,answer:null,orig:null,kind:null,
+typed:null,answered:false,score:0,tried:0,wrong:[],done:false,word:null};
 }
 var quiz=freshQuiz(0);
 var reviewMode="daily"; /* daily 每日训练 / flash 闪卡 / exam 考试 */
@@ -2366,10 +2382,10 @@ quiz.wrong.forEach(function(wr){
 dayContent.words.forEach(function(x){if(x.w.word===wr.word)wr.answer=effAbbr(x.w);});
 });
 renderQuizDone();
-}else if(quiz.word&&!quiz.picked&&dayContent){
+}else if(quiz.word&&!quiz.answered&&dayContent){
 var t=null;
 dayContent.words.forEach(function(x){if(x.w.word===quiz.word)t=x.w;});
-if(t&&effAbbr(t)!==quiz.answer)renderQuiz(dayContent.words.map(function(x){return x.w;}));
+if(t&&effAbbr(t)!==quiz.answer)renderQuiz();
 }
 }
 function closeWordEdits(){
@@ -2954,10 +2970,8 @@ $("focusBox").innerHTML=rt?REVIEW_FOCUS[rt.key]:FOCUSES[((dayNum(selected)%7)+7)
 $("datePick").value=isoDate(selected);
 $("goToday").disabled=isToday;
 $("copyBtn").textContent=rt?"复制今日复习":"复制今日训练";
-$("h-words").textContent=rt?"单词回忆":"今日新词";
-$("wordsSub").textContent=rt?"已遮住：先说，再点开":"已遮住：先想，再点开";
-$("h-symbols").textContent=rt?"标记回忆":"今日速写标记";
-$("symSub").textContent=rt?"已遮住，想出来再点开":"一两笔写完，不画图标";
+$("h-words").textContent=rt?"单词与标记回忆":"今日新词与标记";
+$("wordsSub").textContent=rt?"先说，再点开":"先想，再点开";
 $("h-sentences").textContent=rt?"句子重练":"句子速记";
 $("sentSub").textContent=rt?"练过的句子，计时再写一遍":"读一遍 → 计时写 → 对照";
 $("h-review").textContent=rt?"混合抽查":"间隔复习";
@@ -2973,8 +2987,11 @@ $("curveBox").innerHTML=rt?
 '<span class="step">7 天前</span><span class="arrow">→</span>'+
 '<span class="step">14 天前</span>';
 
-/* 新词 / 单词回忆 */
-$("wordGrid").innerHTML=content.words.map(function(x,i){
+/* 新词与标记合并一个列表（交错排）：词卡看词想简写，标记卡看含义
+   想标记，简写/标记和例子都默认遮住，点单张卡或「显示简写」核对 */
+$("wordGrid").innerHTML=mergedDayItems(content).map(function(it){
+var x=it.x, i=it.i;
+if(it.kind==="word"){
 var w=x.w, doneLabel=rt?"想起来了":"练过了";
 var ce=customEntryFor(w.word);
 return '<div class="wcard" data-word="'+esc(w.word)+'" data-orig="'+esc(w.abbr)+'"><div class="cat">'+(x.ago?x.ago+" 天前学过 · ":"")+esc(w.cat)+
@@ -2987,16 +3004,14 @@ return '<div class="wcard" data-word="'+esc(w.word)+'" data-orig="'+esc(w.abbr)+
 '<div class="cardactions"><button type="button" class="donebtn" data-done="w'+i+'" data-label="'+doneLabel+'" aria-pressed="false">'+doneLabel+'</button>'+
 (rt?'<button type="button" class="donebtn miss" data-missdone="w'+i+'" aria-pressed="false">没想起</button>':"")+
 '</div></div>';
-}).join("");
-
-/* 标记 / 标记回忆（复习日先遮住标记和例子，想出来再点开） */
-$("symGrid").innerHTML=content.symbols.map(function(x,i){
-var s=x.s, doneLabel=rt?"写出来了":"写三遍了";
-return '<div class="scard"><div class="sym'+(rt?" hidden-sym":"")+'"'+
-(rt?' data-reveal-sym="'+i+'" title="点开看标记" role="button" tabindex="0" aria-label="点开看「'+esc(s[1])+'」的标记"':"")+'>'+esc(s[0])+'</div>'+
-'<div class="mean">'+esc(s[1])+'</div><div class="ex'+(rt?" hidden-ex":"")+'">'+esc(s[2])+'</div>'+
-(x.ago?'<div class="age">'+x.ago+' 天前学过</div>':"")+
-'<div class="cardactions"><button type="button" class="donebtn" data-done="s'+i+'" data-label="'+doneLabel+'" aria-pressed="false">'+doneLabel+'</button>'+
+}
+var s=x.s, symDoneLabel=rt?"写出来了":"写三遍了";
+return '<div class="scard"><div class="cat">'+(x.ago?x.ago+" 天前学过 · ":"")+'速写标记</div>'+
+'<div class="mean">'+esc(s[1])+'</div>'+
+'<div class="sym'+(hideAbbr?" hidden-sym":"")+'" data-reveal-sym="'+i+'" data-mean="'+esc(s[1])+'"'+
+(hideAbbr?' title="点开看标记" role="button" tabindex="0" aria-label="点开看「'+esc(s[1])+'」的标记"':"")+'>'+esc(s[0])+'</div>'+
+'<div class="ex'+(hideAbbr?" hidden-ex":"")+'">'+esc(s[2])+'</div>'+
+'<div class="cardactions"><button type="button" class="donebtn" data-done="s'+i+'" data-label="'+symDoneLabel+'" aria-pressed="false">'+symDoneLabel+'</button>'+
 (rt?'<button type="button" class="donebtn miss" data-missdone="s'+i+'" aria-pressed="false">没想起</button>':"")+
 '</div></div>';
 }).join("");
@@ -3048,7 +3063,7 @@ window._sentData=sents;
 dayContent=content;
 dayRev=rev;
 
-renderQuiz(content.words.map(function(x){return x.w;}));
+renderQuiz();
 renderArchive();
 updateProgress();
 /* 换日期时闪卡/考试按新一天的内容重新出题 */
@@ -3079,42 +3094,118 @@ $("quiz").innerHTML=
 '<div class="qhead"><h3>小测验 · 本轮完成</h3><span class="score">得分 '+quiz.score+' / '+total+'</span></div>'+
 '<p class="qdone">'+summary+'</p>'+
 (quiz.wrong.length?'<div class="wronglist">'+quiz.wrong.map(function(wr){
-return '<div>'+esc(wr.word)+' <span class="picked">（'+esc(wr.zh)+'）</span> → <span class="mono">'+esc(wr.answer)+'</span>'+
-' <span class="picked">你选了 '+esc(wr.picked)+'</span></div>';
+return '<div>'+esc(wr.word)+(wr.zh?' <span class="picked">（'+esc(wr.zh)+'）</span>':"")+' → <span class="mono">'+esc(wr.answer)+'</span>'+
+' <span class="picked">'+(wr.typed?"你写了 "+esc(wr.typed):"没想起来")+'</span></div>';
 }).join("")+'</div>':"")+
 '<button type="button" class="nextbtn qrestart" id="quizRestart">重新做一轮</button>';
 }
-function renderQuiz(words){
-if(quiz.done){renderQuizDone();return;}
-words=words||practicedWords(selected);
-quiz.total=words.length;
-if(!quiz.order||quiz.order.length!==words.length)
-quiz.order=quizOrder(words.length,dayNum(selected)*131+quiz.cycle*997+5);
-if(quiz.round>=words.length){quiz.done=true;renderQuizDone();return;}
-var target=words[quiz.order[quiz.round]];
-var rnd=mulberry32(dayNum(selected)*131+quiz.cycle*997+quiz.round*17+5);
-var opts=[effAbbr(target)];
-var targetSym=symbolHead(effAbbr(target));
-var guard=0;
-while(opts.length<4&&guard++<200){
-var cand=effAbbr(TRAIN_WORDS[Math.floor(rnd()*TRAIN_WORDS.length)]);
-/* 与正确答案共用同一符号的词（如 nothing 与 none 都是 ∅）不做干扰项，免得符号对了却判错 */
-if(opts.indexOf(cand)===-1&&!(targetSym&&symbolHead(cand)===targetSym))opts.push(cand);
+/* 回忆式判分：大小写、空格、全角符号不算错（Mon 写 mon、b/c 写 b / c、
+   中文键盘打出的全角 ！／ 都算对）；「符号 / 字母」两种写法写哪个都对
+   （nothing 写 ∅ 或 nthng、important 写 ! 或 imp，符号不好打时写字母）；
+   改过我的写法时写原写法也算对，反馈里提醒自己的写法。
+   打不出来的标记接受键盘近似写法：→ 写 ->、← 写 <-、↑ 写 ^、↓ 写 v、
+   ✓ 写 v 或 ok、° 写 deg、“” 写 ""、∅ 写 0。 */
+var QUIZ_SYMBOL_ALIASES={"→":["->"],"←":["<-"],"↑":["^"],"↓":["v"],
+"✓":["v","ok"],"°":["deg"],"“”":['""'],"∅":["0"]};
+function normAbbr(s){
+return String(s||"").trim().toLowerCase()
+.replace(/[！-～]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-0xFEE0);})
+.replace(/\s+/g,"").replace(/。$/,"");
 }
-for(var i=opts.length-1;i>0;i--){var j=Math.floor(rnd()*(i+1));var t=opts[i];opts[i]=opts[j];opts[j]=t;}
-quiz.answer=effAbbr(target); quiz.picked=null; quiz.word=target.word; quiz.zh=target.zh;
-quiz.target=target; quiz.shownAt=Date.now();
-quiz.ago=null;
-if(dayContent)dayContent.words.forEach(function(x){
-if(x.w.word===target.word)quiz.ago=x.ago;
-});
+function quizJudge(typed,answer,orig){
+var t=normAbbr(typed);
+if(!t)return{right:false,via:null};
+var alts=String(answer||"").split(" / ");
+for(var i=0;i<alts.length;i++){
+if(t===normAbbr(alts[i]))return{right:true,via:i===0?"main":"alt"};
+var aliases=QUIZ_SYMBOL_ALIASES[alts[i].trim()]||[];
+for(var a=0;a<aliases.length;a++)
+if(t===normAbbr(aliases[a]))return{right:true,via:"alt"};
+}
+if(orig&&normAbbr(orig)!==normAbbr(answer)){
+var oalts=String(orig).split(" / ");
+for(var j=0;j<oalts.length;j++)
+if(t===normAbbr(oalts[j]))return{right:true,via:"orig"};
+}
+return{right:false,via:null};
+}
+/* 小测验和每日训练同一个合并列表出题：8 词 + 4 标记一起测，
+   一轮 12 题、每项只出一次，顺序洗牌 */
+function renderQuiz(focusInput){
+if(quiz.done){renderQuizDone();return;}
+var content=dayContent||getDayContent(selected);
+var items=mergedDayItems(content);
+quiz.total=items.length;
+if(!quiz.order||quiz.order.length!==items.length)
+quiz.order=quizOrder(items.length,dayNum(selected)*131+quiz.cycle*997+5);
+if(quiz.round>=items.length){quiz.done=true;renderQuizDone();return;}
+var it=items[quiz.order[quiz.round]];
+quiz.kind=it.kind; quiz.ago=it.x.ago;
+quiz.typed=null; quiz.answered=false; quiz.shownAt=Date.now();
+var promptHtml, placeholder, ariaLabel;
+if(it.kind==="word"){
+var w=it.x.w;
+quiz.answer=effAbbr(w); quiz.orig=w.abbr; quiz.word=w.word; quiz.zh=w.zh; quiz.target=w;
+promptHtml='<b>'+esc(w.word)+'</b> <span style="color:var(--muted)">（'+esc(w.zh)+'）</span> 的简写是？';
+placeholder="输入你想到的简写"; ariaLabel=w.word+" 的简写";
+}else{
+var sym=it.x.s;
+quiz.answer=sym[0]; quiz.orig=null; quiz.word=sym[1]; quiz.zh=""; quiz.target=sym;
+promptHtml='<b>'+esc(sym[1])+'</b> 的标记是？';
+placeholder="输入你想到的标记"; ariaLabel=sym[1]+" 的标记";
+}
 $("quiz").innerHTML=
-'<div class="qhead"><h3>小测验 · 选出正确简写</h3><span class="score">'+quizScoreText()+'</span></div>'+
-'<p class="prompt"><b>'+esc(target.word)+'</b> <span style="color:var(--muted)">（'+esc(target.zh)+'）</span> 的简写是？</p>'+
-'<div class="opts">'+opts.map(function(o){
-return '<button type="button" class="optbtn" data-opt="'+esc(o)+'">'+esc(o)+'</button>';
-}).join("")+'</div>'+
-'<div class="feedback" id="quizFb" aria-live="polite"></div>';
+'<div class="qhead"><h3>小测验 · 输入简写</h3><span class="score">'+quizScoreText()+'</span></div>'+
+'<p class="prompt" id="quizPrompt" aria-live="polite">'+promptHtml+'</p>'+
+'<form class="qform" id="quizForm">'+
+'<input class="qinput" id="quizInput" type="text" placeholder="'+placeholder+'" maxlength="60" '+
+'autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" '+
+'aria-label="'+esc(ariaLabel)+'" />'+
+'<button type="submit" class="nextbtn qsubmit" id="quizSubmit">判对错</button>'+
+'</form>'+
+'<button type="button" class="qgiveup" id="quizGiveUp">想不起来，看答案</button>';
+/* 只在点「下一题 / 重新做一轮」后聚焦（键盘保持弹起、一题接一题）；
+   打开页面和换日期时不自动聚焦，不弹键盘 */
+if(focusInput){var qi=$("quizInput");if(qi)qi.focus();}
+}
+/* 判一题（输入判对错或想不起来看答案）：记分、记记忆日志，
+   反馈写回题面行，按钮原地变「下一题 / 完成这一轮」 */
+function answerQuiz(typed,gaveUp){
+if(quiz.answered||quiz.done||!quiz.word)return;
+quiz.answered=true; quiz.typed=typed; quiz.tried++;
+var judged=gaveUp?{right:false,via:null}:quizJudge(typed,quiz.answer,quiz.orig);
+var right=judged.right;
+if(right)quiz.score++;
+else quiz.wrong.push({word:quiz.word,zh:quiz.zh,answer:quiz.answer,typed:typed});
+if(quiz.target){
+var qitem=quiz.kind==="sym"?memItemSym(quiz.target,quiz.ago)
+:memItemWord(quiz.target,quiz.ago,"word");
+qitem.mode="quiz";qitem.dir=quiz.kind==="sym"?"m2s":"w2a";
+qitem.result=right?1:0;qitem.grade=right?"right":"wrong";
+/* picked 字段存自己写错的写法（想不起来存空），记忆分析看混淆规律 */
+qitem.picked=right?"":typed;
+qitem.latencyMs=quiz.shownAt?Date.now()-quiz.shownAt:null;
+qitem.session="quiz-"+isoDate(selected);
+logMemory(qitem);
+}
+var prompt=$("quizPrompt");
+if(prompt)prompt.innerHTML=(right?"✓ 答对了。":
+gaveUp?"X 没想起来。":"X 不对，你写了 "+esc(typed)+"。")+
+" <b>"+esc(quiz.word)+"</b> → <span class='mono'>"+esc(quiz.answer)+"</span>"+
+(judged.via==="orig"?' <span style="color:var(--muted)">（你的写法）</span>':"");
+var input=$("quizInput");
+if(input){input.classList.add(right?"right":"wrong");input.readOnly=true;}
+var submit=$("quizSubmit");
+if(submit)submit.textContent=quizNextLabel();
+var giveUpBtn=$("quizGiveUp");
+if(giveUpBtn)giveUpBtn.hidden=true;
+var scoreEl=document.querySelector(".quiz .score");
+if(scoreEl)scoreEl.textContent=quizScoreText();
+}
+function quizAdvance(){
+/* 最后一题答完就停在结果页，不循环回第一题 */
+if(quiz.round+1>=quiz.total){quiz.done=true;renderQuizDone();}
+else{quiz.round++;renderQuiz(true);}
 }
 
 /* ================= 闪卡与考试（同查词复习的两种模式） =================
@@ -3429,7 +3520,7 @@ item.session="daily-"+isoDate(selected);
 logMemory(item);
 }
 document.addEventListener("click",function(e){
-var el=e.target.closest("[data-done],[data-missdone],[data-reveal],[data-reveal-sym],[data-reveal-sent],[data-timer],[data-rate],[data-revgrade],[data-rev],[data-opt],[data-arch],[data-edit-word],[data-wedit-cancel],[data-wedit-restore],#quizNext,#quizRestart");
+var el=e.target.closest("[data-done],[data-missdone],[data-reveal],[data-reveal-sym],[data-reveal-sent],[data-timer],[data-rate],[data-revgrade],[data-rev],[data-arch],[data-edit-word],[data-wedit-cancel],[data-wedit-restore],#quizGiveUp,#quizRestart");
 if(!el)return;
 
 if(el.hasAttribute("data-edit-word")){
@@ -3472,7 +3563,7 @@ if(on&&missBtn)missBtn.setAttribute("aria-pressed","false");
 markDone(dkey,on);
 if(on){
 var isReviewDay=!!(dayContent&&dayContent.rt);
-var peeked=revealedSet[dkey]||(dkey.charAt(0)==="w"&&abbrShownAll);
+var peeked=revealedSet[dkey]||abbrShownAll;
 if(isReviewDay&&!peeked)logDailyCard(dkey,1,"remember");
 else logDailyCard(dkey,null,isReviewDay?"revealed-done":"done");
 }
@@ -3576,39 +3667,12 @@ el.innerHTML=revCardInner(r,ri,true);
 markDone("rev"+ri,true);
 return;
 }
-if(el.hasAttribute("data-opt")){
-if(quiz.picked||quiz.done)return;
-quiz.picked=el.getAttribute("data-opt"); quiz.tried++;
-var right=quiz.picked===quiz.answer;
-if(right)quiz.score++;
-else quiz.wrong.push({word:quiz.word,zh:quiz.zh,answer:quiz.answer,picked:quiz.picked});
-if(quiz.target){
-var qitem=memItemWord(quiz.target,quiz.ago,"word");
-qitem.mode="quiz";qitem.dir="w2a";
-qitem.result=right?1:0;qitem.grade=right?"right":"wrong";
-qitem.picked=right?"":quiz.picked;
-qitem.latencyMs=quiz.shownAt?Date.now()-quiz.shownAt:null;
-qitem.session="quiz-"+isoDate(selected);
-logMemory(qitem);
-}
-document.querySelectorAll("[data-opt]").forEach(function(b){
-if(b.getAttribute("data-opt")===quiz.answer)b.classList.add("right");
-else if(b===el)b.classList.add("wrong");
-b.disabled=true;
-});
-var fb=$("quizFb");
-fb.innerHTML=(right?"✓ 答对了。":"X 不对，")+" <b>"+esc(quiz.word)+"</b> → <span class='mono'>"+esc(quiz.answer)+"</span>"+
-' <button type="button" class="nextbtn" id="quizNext">'+quizNextLabel()+'</button>';
-document.querySelector(".quiz .score").textContent=quizScoreText();
+if(el.id==="quizGiveUp"){
+var ginput=$("quizInput");
+answerQuiz(ginput?String(ginput.value||"").trim():"",true);
 return;
 }
-if(el.id==="quizNext"){
-/* 最后一题答完就停在结果页，不循环回第一题 */
-if(quiz.round+1>=quiz.total){quiz.done=true;renderQuizDone();}
-else{quiz.round++;renderQuiz();}
-return;
-}
-if(el.id==="quizRestart"){quiz=freshQuiz(quiz.cycle+1);renderQuiz();return;}
+if(el.id==="quizRestart"){quiz=freshQuiz(quiz.cycle+1);renderQuiz(true);return;}
 if(el.hasAttribute("data-arch")){
 selected=addDays(today,-Number(el.getAttribute("data-arch")));
 render(); switchPage("review"); $("scrollWrap").scrollTo({top:0,behavior:"smooth"});
@@ -3637,7 +3701,17 @@ a.classList.toggle("hidden-abbr",hideAbbr);
 if(hideAbbr){a.setAttribute("role","button");a.setAttribute("tabindex","0");}
 else{a.removeAttribute("role");a.removeAttribute("tabindex");}
 });
-if(hideAbbr)toast("简写已遮住：先说出简写，再点开核对。");
+/* 标记和例子跟简写一起遮/一起显示（词与标记同一个列表、同一个开关） */
+document.querySelectorAll(".scard .sym").forEach(function(a){
+a.classList.toggle("hidden-sym",hideAbbr);
+if(hideAbbr){a.setAttribute("role","button");a.setAttribute("tabindex","0");
+a.setAttribute("aria-label","点开看「"+(a.getAttribute("data-mean")||"")+"」的标记");}
+else{a.removeAttribute("role");a.removeAttribute("tabindex");a.removeAttribute("aria-label");}
+});
+document.querySelectorAll(".scard .ex").forEach(function(a){
+a.classList.toggle("hidden-ex",hideAbbr);
+});
+if(hideAbbr)toast("简写和标记已遮住：先想，再点开核对。");
 });
 $("prevDay").addEventListener("click",function(){selected=addDays(selected,-1);render();});
 $("nextDay").addEventListener("click",function(){selected=addDays(selected,1);render();});
@@ -3654,11 +3728,11 @@ var content=getDayContent(selected), rt=content.rt;
 var lines=[];
 lines.push("速记训练 · "+(rt?rt.label+" · ":"")+fmtDate(selected)+" "+WEEK[selected.getDay()]);
 lines.push("");
-lines.push(rt?"【单词回忆】先想简写，再对照":"【今日新词】");
-content.words.forEach(function(x){lines.push(x.w.word+" → "+effAbbr(x.w)+"（"+x.w.zh+"）"+(x.ago?" · "+x.ago+" 天前学过":""));});
-lines.push("");
-lines.push(rt?"【标记回忆】":"【今日速写标记】");
-content.symbols.forEach(function(x){lines.push(x.s[0]+" "+x.s[1]+" 例："+x.s[2]+(x.ago?" · "+x.ago+" 天前学过":""));});
+lines.push(rt?"【单词与标记回忆】先想，再对照":"【今日新词与标记】");
+mergedDayItems(content).forEach(function(it){
+if(it.kind==="word")lines.push(it.x.w.word+" → "+effAbbr(it.x.w)+"（"+it.x.w.zh+"）"+(it.x.ago?" · "+it.x.ago+" 天前学过":""));
+else lines.push(it.x.s[0]+" "+it.x.s[1]+" 例："+it.x.s[2]+(it.x.ago?" · "+it.x.ago+" 天前学过":""));
+});
 lines.push("");
 lines.push(rt?"【句子重练】":"【句子速记】");
 content.en.concat(content.zh).forEach(function(x,i){
@@ -3733,13 +3807,12 @@ for(var i=0;i<14;i++){
 var d=addDays(today,-i), c=getDayContent(d);
 lines.push("### "+fmtDate(d)+" "+WEEK[d.getDay()]+(i===0?"（今天）":"")+(c.rt?" · "+c.rt.label:""));
 lines.push("");
-lines.push(c.rt?"#### 单词回忆":"#### 单词");
+lines.push(c.rt?"#### 单词与标记回忆":"#### 新词与标记");
 lines.push("");
-c.words.forEach(function(x){lines.push("- "+x.w.word+" → "+effAbbr(x.w)+"（"+x.w.zh+"）"+(x.ago?" · "+x.ago+" 天前学过":""));});
-lines.push("");
-lines.push(c.rt?"#### 标记回忆":"#### 速写标记");
-lines.push("");
-c.symbols.forEach(function(x){lines.push("- "+x.s[0]+" "+x.s[1]+"，例："+x.s[2]+(x.ago?" · "+x.ago+" 天前学过":""));});
+mergedDayItems(c).forEach(function(it){
+if(it.kind==="word")lines.push("- "+it.x.w.word+" → "+effAbbr(it.x.w)+"（"+it.x.w.zh+"）"+(it.x.ago?" · "+it.x.ago+" 天前学过":""));
+else lines.push("- "+it.x.s[0]+" "+it.x.s[1]+"，例："+it.x.s[2]+(it.x.ago?" · "+it.x.ago+" 天前学过":""));
+});
 lines.push("");
 lines=lines.concat(sentenceLines(c.en.map(function(x){return x.d;}),c.rt?"英文句子重练":"英文句子"));
 lines=lines.concat(sentenceLines(c.zh.map(function(x){return x.d;}),c.rt?"中文句子重练":"中文句子"));
@@ -4952,6 +5025,17 @@ delete lookupDeleted[key];
 return entry;
 }
 document.addEventListener("submit",function(e){
+/* 小测验回忆式：回车/点「判对错」判一题，判完按钮变「下一题」，
+   再回车/再点就进下一题，键盘不用收起 */
+if(e.target.id==="quizForm"){
+e.preventDefault();
+if(quiz.answered){quizAdvance();return;}
+var qinp=$("quizInput");
+var qval=qinp?String(qinp.value||"").trim():"";
+if(!qval){toast("先输入你想到的简写；想不起来点「想不起来，看答案」。");if(qinp)qinp.focus();return;}
+answerQuiz(qval,false);
+return;
+}
 var wform=e.target.closest("[data-wedit-form]");
 if(wform){
 e.preventDefault();
@@ -5508,7 +5592,15 @@ $("lookupInput").addEventListener("blur",function(){setTimeout(syncKb,60);});
    - 查询页去解释段 + 不用「待选」（2026-12-14）：以前查询页开头
      一大段说明占屏幕，未选定写法在最近查过/记录里只显示「待选」；
      现在开头说明去掉，未选定把剩下的候选都显示出来、/ 隔开
-     （天气划掉天 → tq / wthr），复制/导出同样列候选 */
+     （天气划掉天 → tq / wthr），复制/导出同样列候选
+   - 小测验改回忆式（2026-12-14）：以前四选一练的是识别，选项里
+     认得出不代表写笔记时想得出来；现在看词/含义自己输入简写/标记
+     再判对错，想不起来看答案记错。判分宽容：大小写/空格/全角、
+     符号与字母写法、打不出的标记键盘近似（->）都算对
+   - 词与标记合并（2026-12-14）：以前今日新词和今日速写标记分两个
+     区块；现在 8 词 + 4 标记交错成一个列表（标记卡看含义想标记、
+     默认遮住、同一开关），小测验也词+标记一起测（一轮 12 题），
+     复制/导出同样合并 */
 $("runSelfCheck").addEventListener("click",function(){
 var results=[];
 function check(name,fn){
@@ -5579,7 +5671,7 @@ var ok=document.activeElement!==$("lookupInput")&&!$("lookupDock").hidden;
 switchPage(back);
 return ok;
 });
-check("今日新词标题与「遮住简写」同一行",function(){
+check("今日新词与标记标题与「遮住简写」同一行",function(){
 var back=currentPage,wasHidden=$("dailyMode").hidden;
 switchPage("review");
 $("dailyMode").hidden=false;
@@ -5649,7 +5741,7 @@ bad.push("记忆曲线高 "+Math.round(curve.height)+" 右缘 "+Math.round(curve
 $("dailyMode").hidden=wasHidden;switchPage(back);
 return bad.length?{ok:false,note:"换行/过高："+bad.join("、")}:true;
 });
-check("按钮行对齐不孤行：设置三按钮同行、句子对照右对齐、小测验等宽两列",function(){
+check("按钮行对齐不孤行：设置三按钮同行、句子对照右对齐、小测验输入框与按钮同行",function(){
 var back=currentPage,wasHidden=$("dailyMode").hidden,mid=function(r){return r.top+r.height/2;};
 switchPage("settings");
 var g=[$("saveGh"),$("syncNow"),$("disconnectGh")].map(function(b){return b.getBoundingClientRect();});
@@ -5659,18 +5751,19 @@ var card=document.querySelector(".sentcard"),ta=card.querySelector("textarea").g
 var prim=card.querySelector(".sentactions .primary").getBoundingClientRect();
 var timer=card.querySelector(".timer");
 var sentOk=Math.abs(prim.right-ta.right)<=2&&(!timer.textContent?timer.getBoundingClientRect().width===0:true);
-var opts=document.querySelectorAll(".quiz .optbtn");
-/* 小测验本轮已做完时停在结果页、没有选项，也算对齐契约成立 */
-var quizOk=opts.length===4||(opts.length===0&&!!$("quizRestart"));
-if(opts.length===4){
-var o=[0,1,2,3].map(function(i){return opts[i].getBoundingClientRect();});
-quizOk=Math.abs(mid(o[0])-mid(o[1]))<o[0].height&&Math.abs(o[0].width-o[1].width)<=2&&
-Math.abs(o[0].left-o[2].left)<=2&&Math.abs(o[1].left-o[3].left)<=2;
+/* 回忆式小测验：输入框与「判对错/下一题」按钮同一行、无选项按钮；
+   本轮已做完时停在结果页、只有重做钮，也算对齐契约成立 */
+var qinput=$("quizInput"),qsubmit=$("quizSubmit");
+var quizOk=document.querySelectorAll(".quiz .optbtn").length===0&&
+((!!qinput&&!!qsubmit)||!!$("quizRestart"));
+if(qinput&&qsubmit){
+var ir=qinput.getBoundingClientRect(),br=qsubmit.getBoundingClientRect();
+quizOk=quizOk&&Math.abs(mid(ir)-mid(br))<ir.height&&ir.width>80;
 }
 $("dailyMode").hidden=wasHidden;switchPage(back);
 return ghOk&&sentOk&&quizOk?true:{ok:false,note:"设置同行 "+ghOk+" / 句子对齐 "+sentOk+" / 小测验两列 "+quizOk};
 });
-check("每日新词卡有 ✎ 编辑钮、与简写同一行",function(){
+check("词卡有 ✎ 编辑钮、与简写同一行",function(){
 var back=currentPage,wasHidden=$("dailyMode").hidden;
 switchPage("review");$("dailyMode").hidden=false;
 var btn=document.querySelector(".wcard [data-edit-word]");
@@ -5776,31 +5869,77 @@ ok=ok&&!!rev&&rev.getAttribute("role")==="button";
 $("dailyMode").hidden=wasHidden;switchPage(back);
 return ok?true:{ok:false,note:"分析区宽 "+(box?box.scrollWidth+"/"+box.clientWidth:"无")};
 });
-check("小测验一轮做完不循环：每词只出一次、完成停住、手动重做",function(){
-/* 出题顺序是当天词的排列：每个下标恰好一次，不取模重复 */
+check("小测验一轮做完不循环：每项只出一次、完成停住、手动重做",function(){
+/* 出题顺序是当天 12 项（8 词 + 4 标记）的排列：每个下标恰好一次 */
 var seeds=[5,1002,1999],permOk=true;
 seeds.forEach(function(seed){
-var order=quizOrder(8,seed),seen={};
-if(order.length!==8)permOk=false;
-order.forEach(function(i){if(seen[i]||i<0||i>7)permOk=false;seen[i]=1;});
+var order=quizOrder(12,seed),seen={};
+if(order.length!==12)permOk=false;
+order.forEach(function(i){if(seen[i]||i<0||i>11)permOk=false;seen[i]=1;});
 });
-/* 最后一题的按钮是「完成这一轮」；完成态没有选项、只有手动重做钮。
-   测完恢复原小测验状态和 DOM，不记记忆日志、不动进度 */
+/* 最后一题的按钮是「完成这一轮」；完成态没有输入框、只有手动重做钮，
+   答错清单显示自己写了什么。测完恢复原状态，不记记忆日志、不动进度 */
 var savedQuiz=quiz,savedHTML=$("quiz").innerHTML,labelOk=false,doneOk=false;
 try{
-quiz=freshQuiz(0);quiz.total=8;quiz.round=7;quiz.tried=8;quiz.score=6;
-quiz.wrong=[{word:"humidity",zh:"湿度",answer:"humdty",picked:"tdy"}];
+quiz=freshQuiz(0);quiz.total=12;quiz.round=11;quiz.tried=12;quiz.score=10;
+quiz.wrong=[{word:"humidity",zh:"湿度",answer:"humdty",typed:"tdy"},
+{word:"导致；变成",zh:"",answer:"→",typed:""}];
 labelOk=quizNextLabel()==="完成这一轮";
 quiz.done=true;renderQuizDone();
-doneOk=document.querySelectorAll(".quiz .optbtn").length===0&&
-!!$("quizRestart")&&$("quiz").textContent.indexOf("本轮完成")!==-1&&
-$("quiz").textContent.indexOf("humdty")!==-1;
+doneOk=!$("quizInput")&&!!$("quizRestart")&&
+$("quiz").textContent.indexOf("本轮完成")!==-1&&
+$("quiz").textContent.indexOf("你写了 tdy")!==-1&&
+$("quiz").textContent.indexOf("没想起来")!==-1;
 renderQuiz(); /* done 时重渲染也只能停在结果页，不能自己出新题 */
-doneOk=doneOk&&document.querySelectorAll(".quiz .optbtn").length===0;
+doneOk=doneOk&&!$("quizInput");
 }catch(e){quiz=savedQuiz;$("quiz").innerHTML=savedHTML;throw e;}
 quiz=savedQuiz;$("quiz").innerHTML=savedHTML;
 return permOk&&labelOk&&doneOk?true:
 {ok:false,note:"排列不重复 "+permOk+" / 完成按钮 "+labelOk+" / 完成停住 "+doneOk};
+});
+check("小测验回忆式判分：输入简写判对错、无选项",function(){
+/* 判分宽容：大小写/空格/全角不算错，符号与字母写法都对，
+   打不出的标记可用键盘近似（->），我的写法时原写法也算对 */
+var judgeOk=
+quizJudge("indep","indep").right&&
+quizJudge(" INDEP ","indep").right&&
+!quizJudge("indp","indep").right&&
+!quizJudge("","indep").right&&
+quizJudge("nthng","∅ / nthng").right&&
+quizJudge("∅","∅ / nthng").right&&
+quizJudge("0","∅").right&&
+quizJudge("imp","! / imp").right&&
+quizJudge("！","! / imp").right&&
+quizJudge("b / c","b/c").right&&
+quizJudge("mon","Mon").right&&
+quizJudge("->","→").right&&
+quizJudge("guarant","guarnt","guarant").right&&
+quizJudge("guarnt","guarnt","guarant").via==="main";
+/* DOM：没做完时有输入框+判对错+想不起来、没有任何选项按钮 */
+var domOk=document.querySelectorAll(".quiz .optbtn").length===0&&
+((!!$("quizInput")&&!!$("quizSubmit")&&!!$("quizGiveUp"))||!!$("quizRestart"));
+return judgeOk&&domOk?true:
+{ok:false,note:"判分 "+judgeOk+" / 输入式 DOM "+domOk};
+});
+check("词与标记合并一个列表：交错排、无单独标记区块",function(){
+var back=currentPage,wasHidden=$("dailyMode").hidden;
+switchPage("review");$("dailyMode").hidden=false;
+var grid=$("wordGrid"),cards=grid?grid.children:[];
+var kinds=[];
+for(var i=0;i<cards.length;i++)
+kinds.push(cards[i].classList.contains("scard")?"s":"w");
+var mergedOk=cards.length===12&&kinds.join("")==="wwswwswwswws"&&
+!$("symGrid")&&!$("h-symbols")&&
+($("h-words").textContent.indexOf("标记")!==-1);
+/* 标记卡与词卡同构：含义在前、标记默认遮住（单独点开过的除外） */
+var symOk=true;
+document.querySelectorAll(".scard .sym").forEach(function(a){
+if(hideAbbr&&!revealedSet["s"+a.getAttribute("data-reveal-sym")]&&
+!a.classList.contains("hidden-sym"))symOk=false;
+});
+$("dailyMode").hidden=wasHidden;switchPage(back);
+return mergedOk&&symOk?true:
+{ok:false,note:"交错列表 "+kinds.join("")+" / 标记遮住 "+symOk};
 });
 check("短词不进训练：how/gym 等不出现，强缩写例外保留",function(){
 var inPool={};
