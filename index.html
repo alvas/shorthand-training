@@ -454,8 +454,9 @@ font-size:14px;font-weight:600;padding:8px 2px;min-height:40px;
 }
 .quiz .prompt .mono{font-weight:700}
 .quiz .prompt .qanswer{font-size:26px;color:var(--blue)}
-/* 标记题手画（2026-12-14）：→ ✓ ∅ 打不出来，在画布上用手指画，
-   画完点 ✓ 显示答案对照、自己判对了/不对；字母标记可切打字输入 */
+/* 画板（2026-12-14）：→ ✓ ∅ 这类标记键盘打不出来，在画布上用手指画，
+   画完点 ✓ 显示答案对照、自己判对了/不对；能打字的题只出输入框，
+   要画的题只出画板，按答案自动选，不给切换按钮 */
 .quiz .qdrawwrap{position:relative}
 .quiz .qdraw{display:block;width:100%;height:150px;background:var(--card);
 border:1.5px solid var(--line);border-radius:14px;touch-action:none;cursor:crosshair}
@@ -2405,7 +2406,6 @@ return{round:0,total:0,order:null,cycle:cycle||0,answer:null,orig:null,kind:null
 typed:null,answered:false,score:0,tried:0,wrong:[],done:false,word:null};
 }
 var quiz=freshQuiz(0);
-var quizSymMode="draw"; /* 标记题输入方式：draw 手画（默认，符号打不出来）/ type 打字 */
 var reviewMode="daily"; /* daily 每日训练 / flash 闪卡 / exam 考试 */
 var dayContent=null, dayRev=[]; /* render() 存下当天内容，闪卡与考试从这里出题 */
 var timers={};
@@ -3189,6 +3189,15 @@ if(t===normAbbr(oalts[j]))return{right:true,via:"orig"};
 }
 return{right:false,via:null};
 }
+/* 输入方式按答案自动选（2026-12-14 Qingyun「如果需要打字 显示输入框
+   如果要画标识 显示画板」）：键盘打得出的（字母简写、wt、b/c、<= 这类
+   ASCII）只出输入框；打不出的标记（→ ✓ ∅ °）只出画板手画。
+   答案是「符号 / 字母」双写法时字母能打就打字（∅ / nthng 打 nthng）。 */
+function quizNeedsDraw(answer){
+return !String(answer||"").split(" / ").some(function(alt){
+return /^[\x20-\x7e]+$/.test(alt.trim());
+});
+}
 /* 小测验和每日训练同一个合并列表出题：8 词 + 4 标记一起测，
    一轮 12 题、每项只出一次，顺序洗牌 */
 function renderQuiz(focusInput){
@@ -3203,36 +3212,33 @@ var it=items[quiz.order[quiz.round]];
 quiz.kind=it.kind; quiz.ago=it.x.ago;
 quiz.typed=null; quiz.answered=false; quiz.shownAt=Date.now();
 quiz.drawn=false; quiz.comparing=false;
-var promptHtml, placeholder, ariaLabel, heading, drawMode=false;
+var promptHtml, placeholder, ariaLabel, heading, drawHint;
 if(it.kind==="word"){
 var w=it.x.w;
 quiz.answer=effAbbr(w); quiz.orig=w.abbr; quiz.word=w.word; quiz.zh=w.zh; quiz.target=w;
 promptHtml='<b>'+esc(w.word)+'</b> <span style="color:var(--muted)">（'+esc(w.zh)+'）</span> 的简写是？';
-placeholder="输入你想到的简写"; ariaLabel=w.word+" 的简写";
-heading="小测验 · 输入简写";
+placeholder="输入你想到的简写"; ariaLabel=w.word+" 的简写"; drawHint="在这里画出简写";
+heading=quizNeedsDraw(quiz.answer)?"小测验 · 画出简写":"小测验 · 输入简写";
 }else{
 var sym=it.x.s;
 quiz.answer=sym[0]; quiz.orig=null; quiz.word=sym[1]; quiz.zh=""; quiz.target=sym;
 promptHtml='<b>'+esc(sym[1])+'</b> 的标记是？';
-placeholder="输入你想到的标记"; ariaLabel=sym[1]+" 的标记";
-/* 标记符号键盘打不出来（→ ✓ ∅…），默认手画；切过打字就按打字出，
-   本轮标记题都跟随上次选的方式 */
-drawMode=quizSymMode==="draw";
-heading=drawMode?"小测验 · 画出标记":"小测验 · 输入标记";
+placeholder="输入你想到的标记"; ariaLabel=sym[1]+" 的标记"; drawHint="在这里画出标记";
+heading=quizNeedsDraw(quiz.answer)?"小测验 · 画出标记":"小测验 · 输入标记";
 }
+/* 需要打字只显示输入框，要画标识只显示画板（见 quizNeedsDraw） */
+var drawMode=quizNeedsDraw(quiz.answer);
 var bodyHtml, footerHtml;
 if(drawMode){
 bodyHtml=
 '<div class="qdrawwrap"><canvas class="qdraw" id="quizDraw" '+
 'aria-label="'+esc(ariaLabel)+'，在画布上用手指画出来"></canvas>'+
-'<div class="qdrawhint" id="quizDrawHint">在这里画出标记</div></div>'+
+'<div class="qdrawhint" id="quizDrawHint">'+drawHint+'</div></div>'+
 '<div class="qdrawbar" id="quizDrawBar">'+
 '<button type="button" class="qtool" id="quizDrawClear">清除</button>'+
-'<button type="button" class="qtool" id="quizModeToggle">打字输入</button>'+
 '<span class="qspacer"></span>'+
 '<button type="button" class="nextbtn qsubmit" id="quizDrawSubmit" aria-label="画好了，对照答案">✓</button>'+
 '</div>';
-footerHtml='<button type="button" class="qgiveup" id="quizGiveUp">想不起来，看答案</button>';
 }else{
 bodyHtml=
 '<form class="qform" id="quizForm">'+
@@ -3241,12 +3247,8 @@ bodyHtml=
 'aria-label="'+esc(ariaLabel)+'" />'+
 '<button type="submit" class="nextbtn qsubmit" id="quizSubmit" aria-label="判对错">✓</button>'+
 '</form>';
-footerHtml=it.kind==="sym"
-?'<div class="qdrawbar"><button type="button" class="qgiveup" id="quizGiveUp">想不起来，看答案</button>'+
-'<span class="qspacer"></span>'+
-'<button type="button" class="qtool" id="quizModeToggle">手画标记</button></div>'
-:'<button type="button" class="qgiveup" id="quizGiveUp">想不起来，看答案</button>';
 }
+footerHtml='<button type="button" class="qgiveup" id="quizGiveUp">想不起来，看答案</button>';
 $("quiz").innerHTML=
 '<div class="qhead"><h3>'+heading+'</h3><span class="score">'+quizScoreText()+'</span></div>'+
 '<p class="prompt" id="quizPrompt" aria-live="polite">'+promptHtml+'</p>'+
@@ -3289,8 +3291,6 @@ if(submit){submit.textContent=quizNextLabel();submit.classList.add("next");
 submit.setAttribute("aria-label",quizNextLabel());}
 var giveUpBtn=$("quizGiveUp");
 if(giveUpBtn)giveUpBtn.hidden=true;
-var modeToggle=$("quizModeToggle");
-if(modeToggle)modeToggle.hidden=true;
 /* 手画题想不起来看答案：锁住画布，按钮行换「下一题 / 完成这一轮」 */
 var drawCv=$("quizDraw");
 if(drawCv&&selfRight===undefined){
@@ -3735,7 +3735,7 @@ item.session="daily-"+isoDate(selected);
 logMemory(item);
 }
 document.addEventListener("click",function(e){
-var el=e.target.closest("[data-done],[data-missdone],[data-reveal],[data-reveal-sym],[data-reveal-sent],[data-timer],[data-rate],[data-revgrade],[data-rev],[data-arch],[data-edit-word],[data-wedit-cancel],[data-wedit-restore],#quizGiveUp,#quizRestart,#quizDrawClear,#quizModeToggle,#quizDrawSubmit,#quizSelfRight,#quizSelfWrong,#quizDrawNext");
+var el=e.target.closest("[data-done],[data-missdone],[data-reveal],[data-reveal-sym],[data-reveal-sent],[data-timer],[data-rate],[data-revgrade],[data-rev],[data-arch],[data-edit-word],[data-wedit-cancel],[data-wedit-restore],#quizGiveUp,#quizRestart,#quizDrawClear,#quizDrawSubmit,#quizSelfRight,#quizSelfWrong,#quizDrawNext");
 if(!el)return;
 
 if(el.hasAttribute("data-edit-word")){
@@ -3890,14 +3890,6 @@ return;
 }
 if(el.id==="quizRestart"){quiz=freshQuiz(quiz.cycle+1);renderQuiz(true);return;}
 if(el.id==="quizDrawClear"){clearQuizDraw();return;}
-if(el.id==="quizModeToggle"){
-if(quiz.answered||quiz.comparing)return;
-quizSymMode=quizSymMode==="draw"?"type":"draw";
-var shownAt=quiz.shownAt;
-renderQuiz(quizSymMode==="type");
-quiz.shownAt=shownAt; /* 切换输入方式不重置思考计时 */
-return;
-}
 if(el.id==="quizDrawSubmit"){quizDrawCompare();return;}
 if(el.id==="quizSelfRight"){quizSelfJudge(true);return;}
 if(el.id==="quizSelfWrong"){quizSelfJudge(false);return;}
@@ -6179,22 +6171,28 @@ var hintOk=!inp||inp.getAttribute("enterkeyhint")==="done";
 return btnOk&&blurOk&&hintOk?true:
 {ok:false,note:"✓按钮 "+btnOk+" / 失焦判题 "+blurOk+" / 回车键提示 "+hintOk};
 });
-check("标记题手画：默认画布、画完对照自判、可切打字",function(){
-/* 标记符号打不出来，标记题默认手画：有画布+清除+✓、没有输入框；
-   没画点 ✓ 不进入对照；画了点 ✓ 显示答案+对了/不对自判按钮；
-   切打字后是输入框。测完恢复原测验状态，不记记忆日志 */
-var savedQuiz=quiz,savedHTML=$("quiz").innerHTML,savedMode=quizSymMode;
-var drawOk=false,compareOk=false,typeOk=false;
-try{
+check("打字题出输入框、画标记题出画板（按答案自动选）",function(){
+/* 需要打字只显示输入框（字母简写、wt、b/c、<=），要画标识只显示
+   画板（→ ✓ ∅ °），没有切换按钮；双写法 ∅ / nthng 能打字母就打字。
+   画板题没画点 ✓ 不进入对照，画了点 ✓ 显示答案自己判对了/不对。
+   测完恢复原测验状态，不记记忆日志 */
+var savedQuiz=quiz,savedHTML=$("quiz").innerHTML;
+var ruleOk=false,drawOk=false,compareOk=false,typeOk=false;
 var content=dayContent||getDayContent(selected);
+var savedSym=content.symbols[0];
+try{
+ruleOk=quizNeedsDraw("→")&&quizNeedsDraw("✓")&&quizNeedsDraw("∅")&&
+quizNeedsDraw("°")&&!quizNeedsDraw("wt")&&!quizNeedsDraw("b/c")&&
+!quizNeedsDraw("<=")&&!quizNeedsDraw("∅ / nthng")&&!quizNeedsDraw("habt");
 var items=mergedDayItems(content),symIdx=-1;
 items.forEach(function(it,i){if(it.kind==="sym"&&symIdx<0)symIdx=i;});
 quiz=freshQuiz(0);
 quiz.order=items.map(function(_,i){return i;});
-quiz.round=symIdx;quizSymMode="draw";
+quiz.round=symIdx;
+content.symbols[0]={s:["→","导致；变成","rain → delay"],ago:0};
 renderQuiz();
 drawOk=!!$("quizDraw")&&!!$("quizDrawClear")&&!!$("quizDrawSubmit")&&
-!!$("quizModeToggle")&&!$("quizInput")&&
+!$("quizInput")&&!$("quizModeToggle")&&
 $("quiz").textContent.indexOf("画出标记")!==-1;
 quizDrawCompare(); /* 没画：不许进入对照、不露答案 */
 compareOk=!quiz.comparing&&!$("quizSelfRight");
@@ -6202,13 +6200,15 @@ quiz.drawn=true;quizDrawCompare();
 compareOk=compareOk&&quiz.comparing&&!!$("quizSelfRight")&&!!$("quizSelfWrong")&&
 $("quizPrompt").textContent.indexOf(quiz.answer)!==-1&&
 $("quizDraw").classList.contains("locked");
-quizSymMode="type";renderQuiz();
+content.symbols[0]={s:["wt","等待","wt 5min"],ago:0};
+renderQuiz();
 typeOk=!!$("quizInput")&&!!$("quizSubmit")&&!$("quizDraw")&&
-$("quizModeToggle").textContent.indexOf("手画")!==-1;
-}catch(e){quiz=savedQuiz;$("quiz").innerHTML=savedHTML;quizSymMode=savedMode;throw e;}
-quiz=savedQuiz;$("quiz").innerHTML=savedHTML;quizSymMode=savedMode;
-return drawOk&&compareOk&&typeOk?true:
-{ok:false,note:"手画默认 "+drawOk+" / 对照自判 "+compareOk+" / 切打字 "+typeOk};
+!$("quizModeToggle")&&
+$("quiz").textContent.indexOf("输入标记")!==-1;
+}catch(e){content.symbols[0]=savedSym;quiz=savedQuiz;$("quiz").innerHTML=savedHTML;throw e;}
+content.symbols[0]=savedSym;quiz=savedQuiz;$("quiz").innerHTML=savedHTML;
+return ruleOk&&drawOk&&compareOk&&typeOk?true:
+{ok:false,note:"自动选 "+ruleOk+" / 画板 "+drawOk+" / 对照自判 "+compareOk+" / 输入框 "+typeOk};
 });
 check("词与标记合并一个列表：交错排、无单独标记区块",function(){
 var back=currentPage,wasHidden=$("dailyMode").hidden;
