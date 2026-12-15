@@ -319,12 +319,13 @@ border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44
 .modeswitch button{flex:1;border:0;background:transparent;border-radius:999px;min-height:44px;font-size:15.5px;font-weight:700;color:var(--muted);padding:0 4px}
 .modeswitch button.on{background:var(--blue);color:#fff}
 @media (prefers-color-scheme: dark){.modeswitch button.on{color:#0b1224}}
-/* 闪卡靠底排布（2026-12-15）：复习页撑满滚动区高度，闪卡区占满剩余
-   空间并把进度+卡片+评分按钮压到最底部，拇指够得着，下方不留空白；
-   空白移到模式切换和进度条之间。每日训练/考试内容自然排布不受影响，
-   卡片比剩余空间还高时页面照常滚动，不裁切。 */
+/* 闪卡/考试靠底排布（2026-12-15）：复习页撑满滚动区高度，闪卡区/
+   考试区占满剩余空间并把进度+卡片/题目+选项+评分/下一题按钮压到
+   最底部，拇指够得着，下方不留空白；空白移到模式切换和进度条之间。
+   每日训练内容自然排布不受影响，内容比剩余空间还高时页面照常
+   滚动，不裁切。 */
 #page-review.on{display:flex;flex-direction:column;min-height:100%}
-#flashMode:not([hidden]){flex:1 1 auto;display:flex;flex-direction:column;justify-content:flex-end}
+#flashMode:not([hidden]),#examMode:not([hidden]){flex:1 1 auto;display:flex;flex-direction:column;justify-content:flex-end}
 .modeprog{display:flex;align-items:center;gap:12px;margin:0 2px 10px}
 .modeprog .ptrack{flex:1}
 .flashcard{
@@ -475,11 +476,24 @@ border-radius:var(--radius);padding:13px 15px;
    那排的 ✓ 收键盘，都算确认提交，不用再多按一次。判完 ✓ 原地变「下一题」，
    反馈写回题面行，输入框不动位，再回车就进下一题。 */
 .quiz .qform{display:flex;gap:8px;align-items:stretch}
+.quiz .qinputwrap{position:relative;flex:1;min-width:0;display:flex}
 .quiz .qinput{
-flex:1;min-width:0;font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:17px;
+flex:1;min-width:0;width:100%;font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:17px;
 background:var(--card);color:var(--ink);border:1.5px solid var(--line);
-border-radius:12px;padding:8px 12px;min-height:48px;
+border-radius:12px;padding:8px 46px 8px 12px;min-height:48px;
 }
+/* 输入框右端内嵌 ✕ 清除（同查询，2026-12-15）：没输入/已判题时
+   置灰不可点；点它只清输入，不抢焦点、不自动激活输入状态 */
+.quiz .qclear{
+position:absolute;right:9px;top:50%;transform:translateY(-50%);
+width:30px;height:30px;min-height:30px;border:0;border-radius:50%;padding:0;
+background:var(--blue-soft);color:var(--blue);
+font-size:14px;font-weight:700;line-height:1;
+display:flex;align-items:center;justify-content:center;
+}
+.quiz .qclear:active{background:var(--blue);color:#fff}
+@media (prefers-color-scheme: dark){.quiz .qclear:active{color:#0b1224}}
+.quiz .qclear:disabled{opacity:.42;cursor:default}
 .quiz .qinput::placeholder{font-family:inherit;font-weight:500;font-size:15px;color:var(--faint)}
 .quiz .qinput.right{background:var(--teal-soft);border-color:var(--teal);color:var(--teal)}
 .quiz .qinput.wrong{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
@@ -3304,7 +3318,7 @@ return /^[\x20-\x7e]+$/.test(alt.trim());
    一轮 12 题、每项只出一次，顺序洗牌；方向正反各半交错（dirs，
    种子同顺序，手动重做一轮方向也换）。反向题一律打字：
    看简写输入原词拼写、看标记输入含义，不用画板。 */
-function renderQuiz(focusInput){
+function renderQuiz(){
 if(quiz.done){renderQuizDone();return;}
 var content=dayContent||getDayContent(selected);
 var items=mergedDayItems(content);
@@ -3365,9 +3379,12 @@ bodyHtml=
 }else{
 bodyHtml=
 '<form class="qform" id="quizForm">'+
+'<span class="qinputwrap">'+
 '<input class="qinput" id="quizInput" type="text" placeholder="'+placeholder+'" maxlength="60" '+
 'autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" '+
 'aria-label="'+esc(ariaLabel)+'" />'+
+'<button type="button" class="qclear" id="quizClear" aria-label="清除输入" title="清除输入" disabled>✕</button>'+
+'</span>'+
 '<button type="submit" class="nextbtn qsubmit" id="quizSubmit" aria-label="判对错">✓</button>'+
 '</form>';
 }
@@ -3376,9 +3393,8 @@ $("quiz").innerHTML=
 '<div class="qhead"><h3>'+heading+'</h3><span class="score">'+quizScoreText()+'</span></div>'+
 '<p class="prompt" id="quizPrompt" aria-live="polite">'+promptHtml+'</p>'+
 bodyHtml+footerHtml;
-/* 只在点「下一题 / 重新做一轮」后聚焦（键盘保持弹起、一题接一题）；
-   打开页面和换日期时不自动聚焦，不弹键盘 */
-if(focusInput){var qi=$("quizInput");if(qi)qi.focus();}
+/* 永不自动聚焦输入框（2026-12-15）：打开页面、换日期、下一题、
+   重新做一轮都不自动激活输入状态、不弹键盘，想输入自己点输入框 */
 }
 /* 判一题（输入判对错、想不起来看答案，或手画后自己判对了/不对）：
    记分、记记忆日志，反馈写回题面行，按钮原地变「下一题 / 完成这一轮」。
@@ -3417,6 +3433,7 @@ gaveUp?"X 没想起来。":"X 不对，你写了 "+esc(typed)+"。")+
 (judged.via==="orig"?' <span style="color:var(--muted)">（你的写法）</span>':""));
 var input=$("quizInput");
 if(input){input.classList.add(right?"right":"wrong");input.readOnly=true;}
+var clearBtn=$("quizClear");if(clearBtn)clearBtn.disabled=true;
 var submit=$("quizSubmit");
 if(submit){submit.textContent=quizNextLabel();submit.classList.add("next");
 submit.setAttribute("aria-label",quizNextLabel());}
@@ -3520,7 +3537,7 @@ cancelQuizBlurJudge();
 if(quiz.answered){quizAdvance();return;}
 var qinp=$("quizInput");
 var qval=qinp?String(qinp.value||"").trim():"";
-if(!qval){toast("先输入你想到的"+(quiz.expectLabel||"简写")+"；想不起来点「想不起来，看答案」。");if(qinp)qinp.focus();return;}
+if(!qval){toast("先输入你想到的"+(quiz.expectLabel||"简写")+"；想不起来点「想不起来，看答案」。");return;}
 answerQuiz(qval,false);
 }
 /* 按键盘上方那排的 ✓（Done）只收键盘、失焦，不触发 form submit；
@@ -3548,10 +3565,29 @@ answerQuiz(value,false);
 document.addEventListener("focusin",function(e){
 if(e.target&&e.target.id==="quizInput")cancelQuizBlurJudge();
 });
+/* 输入框内 ✕ 清除（2026-12-15，同查询）：有输入才可用；点它只清
+   输入、不判题、不抢焦点——正在打字时键盘不收起，没在输入时点
+   也不自动激活输入状态。清除后取消失焦延判，免得把清掉的判了 */
+function syncQuizClear(){
+var clear=$("quizClear"),inp=$("quizInput");
+if(clear)clear.disabled=!inp||quiz.answered||!inp.value;
+}
+document.addEventListener("input",function(e){
+if(e.target&&e.target.id==="quizInput")syncQuizClear();
+});
+document.addEventListener("mousedown",function(e){
+if(e.target&&e.target.id==="quizClear")e.preventDefault();
+});
+document.addEventListener("click",function(e){
+if(!e.target||e.target.id!=="quizClear"||quiz.answered)return;
+cancelQuizBlurJudge();
+var inp=$("quizInput");if(inp)inp.value="";
+syncQuizClear();
+});
 function quizAdvance(){
 /* 最后一题答完就停在结果页，不循环回第一题 */
 if(quiz.round+1>=quiz.total){quiz.done=true;renderQuizDone();}
-else{quiz.round++;renderQuiz(true);}
+else{quiz.round++;renderQuiz();}
 }
 
 /* ================= 闪卡与考试（同查词复习的两种模式） =================
@@ -4130,7 +4166,7 @@ var ginput=$("quizInput");
 answerQuiz(ginput?String(ginput.value||"").trim():"",true);
 return;
 }
-if(el.id==="quizRestart"){quiz=freshQuiz(quiz.cycle+1);renderQuiz(true);return;}
+if(el.id==="quizRestart"){quiz=freshQuiz(quiz.cycle+1);renderQuiz();return;}
 if(el.id==="quizDrawClear"){clearQuizDraw();return;}
 if(el.id==="quizDrawSubmit"){quizDrawCompare();return;}
 if(el.id==="quizSelfRight"){quizSelfJudge(true);return;}
@@ -5569,7 +5605,7 @@ return entry;
 }
 document.addEventListener("submit",function(e){
 /* 小测验回忆式：点 ✓ / 键盘回车 ✓ 判一题，判完按钮变「下一题」，
-   再回车/再点就进下一题，键盘不用收起；收键盘失焦也判（见 focusout） */
+   再点就进下一题（不自动聚焦下一题的输入框）；收键盘失焦也判（见 focusout） */
 if(e.target.id==="quizForm"){
 e.preventDefault();
 quizSubmitAction();
@@ -6155,7 +6191,10 @@ $("lookupInput").addEventListener("blur",function(){setTimeout(syncKb,60);});
    - 闪卡左右滑 + 靠底排布（2026-12-15）：翻开答案后左滑=不记得、
      右滑=记得（与按钮左右一致，按钮保留），拖动跟手倾斜显印章、
      滑不够弹回、上下滑仍滚页面；卡片和评分按钮压到屏幕底部
-     拇指够得着，下方不再留大片空白 */
+     拇指够得着，下方不再留大片空白
+   - 考试靠底 + 输入不自动激活 + ✕ 清除（2026-12-15）：考试题目/
+     选项/下一题同闪卡压到屏幕底部；小测验下一题/重做不自动聚焦
+     输入框、不弹键盘；输入框内嵌 ✕ 清除（同查询），点它不抢焦点 */
 $("runSelfCheck").addEventListener("click",function(){
 var results=[];
 function check(name,fn){
@@ -6884,7 +6923,55 @@ switchPage(back);
 $("scrollWrap").scrollTop=savedScroll;
 return verdictOk&&domOk&&geoOk?true:{ok:false,note:note};
 });
+check("考试靠底、小测验不自动聚焦、输入框内 ✕ 只清输入",function(){
+/* 考试：临时切到考试模式，最后一项（选项/下一题）贴底部栏上方，
+   下方无大片空白；测完恢复原页面/模式/会话，不答题、不记日志 */
+var back=currentPage,savedMode=reviewMode,savedExam=examState,
+savedDailyHidden=$("dailyMode").hidden,savedExamHidden=$("examMode").hidden,
+savedFlashHidden=$("flashMode").hidden,savedScroll=$("scrollWrap").scrollTop,
+savedExamHTML=$("examMode").innerHTML,geoOk=false,note="";
+try{
+switchPage("review");
+reviewMode="exam";
+$("dailyMode").hidden=true;$("flashMode").hidden=true;$("examMode").hidden=false;
+startExam();
+var opts=$("examMode").querySelectorAll("[data-exam-opt]");
+var last=opts[opts.length-1].getBoundingClientRect();
+var tabs=document.querySelector("nav.tabs").getBoundingClientRect();
+var gap=tabs.top-last.bottom;
+geoOk=opts.length>0&&gap>=-1&&gap<=24;
+note="选项距底部栏 "+Math.round(gap)+"px";
+}catch(err){note=String(err&&err.message||err);}
+examState=savedExam;$("examMode").innerHTML=savedExamHTML;
+reviewMode=savedMode;
+$("dailyMode").hidden=savedDailyHidden;$("examMode").hidden=savedExamHidden;
+$("flashMode").hidden=savedFlashHidden;
+switchPage(back);$("scrollWrap").scrollTop=savedScroll;
+/* 小测验：重渲染（下一题/重做走的同一条路）不自动聚焦输入框；
+   输入框内 ✕ 有输入才可用，点它清掉输入且不把焦点抢过去。
+   当前是画板题/已做完时没有输入框，只验不自动聚焦这一半 */
+var savedQuiz=Object.assign({},quiz),savedHTML=$("quiz").innerHTML,focusOk=true,clearOk=true;
+try{
+if($("quizInput")&&!quiz.answered){
+var inp=$("quizInput"),clear=$("quizClear");
+clearOk=!!clear&&clear.textContent.trim()==="✕"&&clear.disabled;
+inp.value="habt";inp.dispatchEvent(new Event("input",{bubbles:true}));
+clearOk=clearOk&&!clear.disabled;
+clear.click();
+clearOk=clearOk&&inp.value===""&&clear.disabled&&
+document.activeElement!==inp;
+}
+if(document.activeElement&&document.activeElement.blur)
+document.activeElement.blur();
+renderQuiz();
+focusOk=document.activeElement!==$("quizInput");
+}catch(err){note=note+" / "+String(err&&err.message||err);focusOk=false;}
+quiz=savedQuiz;$("quiz").innerHTML=savedHTML;
+return geoOk&&focusOk&&clearOk?true:
+{ok:false,note:note+" / 不自动聚焦 "+focusOk+" / ✕清除 "+clearOk};
+});
 var manual=[
+"真机：考试题目和选项靠屏幕底部、拇指够得着；小测验下一题不自动弹键盘，点输入框才激活，输入框内 ✕ 点一下清掉且键盘不收起",
 "真机：闪卡点开答案后左滑=不记得、右滑=记得，滑不够弹回，上下滑页面照常滚动；卡片和评分按钮靠屏幕底部、拇指够得着",
 "真机：在句子速记框打拼音，候选栏有中文候选词可选",
 "真机：查询页点键盘放大镜，能查询且键盘自动收起；空输入时键盘不收",
