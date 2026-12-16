@@ -710,6 +710,16 @@ nav.tabs button.on{color:var(--blue)}
 .setcard h3{margin:0 0 6px;font-size:16px}
 .setcard p{margin:0 0 10px;color:var(--muted);font-size:14.5px;line-height:1.6}
 .setbtns{display:flex;gap:8px;flex-wrap:nowrap}
+.langswitch{margin-bottom:0}
+html[lang="en"] .curve{font-size:12px;gap:3px}
+html[lang="en"] .curve .step{padding:3px 5px}
+html[lang="en"] .sechead h2{font-size:18px}
+html[lang="en"] .hero h1{white-space:normal}
+html[lang="en"] .dateline{font-size:13px}
+html[lang="en"] .hero h1{font-size:20px}
+html[lang="en"] .lactions .actbtn{font-size:12.5px;padding:6px 2px}
+html[lang="en"] .histsearchrow select{font-size:13px;padding:0 10px}
+.setcard .langswitch button{min-height:44px}
 .setbtns>*{flex:1;white-space:nowrap}
 /* 回归自检结果 */
 .selfcheck{list-style:none;margin:13px 0 0;padding:0;display:none}
@@ -912,6 +922,15 @@ body{background:#fff}
 
 <!-- ============ 设置 ============ -->
 <div class="page" id="page-settings">
+<div class="setcard" id="langCard">
+<h3>界面语言 / Language</h3>
+<p>选择界面显示中文还是英文，记住你的选择，下次打开还是这个语言。Choose Chinese or English for the interface — your choice is remembered next time you open the app.</p>
+<div class="modeswitch langswitch" role="group" aria-label="界面语言 / Interface language">
+<button type="button" id="langZh" class="on" aria-pressed="true">中文</button>
+<button type="button" id="langEn" aria-pressed="false">English</button>
+</div>
+</div>
+
 <div class="setcard">
 <h3>GitHub 同步（和查词复习共用一个仓库）</h3>
 <p>查过的简写和记忆日志同步到查词复习共用的私有仓库 <strong>alvas/word-review-data</strong>，存成 <code>shorthand.json</code>（查词是 <code>records.json</code>，互不覆盖）。令牌用同一个，粘贴到下面即可；只保存在这台设备，不会上传，保存后不显示，更换时点「编辑」。</p>
@@ -1024,6 +1043,320 @@ body{background:#fff}
 
 <script>
 "use strict";
+
+/* ================= 界面语言（中文 / English，2026-12-15） =================
+   设置里选中文或英文，默认中文，选择记在本机 localStorage，每次打开
+   按上次的选择显示。实现：词典 + 模式把界面文案翻成英文，动态渲染的
+   内容由 MutationObserver 跟着翻；原文存在 WeakMap 里，切回中文原样
+   恢复，不用刷新页面。学习内容本身（词义、例句、标记含义）不在词典
+   里，两种语言下都照原样显示。两个 app 同一套做法。 */
+var UI_LANG_KEY="shorthand-ui-lang";
+var uiLangPref="zh", uiLang="zh";
+try{var _savedLang=window.localStorage.getItem(UI_LANG_KEY);
+if(_savedLang==="en"||_savedLang==="zh")uiLangPref=_savedLang;}catch(e){}
+var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+var I18N={"复习":"Review","界面语言中英文切换：设置里可选、默认中文、选择记住、切英文界面变英文且可切回":"UI language zh/en switching: selectable in Settings, Chinese by default, choice remembered, English switches the UI and back","的简写是？":"— what's its shorthand?","是哪个词的简写？输入原词拼写":"— which word is this shorthand for? Type the original spelling","这个标记是什么意思？":"— what does this mark mean?","的标记是？":"— what's its mark?","今日复习 · 先":"Review · ","回忆":"recall first","，再对照":", then compare","今日速记 · 写得":"Shorthand · write ","快":"fast","，抓得":", catch the ","准":"point","我的写法：":"My form:","词库固定写法：":"Fixed word-bank form:","高频固定写法：":"High-frequency fixed form:","短词原样写：":"Short word, write as-is:","去元音骨架：":"Vowel-drop skeleton:","保留首元音骨架：":"First-vowel skeleton:","纯辅音骨架：":"Consonant-only skeleton:","词首截断：":"Head truncation:","只写词根：":"Root only:","复合词拆开：":"Split the compound:","中文简记：":"Chinese shorthand:","短语逐词缩写：":"Phrase, word by word:","· 已划掉":"· crossed out","已划掉":"Crossed out","例：":"Example:","查询":"Look up","记录":"Records","设置":"Settings","每日训练":"Daily","闪卡":"Flashcards","考试":"Exam","小测验":"Quiz","← 前一天":"← Prev","前一天":"Previous day","回到今天":"Today","后一天 →":"Next →","后一天":"Next day","选择日期查看那天的训练":"Pick a date to see that day's training","复习模式":"Review mode","今日进度":"Progress","主导航":"Main navigation","关闭提示":"Dismiss","今日新词与标记":"New words & marks","单词与标记回忆":"Words & marks","先想，再点开":"Think, then tap","先说，再点开":"Say it, then tap","显示简写":"Show shorthand","遮住简写":"Hide shorthand","句子速记":"Sentence shorthand","句子重练":"Sentence re-practice","读一遍 → 计时写 → 对照":"Read → write → compare","练过的句子，计时再写一遍":"Timed, once more","间隔复习":"Spaced review","混合抽查":"Mixed spot-check","先读出原词，再点开":"Read aloud, then tap","复习间隔":"Review intervals","记忆曲线":"Memory curve","抽查":"Spot-check","短期 7 天":"Short 7d","中期 28 天":"Mid 28d","长期 84 天":"Long 84d","1 天前":"1d ago","3 天前":"3d ago","7 天前":"7d ago","14 天前":"14d ago","短期复习":"Short-term review","中期复习":"Mid-term review","长期复习":"Long-term review","过去一周":"Past week","过去四周":"Past four weeks","过去十二周":"Past twelve weeks","今天 ·":"Today ·","今天":"Today","周日":"Sun","周一":"Mon","周二":"Tue","周三":"Wed","周四":"Thu","周五":"Fri","周六":"Sat","今日训练全部完成，睡前再快速读一遍简写就好。":"Today's training is done — one quick read-through of the shorthand before bed is enough.","今日技巧 · 去元音：":"Today's tip · Drop vowels:","写长词时先在心里删掉 a e i o u，只写辅音骨架。读不回来说明删过头，补回一个元音。":"For long words, mentally delete a e i o u and write only the consonant skeleton. If you can't read it back, you deleted too much — put one vowel back.","今日技巧 · 只记实词：":"Today's tip · Content words only:","听句子时只抓名词、动词、数字和时间，the、is、a 全部跳过，速度立刻翻倍。":"When listening, catch only nouns, verbs, numbers and times; skip the, is, a entirely and your speed doubles.","今日技巧 · 一两笔原则：":"Today's tip · One-or-two-strokes rule:","nothing 写 ∅、different 写 !=，因为用 b/c，电话用 ph，邮件用 eml；有符号就只写符号，不画图标，画图标比写字还慢。":"Write nothing as ∅, different as !=, because as b/c, phone as ph, email as eml. If a symbol exists, write only the symbol — never draw icons; drawing is slower than writing.","今日技巧 · 数字优先：":"Today's tip · Numbers first:","一句话里最不能错的是数字和时间，听到先写下来，其余内容后补。":"Numbers and times are what you can least afford to get wrong — write them down first, fill in the rest after.","今日技巧 · 固定写法：":"Today's tip · One fixed form:","同一个词永远同一种简写。写法飘忽，复习时就读不回来。":"Always write the same word the same way. If the form drifts, you won't be able to read it back at review time.","今日技巧 · 抓转折：":"Today's tip · Catch the turn:","but、although、然而 后面的内容往往是重点，听到转折词立刻竖起耳朵。":"What follows but / although / 然而 is usually the point — perk up as soon as you hear a contrast word.","今日技巧 · 当天复习：":"Today's tip · Same-day review:","睡前把今天的简写快速读一遍原词，一分钟顶明天十分钟。":"Before bed, quickly read today's shorthand back into full words — one minute tonight beats ten tomorrow.","短期复习日 · 不学新词：":"Short-term review day · no new words:","新学的内容头几天忘得最快，所以满一周的这一天整天用来回忆。先自己想出简写，卡住再点开——想的过程本身就在加固记忆。":"New material fades fastest in the first days, so the one-week mark is a full day of recall. Recall the shorthand yourself first; tap to reveal only when stuck — the effort itself strengthens the memory.","中期复习日 · 不学新词：":"Mid-term review day · no new words:","满四周了，今天把过去一个月学过的分层抽出来过一遍。隔了几周还能想起来的，才算真的记住；想不起的，正好今天补上。":"Four weeks in — today samples the past month in layers. What you can still recall after weeks is truly learned; what you can't gets patched today.","长期复习日 · 不学新词：":"Long-term review day · no new words:","满十二周，今天抽查近三个月的内容。隔这么久还能写得出的简写，已经变成习惯；漏掉的会在后面的复习里再遇到。":"Twelve weeks in — today spot-checks the last three months. Shorthand you can still write after this long has become habit; the gaps will come round again in later reviews.","我的写法":"My form","速写标记":"Shorthand mark","练过了":"Practiced","想起来了":"Recalled it","写三遍了":"Wrote it 3×","写出来了":"Wrote it","没想起":"Couldn't recall","记得":"Remember","不记得":"Forgot","✓ 已练":"✓ Done","点开看简写":"Tap to reveal shorthand","点开看标记":"Tap to reveal mark","改成我的写法":"Change to my form","编辑这个简写，改成我的写法":"Edit this shorthand — make it my form","改成你想要的写法，保存后下次都按这个写":"Change it to the form you want; it'll be used from now on","保存":"Save","取消":"Cancel","恢复原写法":"Restore original","简写":"Shorthand","没想起的已记下来，记忆分析里会重点盯它。":"Logged as forgotten — memory analysis will keep an eye on it.","中文":"Chinese","关键词":"Keywords","参考简写":"Reference shorthand","一句话重点":"One-line takeaway","在这里用简写记下关键词…":"Jot the keywords in shorthand here…","30 秒计时":"30s timer","对照参考":"Compare with reference","收起参考":"Hide reference","抓住了重点":"Got the point","漏了重点":"Missed the point","时间到":"Time's up","30 秒到，点「对照参考」看看漏了什么。":"30 seconds up — tap “Compare with reference” to see what you missed.","漏了重点已记下来，记忆分析里会看句子是不是弱项。":"Logged as missed — memory analysis will check whether sentences are a weak spot.","草稿纸":"Scratch pad","把今天的简写各写三遍":"Write each form 3 times","速写练习区":"Writing practice area","开始手写":"Start writing","锁定草稿纸":"Lock pad","清空":"Clear","手写练习画布，默认锁定，点开始手写后才能画":"Handwriting canvas, locked by default — tap Start writing to draw","手写练习画布，手写已激活":"Handwriting canvas, writing active","小测验 · 本轮完成":"Quiz · Round complete","完成这一轮":"Finish round","下一题":"Next question","重新做一轮":"Do another round","想不起来，看答案":"Can't recall — show answer","输入你想到的简写":"Type the shorthand you recall","输入你想到的标记":"Type the mark you recall","输入原词（英文拼写）":"Type the original word (English spelling)","输入这个标记的含义":"Type what this mark means","在这里画出简写":"Draw the shorthand here","在这里画出标记":"Draw the mark here","小测验 · 看简写想原词":"Quiz · Shorthand → word","小测验 · 画出简写":"Quiz · Draw the shorthand","小测验 · 输入简写":"Quiz · Type the shorthand","小测验 · 看标记想含义":"Quiz · Mark → meaning","小测验 · 画出标记":"Quiz · Draw the mark","小测验 · 输入标记":"Quiz · Type the mark","清除输入":"Clear input","判对错":"Check answer","画好了，对照答案":"Done drawing — compare with answer","✓ 答对了。":"✓ Correct.","X 没想起来。":"✗ Couldn't recall.","（你的写法）":"(your form)","先在画布上画出标记；想不起来点「想不起来，看答案」。":"Draw the mark on the canvas first; if you can't recall it, tap “Can't recall — show answer”.","和你画的一样吗？":"Does it match what you drew?","不对":"Not right","对了 ✓":"Got it ✓","手画的没对上":"Hand-drawn, didn't match","没想起来":"Couldn't recall","闪卡完成":"Flashcards done","再来一轮":"Another round","去考试":"Go to exam","点开看答案":"Tap to reveal answer","想好了点卡片看答案":"Tap the card when you're ready to see the answer","左滑 · 稍后再出现":"Swipe left · comes back later","右滑 · 下一张":"Swipe right · next card","看简写想原词":"Shorthand → recall the word","先想简写":"Recall the shorthand first","速写标记 · 看标记想含义":"Mark · mark → meaning","速写标记 · 先想标记":"Mark · recall the mark first","速写标记 · 这个含义用哪个标记？":"Mark · which mark means this?","速写标记 · 这个标记是什么意思？":"Mark · what does this mark mean?","单词 · 选出正确简写":"Word · pick the right shorthand","简写 · 选出原词":"Shorthand · pick the original word","再考一次":"Retake exam","去闪卡":"Go to flashcards","看成绩":"See score","✓ 答对了 ·":"✓ Correct ·","X 不对 ·":"✗ Wrong ·","输入英文单词或中文词查简写":"Type an English or Chinese word to look up its shorthand","输入英文或中文词":"Type an English or Chinese word","清除输入和结果":"Clear input and result","最近查过":"Recent lookups","词库已有":"In word bank","词库固定写法":"Fixed word-bank form","高频固定写法":"High-frequency fixed form","按规则现造":"Generated by rule","短语逐词缩写":"Phrase, word by word","中文查询":"Chinese lookup","其他写法，点哪个就用哪个：":"Other forms — tap one to use it:","推荐":"Recommended","词库里相近的词：":"Similar words in the bank:","编辑简写":"Edit shorthand","复制简写":"Copy shorthand","去草稿纸写三遍":"Write 3× on pad","中文简记":"Chinese shorthand","英文简写":"English shorthand","用这个选定 · 划掉淘汰":"Use this to pick · cross out to eliminate","点英文词看详情 · 用这个选定 · 划掉淘汰":"Tap a word for details · Use this to pick · cross out to eliminate","中文简记和英文简写候选都在下面。知道哪个不好就点「划掉」淘汰，剩下的还是候选，慢慢挑；点「用这个」选定。笔数是大概数，自己看着选。":"Chinese and English shorthand candidates are below. Cross out the ones you don't like — the rest stay as candidates, no rush; tap “Use this” to pick. Stroke counts are rough estimates; judge for yourself.","已选":"Chosen","用这个":"Use this","划掉":"Cross out","恢复":"Restore","词库里没找到对应的英文简写。想用英文的话，在下面输入英文词，我按规则现造候选。":"No matching English shorthand in the word bank. To use English, type the English word below and candidates will be generated by rule.","还没选定写法。候选在查询页，知道哪个不好就划掉，剩下的慢慢挑。":"No form chosen yet. Candidates are on the lookup page — cross out the bad ones and pick from what's left.","拼音首字母":"Pinyin initials","一字一字母，多音字核对":"One letter per character — check polyphonic characters","首字":"First character","一眼读回":"Reads back at a glance","前两字":"First two characters","原字":"Original character","本身就一个字":"Already a single character","（候选都划掉了）":"(all candidates crossed out)","短词原样写":"Short word, write as-is","4 个字母以内，原样写最清楚，不必硬缩。":"Four letters or fewer — writing it in full is clearest; don't force a shortening.","去元音骨架":"Vowel-drop skeleton","删掉元音，只留辅音骨架。":"Delete the vowels, keep the consonant skeleton.","保留首元音骨架":"First-vowel skeleton","删掉多数元音，只留第一个元音，读得回来。":"Delete most vowels, keep the first one so it still reads back.","纯辅音骨架":"Consonant-only skeleton","元音全删，只留辅音，写得最快。":"Delete all vowels, consonants only — fastest to write.","词首截断":"Head truncation","长词只写开头几个字母，靠上下文补全。":"Write only the first few letters of a long word; context fills in the rest.","只写开头五个字母，靠上下文补全。":"Write only the first five letters; context fills in the rest.","只写开头六个字母，靠上下文补全。":"Write only the first six letters; context fills in the rest.","只写词根":"Root only","复合词拆开":"Split the compound","你自己定的写法。以后每日训练、间隔复习、闪卡、考试和再查这个词，都按这个写，不会被自动生成的写法覆盖。":"Your own chosen form. Daily training, spaced review, flashcards, exams and future lookups will all use it — auto-generated forms won't overwrite it.","词库里已有固定写法，每天轮换和间隔复习里也会出现，照这个写就行。":"Already a fixed form in the word bank; it also shows up in daily rotation and spaced review — just write it this way.","这个词在词库里没有简写，照原样写就行，拿来练没意义，所以不进每日训练。":"This word has no shorthand in the bank — write it in full. Practicing it would be pointless, so it stays out of daily training.","这个词只有两三个字母，本身就够短，照原样写就行，所以不进每日训练；只有 why→y、you→u、see→c、at→@ 这类经典强缩写才值得练。":"Only two or three letters — already short enough to write in full, so it stays out of daily training. Only classic strong abbreviations like why→y, you→u, see→c, at→@ are worth practicing.","天天出现的词，固定一个写法，永远不变，复习时才读得回来。":"A word you see every day gets one fixed form that never changes, so you can read it back at review time.","逐词缩写拼起来，有符号的词只写符号（如 nothing → ∅）。真写句子时，冠词和助动词可以直接省掉，只留实词。":"Built word by word; words with symbols use the symbol only (e.g. nothing → ∅). In real notes, drop articles and auxiliaries and keep only content words.","先输入一个词，中文或英文都可以。":"Type a word first — Chinese or English both work.","简写不能为空，写一个你想要的写法。":"Shorthand can't be empty — write the form you want.","简写太长了，控制在 60 个字符以内。":"Too long — keep shorthand within 60 characters.","已从记录里删除。":"Deleted from records.","简写已复制。":"Shorthand copied.","在草稿纸把这个简写写三遍，点「开始手写」激活。":"Write this shorthand three times on the pad — tap “Start writing” to activate it.","词 / 标记":"Words / marks","查过的简写":"Looked-up shorthand","首次回忆正确率":"First-recall accuracy","记录视图":"Records view","词表":"Word list","记忆分析":"Memory analysis","搜索词、标记或简写…":"Search words, marks or shorthand…","搜索词表":"Search word list","词表排序":"Sort word list","最近的":"Most recent","练查最多":"Most practiced","最容易忘":"Most forgotten","复制记录":"Copy records","清空记录":"Clear records","历史归档":"History archive","最近 7 天 · 点任意一天回去复习":"Last 7 days · tap a day to review it","历史归档：一次显示七天，用下面按钮往前或往后翻页，点任意一天回去复习":"History archive: seven days at a time; use the buttons below to page back or forward, tap a day to review it","← 更早 7 天":"← Earlier 7 days","往前翻页，看更早七天":"Page back to the earlier seven days","最近 7 天 →":"Last 7 days →","往后翻页，回最近七天":"Page forward to the last seven days","每次训练、考试的结果自动记下来":"Every training and exam result is logged automatically","还没有记录：查过的简写、练过的词和标记都会记在这里。":"No records yet: looked-up shorthand and practiced words/marks will be kept here.","还没选定写法":"No form chosen yet","自己定的写法":"Your own form","练过":"Practiced","编辑":"Edit","删除":"Delete","记录已复制，可以粘贴到笔记里保存。":"Records copied — paste them into your notes to keep.","记录已清空。":"Records cleared.","单词":"Word","间隔复习卡":"Spaced-review card","句子":"Sentence","词 → 简写":"Word → shorthand","简写 → 词":"Shorthand → word","含义 → 标记":"Meaning → mark","标记 → 含义":"Mark → meaning","句子抓重点":"Sentence takeaway","中文 → 简记":"Chinese → shorthand","重查遗忘":"Re-lookup forgetting","当天":"Same day","隔 1 天":"1 day later","隔 2–3 天":"2–3 days later","隔 4–7 天":"4–7 days later","隔 8–14 天":"8–14 days later","隔 15 天+":"15+ days later","长词 9 字母+":"Long words, 9+ letters","短词":"Short words","有符号":"With symbol","纯字母":"Letters only","自动·词库":"Auto / word bank","第 1 次测":"1st test","第 2 次测":"2nd test","第 3 次测":"3rd test","第 4 次+":"4th+ test","容易忘的":"Easiest to forget","按忘的次数排，先攻这些":"Ranked by times forgotten — attack these first","按间隔":"By interval","隔多久开始忘":"How long before you start forgetting","按类型与方向":"By type & direction","难度特征":"Difficulty features","复习频率":"Review frequency","第几次测还记得":"Still remembered on which test","最近 14 天":"Last 14 days","每天首次回忆正确率":"Daily first-recall accuracy","看出的规律":"Patterns spotted","没记录":"No record","复制分析报告":"Copy analysis report","清空记忆日志":"Clear memory log","确定清空？再点一次":"Sure? Tap again to clear","记忆日志已清空，之后的结果重新开始记。":"Memory log cleared — new results start fresh.","分析报告已复制，可以粘贴给 Muse 一起看规律。":"Analysis report copied — paste it to Muse to look at the patterns together.","还没有记忆结果。":"No memory results yet.","从现在开始，闪卡的记得/不记得、考试和小测验的对错、句子抓没抓住重点、间隔复习卡的记得/没想起，都会自动记下来；以前查过的词或简写又手动查一遍，也记一次遗忘。攒几天这里就能看出：哪些容易忘、隔多久开始忘、是方向还是难度的问题。":"From now on, flashcard remember/forgot, exam and quiz right/wrong, sentence takeaways, and spaced-review recalls are all logged automatically; manually re-looking-up a word or shorthand you've seen before also logs one forgetting event. After a few days this shows what you forget, how long before you forget it, and whether it's a direction or difficulty problem.","正确率只算每个条目每天第一次回忆，同一天重试答对不算记住；":"Accuracy counts only each item's first recall of the day; same-day retries don't count as remembered. ","以前查过/练过的词或简写又手动查，每次记一次遗忘（10 分钟内重复提交、点最近查过浏览不记）；":"Manually re-looking-up a previously seen word/shorthand logs one forgetting event each time (repeat submissions within 10 minutes and browsing recent lookups don't count). ","括号里是样本次数，次数太少的分组别太当真。":"Numbers in parentheses are sample sizes — don't over-read small groups. ","日志随 GitHub 同步保存在 shorthand.json 里，换手机不丢。":"The log syncs via GitHub in shorthand.json, so it survives a phone change.","重复测确实在把记忆垫牢，坚持间隔复习。":"Repeated testing really is firming up memory — keep up the spaced review.","重复测没有明显变牢，说明只是在看答案；下次先自己想出声再翻卡。":"Repeated testing isn't firming things up, which suggests just looking at answers; next time recall out loud before flipping.","忘了的词恢复得慢：当天睡前和次日各再测一次，别等下一轮间隔。":"Forgotten items recover slowly: retest before bed and again next day instead of waiting for the next interval.","忘了之后补测一次基本能救回来，继续这样。":"One retest after forgetting mostly rescues it — keep doing that.","GitHub 同步（和查词复习共用一个仓库）":"GitHub sync (shared repo with Word Review)","查过的简写和记忆日志同步到查词复习共用的私有仓库":"Looked-up shorthand and the memory log sync to the private repo shared with Word Review,","，存成":"as","（查词是":"(Word Review uses","，互不覆盖）。令牌用同一个，粘贴到下面即可；只保存在这台设备，不会上传，保存后不显示，更换时点「编辑」。":"; they never overwrite each other). Use the same token — paste it below. It stays on this device only, is never uploaded, and isn't shown after saving; tap “Edit” to replace it.","私有仓库（用户名/仓库名）":"Private repo (owner/repo)","GitHub 访问令牌（token，和查词复习同一个）":"GitHub access token (same one as Word Review)","已保存 ••••••••":"Saved ••••••••","粘贴令牌，只存在这台手机里":"Paste token — stored only on this phone","粘贴新令牌，保存后不显示":"Paste new token — hidden after saving","GitHub 访问令牌":"GitHub access token","速记记录文件名":"Shorthand records file name","保存并同步":"Save & sync","立即同步":"Sync now","断开同步":"Disconnect sync","第一次用？仓库和令牌这样准备（只需一次）":"First time? Set up the repo and token like this (once only)","仓库":"The repo","已经建好并默认填在上面，就是查词复习同步用的那个，不用新建，也不用重填。":"is already created and pre-filled above — it's the one Word Review syncs to, so no need to create or re-enter anything.","令牌直接复用查词复习的那个：它授权的就是这个仓库，速记记录写进同一仓库的":"Reuse the Word Review token: it already authorizes this repo, and shorthand records go into the same repo's","，权限够用。如果还没生成过：打开":", so the permissions are enough. If you haven't generated one yet: open","生成访问令牌":"Generate access token","（Fine-grained token），Repository access 选":"(fine-grained token), set Repository access to","，只勾":"and check only","；Permissions 里把":"; under Permissions set","设为":"to","；过期时间选长一点（比如 1 年），点 Generate token 并复制——这一个令牌两个 app 共用。":"; pick a long expiry (e.g. 1 year), click Generate token and copy it — this one token serves both apps.","回到这里，粘贴令牌，点「保存并同步」。看到「已同步」就好了，之后查询、编辑、删除都会自动同步，不用再管。":"Come back here, paste the token and tap “Save & sync”. Once it says “Synced”, lookups, edits and deletions sync automatically.","令牌到期后同步会报错，到 GitHub 重新生成一个，两个 app 里各粘贴一次即可，记录不会丢。":"When the token expires, sync will error — generate a new one on GitHub and paste it into both apps; records won't be lost.","生成一键设置链接":"Generate one-tap setup link","一键设置链接":"One-tap setup link","复制链接":"Copy link","隐藏并清除":"Hide & clear","复制与导出":"Copy & export","复制今日训练粘贴到笔记里；导出全部把每天的训练、词库、句子、速写标记、规则和你的查找记录打包成一个 Markdown 文件备份。":"Copy today's training to paste into notes; Export all bundles daily training, the word bank, sentences, marks, rules and your lookup records into one Markdown backup file.","复制今日训练":"Copy today's training","复制今日复习":"Copy today's review","导出全部":"Export all","回归自检":"Regression self-check","改版后跑一遍，确认以前修过的 bug 没回来：中文输入法候选栏、底部栏遮挡、输入框清除、键盘搜索收键盘等。自动项当场判定，最后几项要真机手动确认。":"Run after an update to confirm old bugs haven't come back: Chinese IME candidate strip, bottom-bar overlap, input clearing, keyboard search dismissing, and more. Automatic items are judged on the spot; the last few need manual confirmation on a real phone.","运行自检":"Run self-check","简写规则速查":"Shorthand rules","遇到没学过的词，现场自己造":"Coin new words on the spot","每天十分钟就够":"Ten minutes a day is enough","平时学新词：新词读两遍、标记写三遍、四句计时速记、复习卡全部翻一遍。每 7 天整天复习不学新词，满 28 天中期复习、满 84 天长期复习——先回忆再对照，间隔越拉越长，还能想起来的才算记住。":"Normal days learn new words: read new words twice, write marks three times, four timed sentences, flip through all review cards. Every 7 days is a full review day with no new words; 28 days is mid-term review, 84 days long-term — recall first, then compare. The longer the interval you can still recall across, the more truly it's learned.","去元音，留骨架":"Drop vowels, keep the skeleton","长词删掉元音，只留辅音，读音在脑子里补。":"Delete vowels from long words, keep consonants, and supply the sound in your head.","词尾打包":"Pack the ending","常见词尾固定缩法：-tion、-ing、-ment、-ness 一律打包。":"Common endings get fixed shortenings: -tion, -ing, -ment, -ness are always packed.","高频词固定简写":"Fixed forms for frequent words","天天出现的词给它一个专属写法，永远不变。":"Give everyday words their own dedicated form that never changes.","一两笔原则":"One-or-two-strokes rule","只用键盘上有的简单符号或字母简写；要描画的图标一律不用。有现成符号的词先写符号，字母简写只作备查，不用写全。":"Only simple keyboard symbols or letter shorthand — never icons you'd have to draw. If a word has a ready symbol, write the symbol; the letter form is just a backup reference.","只记实词":"Content words only","冠词、助动词全丢，只留名词、动词、数字、时间。":"Drop all articles and auxiliaries; keep nouns, verbs, numbers and times.","没简写不练":"No shorthand, no practice","简写就是原词本身的、两三个字母的短词，照原样写，不进训练；引号、括号这类普通标点也不算速记。只有真缩短了的写法和经典强缩写（一笔符号、同音单字母、数字）才练。":"Words whose shorthand is the word itself, and two-to-three-letter short words, are written in full and stay out of training; ordinary punctuation like quotes and brackets isn't shorthand either. Only genuinely shortened forms and classic strong abbreviations (one-stroke symbols, homophone letters, numbers) get practiced.","grandson · how · gym 照写 · why → y · you → u · see → c · at → @ · for → 4":"grandson · how · gym in full · why → y · you → u · see → c · at → @ · for → 4","数字原样记":"Numbers verbatim","数字和时间最容易记错，照抄不缩，单位缩写。":"Numbers and times are easiest to get wrong — copy them exactly, abbreviate only the unit.","中文候选栏不显示？":"Chinese candidate strip not showing?","这个桌面图标是全屏 Web App 模式打开的，iOS 在这种模式下拼音候选栏会空白（查词复习之前同一个 bug），在 Safari 里打开就正常。修法：删掉这个桌面图标 → 用 Safari 打开本页 → 分享 →「添加到主屏幕」，把「作为网页 App 打开」关掉再添加。已同步到 GitHub 的查询记录不受影响；新图标里需要在「设置 → GitHub 同步」重新粘贴一次令牌（或用一键设置链接）。":"This home-screen icon opens in fullscreen Web App mode, where iOS blanks the pinyin candidate strip (the same bug Word Review had); opening in Safari works fine. Fix: delete this icon → open this page in Safari → Share → “Add to Home Screen”, with “Open as Web App” turned off. Lookup records already synced to GitHub are unaffected; in the new icon you'll need to paste the token once more under Settings → GitHub sync (or use a one-tap setup link).","已复制，可以粘贴到笔记里。":"Copied — paste it into your notes.","复制失败，请长按页面手动选取。":"Copy failed — long-press the page to select manually.","导出失败，请换个浏览器再试一次。":"Export failed — try again in another browser.","正在和 GitHub 同步…":"Syncing with GitHub…","令牌无效或权限不够，检查令牌是否授权了这个仓库、Contents 是否为 Read and write":"Token invalid or under-permissioned — check the token authorizes this repo and Contents is Read and write.","令牌没有写入权限，Contents 需要设为 Read and write":"Token has no write permission — Contents must be Read and write.","同步完成，简写记录已存到 GitHub 私有仓库":"Sync complete — shorthand records saved to your private GitHub repo.","同步失败，看看设置里的提示":"Sync failed — see the note in Settings.","仓库格式不对，要写成 用户名/仓库名，例如 alvas/word-review-data。":"Repo format is wrong — write it as owner/repo, e.g. alvas/word-review-data.","records.json 是查词复习的记录文件，速记请用 shorthand.json，两个 app 各存各的、互不覆盖。":"records.json is Word Review's records file; shorthand uses shorthand.json — each app keeps its own file and they never overwrite each other.","还没粘贴新令牌。粘贴后点「保存并同步」，或点「取消」保留原来的令牌。":"No new token pasted yet. Paste one and tap “Save & sync”, or tap “Cancel” to keep the current token.","还没粘贴令牌。用查词复习里那个同一个令牌就行，粘贴进来。":"No token pasted yet — the same token as in Word Review works; paste it in.","先粘贴令牌，点「保存并同步」":"Paste the token first, then tap “Save & sync”.","确认断开？令牌会从本机清除":"Disconnect? The token will be removed from this device.","已断开，GitHub 仓库里的记录还在":"Disconnected — records in the GitHub repo are still there.","仓库格式不对，要写成 用户名/仓库名，例如 alvas/word-review-data。改好再生成。":"Repo format is wrong — write it as owner/repo, e.g. alvas/word-review-data. Fix it, then generate.","正在编辑令牌但还没粘贴。粘贴并保存后再生成链接，或点「取消」用已保存的令牌生成。":"You're editing the token but haven't pasted one. Paste and save first, or tap “Cancel” to generate with the saved token.","还没有可打包的令牌。先在上面粘贴令牌并保存，再生成链接。":"No token to package yet. Paste and save a token above first, then generate the link.","已生成，包含 GitHub 仓库和令牌。复制后存到你自己的备忘录里，当密码保管，别分享；复制完点「隐藏并清除」，切走设置页也会自动清除。":"Generated — it contains your GitHub repo and token. Copy it into your own notes, guard it like a password, don't share it; tap “Hide & clear” after copying (leaving Settings also clears it).","链接已复制，存到自己的备忘录里":"Link copied — save it in your own notes.","已隐藏，链接已从界面清除。需要时重新生成。":"Hidden — the link has been cleared from the screen. Generate a new one when needed.","设置已自动填好":"Settings filled in automatically.","这条一键设置链接无效或不完整，设置没有改动。回到原来那台设备重新生成一条再打开。":"This one-tap setup link is invalid or incomplete; settings were not changed. Generate a fresh one on the original device and open that.","一键设置链接无效":"One-tap setup link invalid.","网络问题":"Network problem","连接词":"Connectors","工作会议":"Work & meetings","商业社会":"Business & society","科技":"Technology","日常时间":"Daily life & time","生活出行":"Life & travel","文化世界":"Culture & world","抽象概念":"Abstract concepts","进阶词汇":"Advanced words","时间与数量":"Time & quantity","人物与称呼":"People & titles","身体部位":"Body parts","家与日常":"Home & daily life","食物与饮品":"Food & drink","自然与天气":"Nature & weather","地点与场所":"Places","学校与学习":"School & study","工作与职业":"Work & careers","交通与出行":"Transport & travel","科技与通讯":"Tech & communication","钱与购物":"Money & shopping","常用动词（一）":"Common verbs (1)","常用动词（二）":"Common verbs (2)","常用动词（三）":"Common verbs (3)","常用动词（四）":"Common verbs (4)","日常动作":"Daily actions","形容词（一）":"Adjectives (1)","形容词（二）":"Adjectives (2)","形容词（三）":"Adjectives (3)","形容词（四）":"Adjectives (4)","副词与连接":"Adverbs & connectors","指示与疑问":"Demonstratives & questions","抽象名词（一）":"Abstract nouns (1)","抽象名词（二）":"Abstract nouns (2)","情感与心理":"Feelings & mind","颜色与形状":"Colors & shapes","数字与顺序":"Numbers & order","星期月份季节":"Weekdays, months, seasons","衣物与用品":"Clothing & supplies","运动与娱乐":"Sports & entertainment","动物与植物":"Animals & plants","社会与生活":"Society & life","健康与医疗":"Health & medical","学习与职业进阶":"Study & career, advanced","商业与金融":"Business & finance","科技进阶":"Technology, advanced","环境与地理":"Environment & geography","位置与方向":"Position & direction","进阶动词":"Advanced verbs","代词":"Pronouns","不定代词":"Indefinite pronouns","高频功能词":"High-frequency function words","副词进阶":"Adverbs, advanced","家庭与亲属":"Family & relatives","身体部位（二）":"Body parts (2)","食物进阶":"Food, advanced","水果蔬菜与饮料":"Fruit, vegetables & drinks","家居用品":"Household items","衣物进阶":"Clothing, advanced","学校与学科":"School & subjects","职业进阶":"Careers, advanced","交通进阶":"Transport, advanced","城市与建筑":"City & buildings","自然进阶":"Nature, advanced","动物进阶":"Animals, advanced","健康进阶":"Health, advanced","情感进阶":"Feelings, advanced","性格形容词":"Personality adjectives","形容词进阶（一）":"Adjectives, advanced (1)","形容词进阶（二）":"Adjectives, advanced (2)","动词进阶（一）":"Verbs, advanced (1)","动词进阶（二）":"Verbs, advanced (2)","动词进阶（三）":"Verbs, advanced (3)","动词进阶（四）":"Verbs, advanced (4)","动词进阶（五）":"Verbs, advanced (5)","日常动作进阶":"Daily actions, advanced","移动与肢体动词":"Movement & body verbs","商业进阶":"Business, advanced","金融进阶":"Finance, advanced","科技与网络进阶":"Tech & internet, advanced","媒体与娱乐":"Media & entertainment","运动与户外":"Sports & outdoors","社会与法律":"Society & law","环境进阶":"Environment, advanced","教育进阶":"Education, advanced","工作进阶":"Work, advanced","日常生活进阶":"Daily life, advanced","时间进阶":"Time, advanced","连接副词进阶":"Linking adverbs, advanced","数量与程度":"Quantity & degree","大小与质感形容词":"Size & texture adjectives","抽象名词进阶（一）":"Abstract nouns, advanced (1)","抽象名词进阶（二）":"Abstract nouns, advanced (2)","旅行进阶":"Travel, advanced","购物与服务":"Shopping & services","工具与材料":"Tools & materials","天气与季节进阶":"Weather & seasons, advanced","数字进阶":"Numbers, advanced","方位与方向":"Position & direction","没有全屏 Web App meta（候选栏 bug 的源头）":"No fullscreen Web App meta (source of the candidate-strip bug)","不是全屏 standalone 模式打开":"Not opened in fullscreen standalone mode","正以全屏模式打开，拼音候选栏会空白；删掉桌面图标，用 Safari 重新添加并关掉「作为网页 App 打开」":"Opened fullscreen, so the pinyin candidate strip will be blank; delete the home-screen icon and re-add from Safari with “Open as Web App” off","桌面图标标题和图标 meta 在":"Home-screen title and icon meta present","已保存令牌掩码显示、不可选中复制，点编辑才可改":"Saved token shown masked, not selectable/copyable, editable only via Edit","掩码行应不可选中复制":"Masked row should not be selectable/copyable","已保存时应只显示掩码+编辑，输入框隐藏且为空":"When saved, only mask + Edit should show; input hidden and empty","句子速记框没关掉中文输入（无 autocorrect=off）":"Sentence shorthand box keeps Chinese input enabled (no autocorrect=off)","没找到句子输入框":"Sentence input box not found","底部栏在正常流里、不遮挡滚动内容":"Bottom bar in normal flow, doesn't cover scrolling content","底部不浪费空间（外壳贴合视口、底部栏紧凑）":"No wasted bottom space (shell fits viewport, bottom bar compact)","查询输入 dock 只在查询页出现":"Lookup input dock appears only on the lookup page","输入框内 ✕ 能清除输入和结果（无单独清除按钮）":"In-input ✕ clears input and result (no separate clear button)","键盘搜索键 = 查询（enterkeyhint + form submit 已接线）":"Keyboard search key = look up (enterkeyhint + form submit wired)","enterkeyhint 不是 search":"enterkeyhint is not search","切到查询页不自动聚焦输入框":"Switching to lookup doesn't auto-focus the input","今日新词与标记标题与「遮住简写」同一行":"Today's words & marks heading shares a row with “Hide shorthand”","简写默认遮住：默认值是遮住、按钮与卡片状态一致":"Shorthand hidden by default: default is hidden, button and card states agree","默认值不是遮住":"Default is not hidden","速写练习区标题与按钮同一行、无已锁定提示":"Writing-area title and buttons on one row, no locked notice","头卡紧凑：无重复日期印章、标题一行、进度与日期同行":"Hero card compact: no duplicate date stamp, one-line title, progress on the date row","所有小节标题与副标题同一行、记忆曲线一行":"All section titles and subtitles on one row; memory curve on one row","按钮行对齐不孤行：设置三按钮同行、句子对照右对齐、小测验输入框与按钮同行":"Button rows aligned, no orphans: three Settings buttons on one row, sentence compare right-aligned, quiz input and button on one row","词卡有 ✎ 编辑钮、与简写同一行":"Word cards have an ✎ edit button on the shorthand row","找不到 ✎ 或与简写不在同一行":"✎ not found or not on the shorthand row","间隔复习卡有 ✎ 编辑钮、点编辑不翻卡且不露原词":"Spaced-review cards have ✎; editing doesn't flip the card or reveal the word","点 ✎ 后翻卡了或编辑框露了原词":"Tapping ✎ flipped the card or the edit box revealed the word","找不到间隔复习卡":"No spaced-review card found","我的写法覆盖自动写法（guarantee → guarnt 复现）":"My form overrides auto form (guarantee → guarnt repro)","记忆分析只算每天第一次回忆（重试答对不算记住）":"Memory analysis counts only the first recall each day (retries don't count)","记忆日志合并并集去重、清空后旧事件不复活":"Memory log merge is union + dedupe; cleared events don't resurrect","记忆日志随 shorthand.json 同步（同步核心含 memoryEvents）":"Memory log syncs in shorthand.json (sync core includes memoryEvents)","重查旧词/简写记一次遗忘：手动重查就记、10 分钟内重复和浏览不记":"Re-looking-up an old word/shorthand logs one forgetting event; repeats within 10 min and browsing don't","记录页词表/记忆分析两 tab：默认词表、切换互斥、搜索能过滤":"Records word-list/analysis tabs: word list by default, mutually exclusive, search filters","tab 切换或搜索过滤不对":"Tab switching or search filtering is wrong","记忆分析区在记录页且不横滚、间隔卡可评分":"Memory analysis is on the Records page, no horizontal scroll, review cards gradable","小测验一轮做完不循环：每项只出一次、完成停住、手动重做":"Quiz round doesn't loop: each item once, stops at the end, manual redo","小测验回忆式判分：输入简写判对错、无选项":"Quiz is recall-style: type the shorthand, no options","小测验确认提交：按钮是 ✓、回车与收键盘都判题":"Quiz submit: button is ✓, Enter and keyboard-dismiss both judge","打字题出输入框、画标记题出画板（按答案自动选）":"Typed questions show an input, draw-a-mark questions show the canvas (auto-chosen by answer)","双向测试：小测验/闪卡/考试一组内正反各半、反向判分":"Bidirectional testing: quiz/flashcards/exam half forward, half reverse, reverse judged","词与标记合并一个列表：交错排、无单独标记区块":"Words and marks merged in one interleaved list, no separate marks section","短词不进训练：how/gym 等不出现，强缩写例外保留":"Short words stay out of training (how/gym etc.), strong abbreviations excepted","没意义的不进训练：引号等标点/完整词标记已删、无简写词不在训练池":"Pointless items stay out: punctuation/full-word marks removed, no-shorthand words not in the pool","删掉的红点徽标没回来":"Deleted red-dot badge hasn't come back","历史归档无双滚动：一次 7 天、按钮翻页":"History archive has no double scroll: 7 days at a time, button paging","没找到归档列表或翻页按钮":"Archive list or paging buttons not found","中文查询列中英候选、不标推荐、点选存记录并复现":"Chinese lookup lists Chinese+English candidates, marks no recommendation, picking saves and reappears","中文查询记入记录/最近查过，候选可划掉淘汰并恢复":"Chinese lookups enter Records/Recent; candidates can be crossed out and restored","查询页开头无解释段，未选定显示候选不用待选":"Lookup page has no opening explanation; unchosen shows candidates, never “to be chosen”","闪卡左右滑判定且卡片靠底：左滑不记得、右滑记得、按钮贴底部栏":"Flashcard swipe judging + bottom-anchored card: left = forgot, right = remember, buttons at the bottom bar","考试卡靠底（进度留顶部）、小测验不自动聚焦、输入框内 ✕ 只清输入":"Exam card bottom-anchored (progress stays top), quiz doesn't auto-focus, in-input ✕ only clears input","模式短标题：每日训练 / 闪卡 / 考试，不用长标题":"Short mode titles: Daily / Flashcards / Exam, no long titles","真机：考试进度条在顶部、题目卡和选项靠屏幕底部，答题后「下一题」也贴底部、拇指够得着，考试时没有日期导航；小测验下一题不自动弹键盘，点输入框才激活，输入框内 ✕ 点一下清掉且键盘不收起":"On device: exam progress bar at top, question card and options at the screen bottom, “Next question” also bottom-anchored within thumb reach, no date nav during exam; quiz next question doesn't pop the keyboard, tapping the input activates it, in-input ✕ clears without dismissing the keyboard","真机：闪卡点开答案后左滑=不记得、右滑=记得，滑不够弹回，上下滑页面照常滚动；卡片和评分按钮靠屏幕底部、拇指够得着":"On device: after revealing a flashcard, swipe left = forgot, right = remember, short swipes snap back, vertical swipes scroll the page; card and grading buttons sit at the screen bottom within thumb reach","真机：在句子速记框打拼音，候选栏有中文候选词可选":"On device: typing pinyin in the sentence shorthand box shows Chinese candidates to pick","真机：查询页点键盘放大镜，能查询且键盘自动收起；空输入时键盘不收":"On device: tapping the keyboard magnifier on the lookup page searches and dismisses the keyboard; with empty input the keyboard stays","真机：手动重查以前查过的词/简写（同日隔一会儿再查也算），提示已记一次遗忘，记录→记忆分析能看到重查遗忘次数；点最近查过浏览不记":"On device: manually re-looking-up a previously seen word/shorthand (even later the same day) prompts that one forgetting event was logged, and Records → Memory analysis shows the re-lookup count; browsing Recent doesn't log","真机：各页滚动到底，最后一项完整可见、不被底部栏遮挡，底部无大片空白":"On device: scrolling each page to the end shows the last item fully, uncovered by the bottom bar, with no large blank area at the bottom","真机：设置里切到 English 界面变英文，关掉重开还是英文；切回中文重开还是中文":"On device: switching to English in Settings makes the UI English and it stays English after reopening; switching back to Chinese stays Chinese after reopening"};
+var I18N_PATTERNS=[[/^(\d+) 年 (\d+) 月 (\d+) 日$/,function(m){return MON[+m[2]-1]+" "+m[3]+", "+m[1];}],
+[/^(\d+)月(\d+)日$/,function(m){return MON[+m[1]-1]+" "+m[2];}],
+[/^(\d+) 月 (\d+) 日$/,function(m){return MON[+m[1]-1]+" "+m[2];}],
+[/^(\d+) 月 (\d+) 日 (\d+:\d+)$/,function(m){return MON[+m[1]-1]+" "+m[2]+" "+m[3];}],
+[/^· 第(\d+)天$/,function(m){return "· Day "+m[1];}],
+[/^第 (\d+) \/ (\d+) 页$/,function(m){return "Page "+m[1]+" / "+m[2];}],
+[/^最近 7 天 · 点任意一天回去复习$/,"Last 7 days · tap a day to review it"],
+[/^更早 7 天 · 点任意一天回去复习$/,"Earlier 7 days · tap a day to review it"],
+[/^(\d+) 天前学过 · (.+)$/,function(m){return "Learned "+m[1]+"d ago · "+trText(m[2]);}],
+[/^(\d+) 天前练过$/,"Practiced $1d ago"],
+[/^(\d+) 天前学过$/,"Learned $1d ago"],
+[/^(\d+) 天前$/,"$1 days ago"],
+[/^(\d+) 天前学过 · 间隔复习，(.+)$/,function(m){return "Learned "+m[1]+"d ago · spaced review, "+trText(m[2]);}],
+[/^单词 · (.+)$/,function(m){return "Word · "+trText(m[1]);}],
+[/^(\d+) 天前练过 · (.+)句子 · 先想关键词和简写$/,function(m){return "Practiced "+m[1]+"d ago · "+(m[2]==="中文"?"Chinese":"English")+" sentence · recall keywords & shorthand first";}],
+[/^(ENGLISH|中文)句子 · 先想关键词和简写$/,function(m){return (m[1]==="中文"?"Chinese":"English")+" sentence · recall keywords & shorthand first";}],
+[/^第 (\d+) \/ (\d+) 题 · 得分 (\d+) \/ (\d+)$/,"Question $1 / $2 · Score $3 / $4"],
+[/^得分 (\d+) \/ (\d+)$/,"Score $1 / $2"],
+[/^答对 (\d+) \/ (\d+) 题。答错的在下面，记住它们就好；这一轮到此为止，不会自动重复。$/,"$1 / $2 correct. The missed ones are below — just learn them; this round ends here and won't repeat automatically."],
+[/^(\d+) 题全对，这一轮做完了，不会自动重复。$/,"All $1 correct — round complete, and it won't repeat automatically."],
+[/^你写了 (.+)$/,"You wrote $1"],
+[/^X 不对，你写了 (.+)。$/,"✗ Wrong — you wrote $1."],
+[/^先输入你想到的(.+)；想不起来点「想不起来，看答案」。$/,function(m){return "Type the "+(trText(m[1])||m[1])+" you recall first; if you can't, tap “Can't recall — show answer”.";}],
+[/^点开看 (.+) 的简写$/,"Tap to reveal shorthand for $1"],
+[/^编辑 (.+) 的简写，改成我的写法$/,"Edit shorthand for $1 — make it my form"],
+[/^编辑 (.+) 的简写$/,"Edit shorthand for $1"],
+[/^查看 (.+) 的简写$/,"View shorthand for $1"],
+[/^查 (.+) 的简写$/,"Look up shorthand for $1"],
+[/^从记录删除 (.+)$/,"Delete $1 from records"],
+[/^点开看「(.+)」的标记$/,"Tap to reveal the mark for “$1”"],
+[/^复习卡：(.+)，点开看原词$/,"Review card: $1 — tap to reveal the word"],
+[/^(.+) 是哪个词的简写？输入原词拼写$/,"Which word is $1 shorthand for? Type the original spelling"],
+[/^(.+) 是哪个词的简写$/,"Which word is $1 shorthand for"],
+[/^(.+) 这个标记是什么意思？$/,"What does the mark $1 mean?"],
+[/^(.+) 这个标记的意思$/,"Meaning of the mark $1"],
+[/^(.+) 的标记是？$/,"What's the mark for $1?"],
+[/^(.+) 的标记$/,"Mark for $1"],
+[/^(.+) 的简写是？$/,"What's the shorthand for $1?"],
+[/^(.+) 的简写$/,"Shorthand for $1"],
+[/^(.+)，在画布上用手指画出来$/,function(m){return trText(m[1])+" — draw it on the canvas with your finger";}],
+[/^第 (\d+) 句速记输入$/,"Sentence $1 shorthand input"],
+[/^改成你想要的写法（(.+)），保存后下次都按这个写$/,"Change it to the form you want ($1); it'll be used from now on"],
+[/^改成你想要的写法（(.+)），保存后记录里都按这个写$/,"Change it to the form you want ($1); records will use it from now on"],
+[/^这一轮 (\d+) 张：一次记得 (\d+) 张，中途不记得 (\d+) 张。(.*)$/,function(m){return "This round: "+m[1]+" cards — "+m[2]+" remembered first try, "+m[3]+" forgotten along the way. "+trText(m[4]);}],
+[/^不记得的已经在本轮里又出现过，隔天再刷一轮会更牢。$/,"The forgotten ones already came back within this round; another round tomorrow will firm them up."],
+[/^全部记得，今天的内容已经很熟了。$/,"All remembered — today's material is solid."],
+[/^已完成$/,"Done"],
+[/^· 还剩 (\d+) 张$/,"· $1 cards left"],
+[/^考试完成：(\d+) \/ (\d+)$/,"Exam complete: $1 / $2"],
+[/^正确率 (\d+)%。(.*)$/,function(m){return "Accuracy "+m[1]+"%. "+trText(m[2]);}],
+[/^下面是答错的，先看一遍再考一次。$/,"Below are the ones you missed — look them over, then retake."],
+[/^全对，今天的词和标记都记得很牢。$/,"All correct — today's words and marks are firmly remembered."],
+[/^第$/,"Q"],
+[/^题 · 得分$/,"· Score"],
+[/^选项 (.+)$/,"Option $1"],
+[/^已记录 (\d+) 次 · 正确率只算每天第一次回忆$/,"$1 events logged · accuracy counts only the first recall each day"],
+[/^已记录 (\d+) 次练习，还没有对错结果。(.*)$/,function(m){return m[1]+" practice events logged, no right/wrong results yet. "+trText(m[2]);}],
+[/^还没有记忆结果。(.*)$/,function(m){return "No memory results yet. "+trText(m[1]);}],
+[/^正确率只算每个条目每天第一次回忆，同一天重试答对不算记住；以前查过\/练过的词或简写又手动查，每次记一次遗忘（10 分钟内重复提交、点最近查过浏览不记）；(.*)日志随 GitHub 同步保存在 shorthand\.json 里，换手机不丢。$/,function(m){return "Accuracy counts only each item's first recall of the day; same-day retries don't count as remembered. Manually re-looking-up a previously seen word/shorthand logs one forgetting event each time (repeat submissions within 10 minutes and browsing recent lookups don't count). "+trText(m[1])+"The log syncs via GitHub in shorthand.json, so it survives a phone change.";}],
+[/^首次回忆正确率（(\d+)\/(\d+)）$/,"first-recall accuracy ($1/$2)"],
+[/^条日志$/,"log entries"],[/^个条目$/,"items"],[/^次重查遗忘$/,"re-lookup forgets"],[/^天有记录$/,"active days"],
+[/^忘$/,"Forgot"],[/^次 · (\d+)%$/,"times · $1%"],
+[/^· 最近重查遗忘$/,"· last: re-lookup forget"],[/^· 最近记得$/,"· last: remembered"],[/^· 最近没想起$/,"· last: couldn't recall"],
+[/^类目 · (.+)$/,function(m){return "Category · "+trText(m[1]);}],
+[/^(\d+)月(\d+)日 · 没记录$/,function(m){return MON[+m[1]-1]+" "+m[2]+" · no record";}],
+[/^(\d+)月(\d+)日 · (.+)$/,function(m){return MON[+m[1]-1]+" "+m[2]+" · "+m[3];}],
+[/^现在样本还少（(\d+) 次），先看趋势，攒到 30 次以上结论更可靠。$/,"Sample is still small ($1) — watch the trend; conclusions firm up past 30. "],
+[/^间隔拉到$/,"Stretching the interval past"],
+[/^一周以上$/,"a week"],
+[/^明显更容易忘：隔 3 天内正确率 (\d+)%（(\d+) 次），隔 7 天\+ 只剩 (\d+)%（(\d+) 次）。新词别等满一周才复习，第 3 天先测一次；忘了的词次日再测。$/,"makes forgetting much likelier: within 3 days accuracy is $1% ($2 tries), at 7+ days only $3% ($4). Don't wait a full week for new words — test on day 3, and retest forgotten words the next day."],
+[/^隔一周以上还能记住（(\d+)%，(\d+) 次），不比短间隔差——间隔可以继续拉长，把时间省给新词和薄弱词。$/,"Recall after a week or more ($1%, $2 tries) is no worse than short intervals — you can stretch intervals further and save time for new and weak words."],
+[/^「简写 → 词」比「词 → 简写」弱（(\d+)% 对 (\d+)%）：写得出但读不回来。闪卡和间隔复习里多先读原词再翻卡。$/,"“Shorthand → word” is weaker than “word → shorthand” ($1% vs $2%): you can write it but not read it back. In flashcards and spaced review, read the word aloud before flipping."],
+[/^「词 → 简写」比「简写 → 词」弱（(\d+)% 对 (\d+)%）：认得出但写不出。遮住简写自己写一遍再对照，比只看更管用。$/,"“Word → shorthand” is weaker than “shorthand → word” ($1% vs $2%): you recognize it but can't write it. Cover the shorthand, write it yourself, then compare — better than just looking."],
+[/^长词（9 字母\+）明显更容易忘（(\d+)% 对短词 (\d+)%）。长词拆词根\/后缀记，或改一个更短的「我的写法」。$/,"Long words (9+ letters) are clearly easier to forget ($1% vs $2% for short words). Split long words into root/suffix, or switch to a shorter form of your own."],
+[/^有符号的写法记得更牢（(\d+)% 对纯字母 (\d+)%），一两笔原则是对的，继续优先用符号。$/,"Forms with symbols stick better ($1% vs $2% letters-only) — the one-or-two-strokes rule is working; keep preferring symbols."],
+[/^有符号的写法反而更容易忘（(\d+)% 对纯字母 (\d+)%）：符号和词的联想还不够，写的时候默念一遍原词。$/,"Forms with symbols are actually forgotten more ($1% vs $2% letters-only): the symbol–word link isn't strong yet — silently say the word as you write it."],
+[/^你自己定的写法记得更牢（(\d+)% 对自动写法 (\d+)%）。别扭的自动简写就改成自己的。$/,"Your own forms stick better ($1% vs $2% auto forms). Replace awkward auto shorthand with your own."],
+[/^自己定的写法反而更容易忘（(\d+)% 对自动写法 (\d+)%）：可能改完没练够，改过的词当天在草稿纸多写几遍。$/,"Your own forms are actually forgotten more ($1% vs $2% auto forms): maybe not practiced enough after changing — write changed words a few extra times on the pad that day."],
+[/^测到第 4 次以上的条目正确率 (\d+)%（(\d+) 次），第 1 次测是 (\d+)%（(\d+) 次）——(.*)$/,function(m){return "Items tested 4+ times: "+m[1]+"% accuracy ("+m[2]+" tries); first test: "+m[3]+"% ("+m[4]+"). "+trText(m[5]);}],
+[/^忘了之后下一次测，(\d+)% 能想起来（(\d+) 次）。(.*)$/,function(m){return "After forgetting, the next test recovers "+m[1]+"% of the time ("+m[2]+" tries). "+trText(m[3]);}],
+[/^答错时平均想了 ([\d.]+) 秒，答对只要 ([\d.]+) 秒：想很久还错就是没记牢。翻卡前给自己 5 秒，想不出就翻开看答案、复述一遍，比硬想更有效。$/,"Wrong answers took $1s on average vs $2s for right ones: thinking long and still missing means it isn't solid. Give yourself 5 seconds before flipping; if it doesn't come, flip, look, and repeat it back — better than straining."],
+[/^「(.+)」这一类最弱（(\d+)%，(\d+) 次），可以单独把这类词多刷一轮闪卡。$/,function(m){return "The “"+trText(m[1])+"” category is weakest ("+m[2]+"%, "+m[3]+" tries) — give this category an extra flashcard round.";}],
+[/^重查遗忘$/,"Re-lookup forgetting"],
+[/^(\d+) 次$/,"$1 times"],
+[/^（(\d+) 个条目，最常重查「(.+)」(\d+) 次）：这是真写笔记时想不起来，比考试答错更值得先攻。重查过的词当天睡前读一遍原词、次日闪卡再测一次。$/,"($1 items; most re-looked-up: “$2” ×$3) — this is failing to recall while actually taking notes, worth attacking before exam misses. Read re-looked-up words before bed and retest with flashcards next day."],
+[/^（(\d+) 个条目）：这是真写笔记时想不起来，比考试答错更值得先攻。重查过的词当天睡前读一遍原词、次日闪卡再测一次。$/,"($1 items) — this is failing to recall while actually taking notes, worth attacking before exam misses. Read re-looked-up words before bed and retest with flashcards next day."],
+[/^查过 (\d+) 次$/,"Looked up $1×"],[/^练过 (\d+) 次$/,"Practiced $1×"],
+[/^重查遗忘 (\d+) 次$/,"Re-lookup forgets $1×"],
+[/^首次回忆 (\d+)%（(\d+)\/(\d+)）$/,"First recall $1% ($2/$3)"],
+[/^最近重查遗忘$/,"Last: re-lookup forget"],[/^最近记得$/,"Last: remembered"],[/^最近没想起$/,"Last: couldn't recall"],
+[/^首次回忆答对 (\d+) 次$/,"First-recall correct $1 times"],
+[/^词表里没找到「(.+)」，换个词搜搜。$/,"“$1” isn't in the word list — try another search."],
+[/^(.+) · 与 (.+) 撞写$/,"$1 · collides with $2"],
+[/^注意：(.+) 在词库里是 (.+) 的简写，写的时候靠上下文区分；怕混就换一个候选。$/,"Note: $1 is the shorthand for $2 in the word bank — tell them apart by context, or pick another candidate if that worries you."],
+[/^(.+) 在词库里是这些词的简写：$/,"$1 is shorthand for these words in the bank:"],
+[/^这个词有现成符号：实际书写只写 (.+)，一两笔写完，不用写后面的字母简写；字母简写跟在后面只是备查，怕忘了符号时对照。$/,"This word has a ready symbol: in practice write only $1, one or two strokes — skip the letter shorthand after it; that's just a backup reference in case you forget the symbol."],
+[/^删掉多数元音，只留第一个元音，读得回来。(.*)$/,function(m){return "Delete most vowels, keep the first one so it still reads back."+trText(m[1]);}],
+[/^删掉元音，只留辅音骨架。(.*)$/,function(m){return "Delete the vowels, keep the consonant skeleton."+trText(m[1]);}],
+[/^元音全删，只留辅音，写得最快。(.*)$/,function(m){return "Delete all vowels, consonants only — fastest to write."+trText(m[1]);}],
+[/^长词只写开头几个字母，靠上下文补全。(.*)$/,function(m){return "Write only the first few letters of a long word; context fills in the rest."+trText(m[1]);}],
+[/^只写开头五个字母，靠上下文补全。(.*)$/,function(m){return "Write only the first five letters; context fills in the rest."+trText(m[1]);}],
+[/^只写开头六个字母，靠上下文补全。(.*)$/,function(m){return "Write only the first six letters; context fills in the rest."+trText(m[1]);}],
+[/^词尾 -(.+) 打包成 (.+)。$/,"Ending -$1 packed as $2."],
+[/^词首 (.+)- 保留，能看出方向。$/,"Prefix $1- kept, so direction stays visible."],
+[/^词尾 -(.+) 直接省掉，只记词根 (.+)。$/,"Ending -$1 dropped entirely; keep only the root $2."],
+[/^(.+) \+ (.+)，两部分各用已有简写拼起来。$/,"$1 + $2 — each part uses its existing shorthand, joined."],
+[/^另有 (\d+) 个词同写，靠上下文$/,"$1 other words share this form — rely on context"],
+[/^· 约 (\d+) 笔$/,"· ~$1 strokes"],[/^约 (\d+) 笔$/,"~$1 strokes"],
+[/^(.+) · 已划掉$/,function(m){return trText(m[1])+" · crossed out";}],
+[/^我的写法 · 你自己改的 · 约 (\d+) 笔$/,"My form · your edit · ~$1 strokes"],
+[/^· 我的写法$/,"· my form"],[/^· 完整写法 (.+)$/,"· full form $1"],
+[/^看 (.+) 的详情$/,"View details for $1"],
+[/^划掉候选 (.+)$/,"Cross out candidate $1"],
+[/^已保存：(.+) → (.+)，记在「记录」里，可编辑、删除。$/,"Saved: $1 → $2 — kept in Records, where you can edit or delete it."],
+[/^已保存：(.+)，记在「记录」里，可编辑、删除。$/,"Saved: $1 — kept in Records, where you can edit or delete it."],
+[/^你自己选的写法（(.+)）。以后再查「(.+)」还会列出来对照，在记录里可改。$/,"Your chosen form ($1). It will still be listed for comparison when you look up “$2” again, and you can change it in Records."],
+[/^已划掉「(.+)」，它不再是已选写法，剩下的还是候选。$/,"Crossed out “$1” — it's no longer the chosen form; the rest stay as candidates."],
+[/^已划掉「(.+)」，剩下的还是候选；划错了点「恢复」。$/,"Crossed out “$1” — the rest stay as candidates; tap “Restore” if that was a mistake."],
+[/^已恢复「(.+)」为候选。$/,"Restored “$1” as a candidate."],
+[/^隔了 (\d+) 天又查简写「(.+)」（(.+)），已记一次遗忘，记忆分析里会盯它。$/,"Shorthand “$2” ($3) looked up again after $1 days — logged as one forgetting event; memory analysis will watch it."],
+[/^今天又查简写「(.+)」（(.+)），已记一次遗忘，记忆分析里会盯它。$/,"Shorthand “$1” ($2) looked up again today — logged as one forgetting event; memory analysis will watch it."],
+[/^隔了 (\d+) 天又查「(.+)」，已记一次遗忘，记忆分析里会盯它。$/,"“$2” looked up again after $1 days — logged as one forgetting event; memory analysis will watch it."],
+[/^今天又查「(.+)」，已记一次遗忘，记忆分析里会盯它。$/,"“$1” looked up again today — logged as one forgetting event; memory analysis will watch it."],
+[/^已记入「记录」，在记录页可复习、编辑、删除。$/,"Saved to Records — review, edit or delete it there."],
+[/^已记入「记录」：还没选定写法，划掉不好的，剩下的慢慢挑。$/,"Saved to Records: no form chosen yet — cross out the bad ones and pick from what's left."],
+[/^查过 (\d+) 次了，已移到记录最前。$/,"Looked up $1 times — moved to the top of Records."],
+[/^你自己定的中文简记。以后再查「(.+)」.*$/,"Your own Chinese shorthand. It will be used next time you look up “$1”."],
+[/^已保存为 (.+)。注意它和 (.+) 的简写撞写，靠上下文区分。$/,"Saved as $1. Note it collides with the shorthand for $2 — tell them apart by context."],
+[/^已保存为 (.+)，下次训练和查询都按这个写。$/,"Saved as $1 — training and lookups will use it from now on."],
+[/^已保存为 (.+)，下次查这个词按这个写。$/,"Saved as $1 — next lookup of this word will use it."],
+[/^已恢复原写法：(.+) → (.+)。$/,"Original form restored: $1 → $2."],
+[/^已恢复原写法：(.+)。$/,"Original form restored: $1."],
+[/^已改用 (.+)，以后都按这个写。$/,"Now using $1 — it'll be written this way from now on."],
+[/^已连接 (.+)，查询、编辑、删除后会自动同步。$/,"Connected to $1 — lookups, edits and deletions sync automatically."],
+[/^还没有连接。仓库已默认填好 (.+)，粘贴和查词复习同一个令牌，点「保存并同步」就行。$/,"Not connected yet. The repo is pre-filled ($1) — paste the same token as Word Review and tap “Save & sync”."],
+[/^GitHub 返回 (\d+).*$/,"GitHub returned $1 — check the token and repo settings."],
+[/^仓库里的 (.+) 不是速记记录文件，没有动它。速记文件名应该是 shorthand\.json（records\.json 是查词复习的，别填那个）$/,"$1 in the repo isn't a shorthand records file, so it was left untouched. The shorthand file should be shorthand.json (records.json belongs to Word Review — don't use that)."],
+[/^找不到仓库 (.+)，检查仓库名对不对，或令牌有没有授权这个仓库$/,"Repo $1 not found — check the repo name, or whether the token authorizes this repo."],
+[/^已同步到 (.+)$/,"Synced to $1"],
+[/^已从 GitHub 恢复 (\d+) 条简写记录$/,"Restored $1 shorthand records from GitHub"],
+[/^同步失败：(.+)。记录还完整保存在这台手机里，联网后会自动再试。$/,function(m){return "Sync failed: "+trText(m[1])+". Records are intact on this phone and will retry automatically when back online.";}],
+[/^已通过一键链接完成设置：GitHub 同步（(.+)）的令牌已保存到这个浏览器，简写记录随即同步回来，不用再手动粘贴。$/,"Set up via one-tap link: the GitHub sync token ($1) is saved in this browser and shorthand records will sync back — no manual pasting needed."],
+[/^已导出全部：(\d+) 词、(\d+) 标记、(\d+) 句，已下载为 \.md 文件。$/,"Exported everything: $1 words, $2 marks, $3 sentences — downloaded as a .md file."],
+[/^自动项 (\d+) \/ (\d+) 通过，手动项在真机确认一遍即可。$/,"Automatic items $1 / $2 passed — just confirm the manual items on a real phone."],
+[/^自动项 (\d+) \/ (\d+) 通过，有 ✕ 的项就是回归了，先修它。$/,"Automatic items $1 / $2 passed — any ✕ item is a regression; fix that first."],
+[/^(周[日一二三四五六]) · 第(\d+)天 ·$/,function(m){return trText(m[1])+" · Day "+m[2]+" ·";}],
+[/^(周[日一二三四五六]) · 第(\d+)天$/,function(m){return trText(m[1])+" · Day "+m[2];}],
+[/^✓ 答对了 · (.+)$/,"✓ Correct · $1"],
+[/^X 不对 · (.+)$/,"✗ Wrong · $1"],
+[/^(.+) · 与 (.+) 撞写$/,function(m){return trText(m[1])+" · collides with "+m[2];}],
+[/^· (.+) · 约 (\d+) 笔$/,function(m){return "· "+trText(m[1])+" · ~"+m[2]+" strokes";}],
+[/^· (.+) · 我的写法 · 完整写法 (.+) · 约 (\d+) 笔$/,function(m){return "· "+m[1]+" · my form · full form "+m[2]+" · ~"+m[3]+" strokes";}],
+[/^· (.+) · 我的写法 · 约 (\d+) 笔$/,function(m){return "· "+m[1]+" · my form · ~"+m[2]+" strokes";}],
+[/^· (.+) · 完整写法 (.+) · 约 (\d+) 笔$/,function(m){return "· "+m[1]+" · full form "+m[2]+" · ~"+m[3]+" strokes";}],
+[/^(.+) · (.+)$/,function(m){return I18N[m[2]]?(I18N[m[1]]||m[1])+" · "+I18N[m[2]]:m[0];}],
+[/^手动确认：(.+)$/,function(m){return "Manual check: "+trText(m[1]);}],
+[/^(\d+)\/(\d+) 次$/,"$1/$2 tries"],
+[/^\/(\d+) 次 · (\d+)% · 最近重查遗忘$/,"/$1 · $2% · last: re-lookup forget"],
+[/^\/(\d+) 次 · (\d+)% · 最近记得$/,"/$1 · $2% · last: remembered"],
+[/^\/(\d+) 次 · (\d+)% · 最近没想起$/,"/$1 · $2% · last: couldn't recall"],
+[/^\/(\d+) 次 · (\d+)%$/,"/$1 · $2%"],
+[/^(.+) · 约 (\d+) 笔$/,function(m){return trText(m[1])+" · ~"+m[2]+" strokes";}],
+[/^(.+) · 已划掉 · 约 (\d+) 笔$/,function(m){return trText(m[1])+" · crossed out · ~"+m[2]+" strokes";}]];
+function trText(s){
+if(!s||!/[\u4e00-\u9fff]/.test(s))return s;
+var lead=(s.match(/^\s*/)||[""])[0], trail=(s.match(/\s*$/)||[""])[0], core=s.trim();
+if(!core)return s;
+if(Object.prototype.hasOwnProperty.call(I18N,core)){
+var v=I18N[core];
+if(/：$/.test(core)&&!/\s$/.test(v))v+=" ";
+return lead+v+trail;
+}
+for(var i=0;i<I18N_PATTERNS.length;i++){
+var re=I18N_PATTERNS[i][0], rep=I18N_PATTERNS[i][1];
+var mm=core.match(re);
+if(mm){
+var out=typeof rep==="function"?rep(mm):core.replace(re,rep);
+if(out===core)continue;
+if(/：$/.test(core)&&!/\s$/.test(out))out+=" ";
+return lead+out+trail;
+}
+}
+/* "A · B · C" 拼起来的界面行（记录页元信息等）：每段都能翻才整行翻，
+   有一段是学习内容（词义等）就整行不动 */
+if(core.indexOf(" · ")>0){
+var segs=core.split(" · "), done=[], okSeg=true;
+for(var j=0;j<segs.length;j++){
+var t=trText(segs[j]);
+if(/[\u4e00-\u9fff]/.test(t)&&t===segs[j]){okSeg=false;break;}
+done.push(t);
+}
+if(okSeg)return lead+done.join(" · ")+trail;
+}
+return s;
+}
+var _origText=new WeakMap(), _setText=new WeakMap();
+var _origAttr=new WeakMap(), _setAttr=new WeakMap();
+var I18N_ATTRS=["placeholder","aria-label","title","data-label"];
+function _i18nSkip(node){
+var el=node.nodeType===1?node:node.parentElement;
+while(el){
+if(el.id==="langCard"||el.hasAttribute&&el.hasAttribute("data-no-i18n"))return true;
+if(el.tagName==="SCRIPT"||el.tagName==="STYLE")return true;
+/* textarea 本身的属性（placeholder/aria-label）要翻，里面的文字是用户输入不翻 */
+if(el.tagName==="TEXTAREA"&&node.nodeType!==1)return true;
+el=el.parentElement;
+}
+return false;
+}
+function _trNode(node){
+if(_i18nSkip(node))return;
+var cur=node.nodeValue;
+var orig=_origText.get(node);
+if(orig!==undefined&&cur===trText(orig)&&cur!==orig)return; /* 已经是译文 */
+if(orig===undefined||cur!==orig){orig=cur;_origText.set(node,orig);}
+var out=trText(orig);
+if(out!==cur){_setText.set(node,out);node.nodeValue=out;}
+}
+function _restoreNode(node){
+var orig=_origText.get(node);
+if(orig===undefined)return;
+if(node.nodeValue===trText(orig)){_setText.set(node,orig);node.nodeValue=orig;}
+else _origText.set(node,node.nodeValue);
+}
+function _trAttrs(el){
+if(_i18nSkip(el))return;
+I18N_ATTRS.forEach(function(a){
+if(!el.hasAttribute||!el.hasAttribute(a))return;
+var cur=el.getAttribute(a);
+var setMap=_setAttr.get(el)||{};
+var origMap=_origAttr.get(el)||{};
+if(origMap[a]!==undefined&&cur===trText(origMap[a])&&cur!==origMap[a])return;
+if(origMap[a]===undefined||cur!==origMap[a]){origMap[a]=cur;_origAttr.set(el,origMap);}
+var out=trText(origMap[a]);
+if(out!==cur){setMap[a]=out;_setAttr.set(el,setMap);el.setAttribute(a,out);}
+});
+}
+function _restoreAttrs(el){
+var origMap=_origAttr.get(el);
+if(!origMap)return;
+I18N_ATTRS.forEach(function(a){
+if(origMap[a]===undefined||!el.hasAttribute(a))return;
+var cur=el.getAttribute(a);
+if(cur===trText(origMap[a])){
+var setMap=_setAttr.get(el)||{};setMap[a]=origMap[a];_setAttr.set(el,setMap);
+el.setAttribute(a,origMap[a]);
+}else origMap[a]=cur;
+});
+}
+function _walkI18n(root,fnText,fnEl){
+if(!root)return;
+if(root.nodeType===3){fnText(root);return;}
+if(root.nodeType!==1)return;
+fnEl(root);
+var walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT);
+var n;
+while((n=walker.nextNode())){
+if(n.nodeType===3)fnText(n);else fnEl(n);
+}
+}
+function applyUiLang(lang){
+uiLang=lang;
+document.documentElement.lang=lang==="en"?"en":"zh-CN";
+document.title=lang==="en"?"Shorthand Training":"速记训练";
+var zhBtn=document.getElementById("langZh"), enBtn=document.getElementById("langEn");
+if(zhBtn){zhBtn.classList.toggle("on",uiLangPref==="zh");
+zhBtn.setAttribute("aria-pressed",String(uiLangPref==="zh"));}
+if(enBtn){enBtn.classList.toggle("on",uiLangPref==="en");
+enBtn.setAttribute("aria-pressed",String(uiLangPref==="en"));}
+if(lang==="en")_walkI18n(document.body,_trNode,_trAttrs);
+else _walkI18n(document.body,_restoreNode,_restoreAttrs);
+}
+function setUiLang(lang,persist){
+uiLangPref=lang;
+if(persist){try{window.localStorage.setItem(UI_LANG_KEY,lang);}catch(e){}}
+applyUiLang(lang);
+}
+window.__setUiLang=setUiLang;
+/* 自检时临时切回中文跑断言（断言查的是中文文案），跑完恢复所选语言 */
+window.__uiLangSuspend=function(){
+if(uiLang!=="en")return function(){};
+applyUiLang("zh");
+return function(){applyUiLang(uiLangPref);};
+};
+var _i18nObserver=new MutationObserver(function(muts){
+if(uiLang!=="en")return;
+muts.forEach(function(m){
+if(m.type==="characterData")_trNode(m.target);
+else if(m.type==="attributes")_trAttrs(m.target);
+else m.addedNodes.forEach(function(n){_walkI18n(n,_trNode,_trAttrs);});
+});
+});
+_i18nObserver.observe(document.documentElement,{childList:true,subtree:true,
+characterData:true,attributes:true,attributeFilter:I18N_ATTRS});
+(function(){
+var zhBtn=document.getElementById("langZh"), enBtn=document.getElementById("langEn");
+if(zhBtn)zhBtn.addEventListener("click",function(){setUiLang("zh",true);});
+if(enBtn)enBtn.addEventListener("click",function(){setUiLang("en",true);});
+applyUiLang(uiLangPref);
+})();
+
 /* 每次打开都从页面最顶部开始，不恢复上次的滚动位置 */
 if("scrollRestoration" in history)history.scrollRestoration="manual";
 /* iOS 全屏 Web App（standalone）模式下中文输入法候选栏空白（WebKit bug，
@@ -6459,6 +6792,11 @@ $("lookupInput").addEventListener("blur",function(){setTimeout(syncKb,60);});
      又手动打字查，说明没记住，每次记一条遗忘事件（方向/间隔
      都记）喂遗忘分析；10 分钟内重复提交、点最近查过/建议词
      浏览、第一次查新词都不记，免得核对和浏览污染数据
+   - 界面语言中英文（2026-12-15）：设置里选中文/English，默认中文，
+     选择存 localStorage 每次打开记住；词典+模式翻译界面文案，
+     动态渲染靠 MutationObserver 跟翻，切回中文原样恢复；学习内容
+     （词义/例句/标记含义）不翻。自检断言查中文文案，跑自检时先
+     临时切回中文、跑完恢复所选语言
    - 已保存密钥不显示（2026-12-15）：以前 GitHub 令牌保存后回填进
      输入框（圆点显示、值在页面里，查词复习 MW key 更是明文）；
      现在保存后只显示「已保存 •••••••• + 编辑」，输入框隐藏且为空，
@@ -6466,6 +6804,7 @@ $("lookupInput").addEventListener("blur",function(){setTimeout(syncKb,60);});
      改仓库/文件名、生成一键链接用已保存令牌，不用重粘 */
 $("runSelfCheck").addEventListener("click",function(){
 var results=[];
+var _langRestore=window.__uiLangSuspend?window.__uiLangSuspend():function(){};
 function check(name,fn){
 try{var r=fn();results.push({name:name,ok:r===true||!!(r&&r.ok),note:(r&&r.note)||""});}
 catch(e){results.push({name:name,ok:false,note:String(e&&e.message||e)});}
@@ -7368,13 +7707,38 @@ MEM_MODE_LABEL.flash==="闪卡"&&MEM_MODE_LABEL.exam==="考试";
 return ok?true:{ok:false,note:"切换 "+labels.join("/")+
 " / 分析 "+MEM_MODE_LABEL.flash+"、"+MEM_MODE_LABEL.exam};
 });
+check("界面语言中英文切换：设置里可选、默认中文、选择记住、切英文界面变英文且可切回",function(){
+var prev=null;
+try{prev=window.localStorage.getItem("shorthand-ui-lang");}catch(e){}
+var cardOk=!!($("langCard")&&$("langZh")&&$("langEn"));
+window.__setUiLang("en",true);
+var saved=null;
+try{saved=window.localStorage.getItem("shorthand-ui-lang");}catch(e){}
+var enOk=saved==="en"&&$("tab-settings").textContent.indexOf("Settings")!==-1&&
+document.documentElement.lang==="en"&&$("langEn").getAttribute("aria-pressed")==="true";
+window.__setUiLang("zh",true);
+var zhOk=$("tab-settings").textContent.indexOf("设置")!==-1&&
+document.documentElement.lang==="zh-CN";
+window.__setUiLang("en",true);
+var enAgainOk=$("tab-settings").textContent.indexOf("Settings")!==-1;
+window.__setUiLang("zh",true);
+/* 恢复用户原来的选择（自检在中文界面下跑，恢复后仍是中文显示） */
+try{
+if(prev==="en"||prev==="zh")window.localStorage.setItem("shorthand-ui-lang",prev);
+else window.localStorage.removeItem("shorthand-ui-lang");
+}catch(e){}
+window.__setUiLang(prev==="en"?"en":"zh",false);
+if(prev==="en")applyUiLang("zh"); /* 自检结束时由 _langRestore 切回英文 */
+return cardOk&&enOk&&zhOk&&enAgainOk?true:{ok:false,note:"卡片 "+cardOk+" / 英文 "+enOk+" / 中文 "+zhOk+" / 再切英文 "+enAgainOk};
+});
 var manual=[
 "真机：考试进度条在顶部、题目卡和选项靠屏幕底部，答题后「下一题」也贴底部、拇指够得着，考试时没有日期导航；小测验下一题不自动弹键盘，点输入框才激活，输入框内 ✕ 点一下清掉且键盘不收起",
 "真机：闪卡点开答案后左滑=不记得、右滑=记得，滑不够弹回，上下滑页面照常滚动；卡片和评分按钮靠屏幕底部、拇指够得着",
 "真机：在句子速记框打拼音，候选栏有中文候选词可选",
 "真机：查询页点键盘放大镜，能查询且键盘自动收起；空输入时键盘不收",
 "真机：手动重查以前查过的词/简写（同日隔一会儿再查也算），提示已记一次遗忘，记录→记忆分析能看到重查遗忘次数；点最近查过浏览不记",
-"真机：各页滚动到底，最后一项完整可见、不被底部栏遮挡，底部无大片空白"
+"真机：各页滚动到底，最后一项完整可见、不被底部栏遮挡，底部无大片空白",
+"真机：设置里切到 English 界面变英文，关掉重开还是英文；切回中文重开还是中文"
 ];
 var passed=results.filter(function(r){return r.ok;}).length;
 $("selfCheckList").innerHTML=results.map(function(r){
@@ -7388,6 +7752,7 @@ var sum=$("selfCheckSum");
 sum.textContent="自动项 "+passed+" / "+results.length+" 通过"+
 (passed===results.length?"，手动项在真机确认一遍即可。":"，有 ✕ 的项就是回归了，先修它。");
 sum.classList.add("on");
+_langRestore();
 });
 
 render();
