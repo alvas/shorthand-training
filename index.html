@@ -1603,11 +1603,13 @@ var SYM_EN={
 "tdy":"today","tmrw":"tomorrow","yst":"yesterday","2nite":"tonight","morn":"morning",
 "am":"morning","pm":"afternoon","eve":"evening","wk":"week","wknd":"weekend",
 "mo":"month","yr":"year","hr":"hour","min":"minute","sec":"second","dly":"daily",
-"wkly":"weekly","ann":"annual / annually","DL":"deadline","appt":"appointment",
+"wkly":"weekly","ann":"annual / annually","DL":"deadline / due date","appt":"appointment",
 "mtg":"meeting","sched":"schedule","todo":"to do","P2":"second priority / priority 2 / priority",
 "P3":"third priority / priority 3 / priority","ASAP":"as soon as possible",
-"FYI":"for your information","RSVP":"please reply / reply",
-"ETA":"estimated time of arrival / arrival time","EOD":"end of day",
+"FYI":"for your information / for your info",
+"RSVP":"please reply / reply / please respond / respond / please confirm / confirm reply / reply to confirm / reply confirmation",
+"ETA":"estimated time of arrival / arrival time / estimated arrival",
+"EOD":"end of day / by end of day / end of today",
 "OOO":"out of office","WFH":"work from home / working from home",
 "PTO":"paid time off","msg":"message","txt":"text / text message","cb":"callback",
 "vm":"voicemail","mgr":"manager","dept":"department",
@@ -1634,6 +1636,50 @@ var SYM_EN={
 "NB":"note","PS":"postscript","cc":"carbon copy","sig":"signature","ref":"reference",
 "src":"source","cpy":"copy","ver":"version","upd":"update","del":"delete",
 "err":"error","urg":"urgent"
+};
+/* 标记含义的中文近义说法（2026-12-16 Qingyun：RSVP 是「请回复确认」，
+   省略「请」写「回复确认」、换序写「确认回复」意思都相近，不该判错；
+   好几个类似的问题）。判分时和原含义一起认（见 quizJudgeMeaning）：
+   省略请/麻烦、词块换序是通用规则，这里只补换了词的近义说法。 */
+var SYM_ZH_ALIASES={
+"RSVP":["答复确认","确认答复","请答复确认","回复一下确认"],
+"FYI":["供你参考","让你知道","知会","知道"],
+"ASAP":["越快越好","尽早","抓紧"],
+"TBD":["未定","还没定","待确定","还没确定","未确定"],
+"EOD":["今天结束前","工作日结束前","日终","下班之前"],
+"OOO":["不在公司","休假中","不在岗"],
+"WFH":["居家办公","在家工作","远程办公","居家工作"],
+"PTO":["带薪假","带薪假期","有薪休假"],
+"ETA":["预计抵达时间","预估到达时间"],
+"DL":["截止时间","期限","最后期限","截止日"],
+"F/U":["后续跟进","跟进处理"],
+"NB":["特别注意","注意事项"],
+"PS":["补充说明","附注"],
+"cb":["回电话","回个电话","打回电话"],
+"?":["不确定","未确认"],
+"*":["要点","关键点"],
+"✓":["做完","已完成"],
+"∅":["啥也没有","什么都没有","空"],
+"↑":["增长","涨"],
+"↓":["跌","降"],
+"vs":["相比"],
+"<=":["不多于","最多"],
+"!=":["不一样","不相同"],
+"=":["相等"],
+">":["超过"],
+"<":["不到"],
+"b/c":["原因是"],
+"chg":["改变","变动","更改"],
+"~":["大概"],
+"alw":["永远"],
+"nvr":["永不"],
+"smt":["有时候"],
+"oft":["时常","常常"],
+"eg":["比如","举例"],
+"ie":["也就是说","换言之"],
+"etc":["以及其他"],
+"todo":["要做的事"],
+"P1":["第一优先","最高优先"]
 };
 function symEnFirst(mark){
 var en=SYM_EN[mark];
@@ -3752,29 +3798,93 @@ return{right:false,via:null};
    含义里任意一段（导致；变成 写「导致」或「变成」都对）、写一段
    的核心部分（待办事项 写「待办」）或把一段包在句子里都算对；
    单字含义（在、和、或）必须写得正好，免得「现在」蒙对「在」。
+   意思相近也算对（2026-12-16 Qingyun：RSVP「请回复确认」省略
+   「请」写「回复确认」、换序写「确认回复」都对，好几个类似）：
+   请/麻烦/帮忙这类礼貌前缀可省，的/一下/吗/了这类虚词可省，
+   两三个字的词块换序算对（回复|确认 ↔ 确认|回复、预计|到达|
+   时间任意序），换词的近义说法查 SYM_ZH_ALIASES（答复确认、
+   居家办公、还没定）。否定说法不许蒙对（不回复确认 ≠ 回复确认）。
    英文不分大小写，空格、连字符、标点可有可无（call back、
-   follow-up、e-mail 都对），复数 s 可省（messages 算 message）。 */
+   follow-up、e-mail 都对），复数 s 可省（messages 算 message），
+   please 可省、词序可换（reply please、confirm reply 都对）。 */
 function normEn(s){
 return String(s||"").trim().toLowerCase().replace(/[\s\-'’.]/g,"");
 }
+function enTokens(s){
+var toks=String(s||"").toLowerCase().split(/[^a-z0-9]+/)
+.filter(function(w){return w;})
+.map(function(w){return w.length>3?w.replace(/s$/,""):w;});
+if(toks.length>1)toks=toks.filter(function(w){return w!=="please";});
+return toks.sort().join(" ");
+}
+function normZhMeaning(s){
+var t=String(s||"").replace(/[\s，。；;、·…]/g,"");
+if(t.length>3)t=t.replace(/的/g,"");
+t=t.replace(/一下/g,"");
+t=t.replace(/[吗呢吧啊哦了]+$/,"");
+/* 礼貌前缀可省，但省完至少剩 3 个字，免得「请假」省成「假」蒙对 */
+var m;
+while((m=t.match(/^(麻烦请|麻烦|帮忙|请)/))&&t.length-m[1].length>=3)
+t=t.slice(m[1].length);
+return t;
+}
+/* 词块换序：把含义切成两三个字的词块（奇数长允许一个单字块），
+   输入能用同一批词块拼出来就算对。只认词块不认单字乱序，
+   免得「奶牛」蒙对「牛奶」、「海上」蒙对「上海」。 */
+function zhChunkPermutation(t,seg){
+if(t.length!==seg.length||t.length<4)return false;
+function canBuild(str,pieces){
+if(!str)return pieces.length===0;
+for(var i=0;i<pieces.length;i++){
+if(str.indexOf(pieces[i])===0){
+var rest=pieces.slice();rest.splice(i,1);
+if(canBuild(str.slice(pieces[i].length),rest))return true;
+}
+}
+return false;
+}
+function gen(pos,pieces,singles){
+if(pos===seg.length)
+return pieces.length>=2&&canBuild(t,pieces.slice());
+var lens=[2,3,1];
+for(var i=0;i<lens.length;i++){
+var n=lens[i];
+if(pos+n>seg.length)continue;
+if(n===1&&(seg.length%2===0||singles>0))continue;
+if(pos+n===seg.length&&pieces.length===0)continue;
+pieces.push(seg.slice(pos,pos+n));
+if(gen(pos+n,pieces,singles+(n===1?1:0)))return true;
+pieces.pop();
+}
+return false;
+}
+return gen(0,[],0);
+}
+function zhNegated(s){return /^(不|没|别|勿|未)/.test(s)||/[不没]$/.test(s);}
 function quizJudgeMeaning(typed,meaning,mark){
-var t=String(typed||"").replace(/[\s，。；;、·]/g,"");
+var t=normZhMeaning(typed);
 if(!t)return{right:false,via:null};
 var en=mark?SYM_EN[mark]:"";
 if(en){
-var te=normEn(typed), alts=en.split(" / ");
+var te=normEn(typed), tt=enTokens(typed), alts=en.split(" / ");
 for(var k=0;k<alts.length;k++){
 var ae=normEn(alts[k]);
-if(te===ae||(te.length>3&&te.replace(/s$/,"")===ae.replace(/s$/,"")))
+if(te===ae||(te.length>3&&te.replace(/s$/,"")===ae.replace(/s$/,""))||
+(tt&&tt===enTokens(alts[k])))
 return{right:true,via:"en"};
 }
 }
 var segs=String(meaning||"").split(/[；;、，,·\/]/)
-.map(function(s){return s.replace(/[\s，。]/g,"");})
+.concat(mark&&SYM_ZH_ALIASES[mark]?SYM_ZH_ALIASES[mark]:[])
+.map(normZhMeaning)
 .filter(function(s){return s;});
 for(var i=0;i<segs.length;i++){
 var seg=segs[i];
 if(t===seg)return{right:true,via:"main"};
+/* 词块换序用的是同一批字，否定字也在里面（办公室不在 = 不在办公室），
+   先于否定守卫；包含匹配才要防「不回复确认」包住「回复确认」蒙对 */
+if(zhChunkPermutation(t,seg))return{right:true,via:"alt"};
+if(zhNegated(t)!==zhNegated(seg))continue;
 if(seg.length>=2&&t.indexOf(seg)!==-1)return{right:true,via:"alt"};
 if(t.length>=2&&seg.indexOf(t)!==-1)return{right:true,via:"alt"};
 }
@@ -7381,7 +7491,9 @@ var dirsOk=revCount(mixedDirs(12,42))===6&&revCount(mixedDirs(10,42))===5&&
 mixedDirs(12,42).join()===mixedDirs(12,42).join()&&revCount(mixedDirs(18,7))===9;
 /* 反向判分：看简写输入原词（同简写 to/two 都对）、看标记输入含义
    （写中一段、核心部分都对，单字含义不许蒙；英文原词也对——
-   cb 写 callback 不判错，2026-12-16 复现；写标记本身不算想起） */
+   cb 写 callback 不判错，2026-12-16 复现；写标记本身不算想起；
+   意思相近也对——RSVP 省略请、确认回复换序、答复确认近义，
+   2026-12-16 复现；否定说法和单字乱序不许蒙对） */
 var judgeOk=
 quizJudgeWord("independent","independent","indep").right&&
 quizJudgeWord(" Independent ","independent","indep").right&&
@@ -7402,6 +7514,28 @@ quizJudgeMeaning("follow-up","跟进；提醒","F/U").right&&
 quizJudgeMeaning("manager","经理","mgr").right&&
 !quizJudgeMeaning("cb","回电","cb").right&&
 !quizJudgeMeaning("meeting","回电","cb").right&&
+quizJudgeMeaning("请回复确认","请回复确认","RSVP").right&&
+quizJudgeMeaning("回复确认","请回复确认","RSVP").right&&
+quizJudgeMeaning("确认回复","请回复确认","RSVP").right&&
+quizJudgeMeaning("请确认回复","请回复确认","RSVP").right&&
+quizJudgeMeaning("答复确认","请回复确认","RSVP").right&&
+quizJudgeMeaning("确认答复","请回复确认","RSVP").right&&
+quizJudgeMeaning("reply please","请回复确认","RSVP").right&&
+quizJudgeMeaning("please respond","请回复确认","RSVP").right&&
+quizJudgeMeaning("confirm reply","请回复确认","RSVP").right&&
+!quizJudgeMeaning("不回复确认","请回复确认","RSVP").right&&
+!quizJudgeMeaning("RSVP","请回复确认","RSVP").right&&
+quizJudgeMeaning("到达预计时间","预计到达时间","ETA").right&&
+quizJudgeMeaning("休假带薪","带薪休假","PTO").right&&
+quizJudgeMeaning("办公室不在","休假；不在办公室","OOO").right&&
+quizJudgeMeaning("居家办公","在家办公","WFH").right&&
+quizJudgeMeaning("还没定","待定；待办","TBD").right&&
+quizJudgeMeaning("今天结束前","今天下班前","EOD").right&&
+quizJudgeMeaning("截止时间","截止日期","DL").right&&
+quizJudgeMeaning("让你知道","供参考；知悉","FYI").right&&
+quizJudgeMeaning("回个电话","回电","cb").right&&
+!quizJudgeMeaning("奶牛","牛奶").right&&
+!quizJudgeMeaning("海上","上海").right&&
 SYMBOLS.every(function(s){return !!SYM_EN[s[0]];});
 /* 闪卡双向面：词正向看词想简写、反向看简写想原词；标记反向看标记想含义 */
 var tw={word:"independent",abbr:"indep",zh:"独立的",cat:"形容词"};
