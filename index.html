@@ -4263,8 +4263,9 @@ else{quiz.round++;renderQuiz();}
 }
 
 /* ================= 闪卡与考试（同查词复习的两种模式） =================
-   都用所选日期当天的内容出题：8 个词 + 4 个速写标记 + 4 句 + 6 张间隔复习卡。
-   闪卡含句子（看句想关键词与简写）；考试只考词和标记的选择题，一轮 10 题。
+   都用所选日期当天的内容出题：8 个词 + 4 个速写标记 + 6 张间隔复习卡。
+   闪卡不出现句子（2026-12-16 Qingyun 要求，两个 app 一致；句子只在每日
+   训练里练）；考试只考词和标记的选择题，一轮 10 题。
    双向出题（2026-12-15）：词、标记、间隔卡一组内正反各半交错——
    正向看词/含义想简写/标记，反向看简写/标记想原词/含义，防单向记忆；
    方向记进记忆日志。只在本轮内记记得/得分，不改每日训练进度和复习安排。 */
@@ -4309,11 +4310,11 @@ b.addEventListener("click",function(){setReviewMode(b.getAttribute("data-mode"))
 /* ---------- 闪卡 ---------- */
 var flashSession=null;
 function startFlash(){
-var pool=shuffleArr(dayItems(true));
-/* 词/标记/间隔卡正反各半（句子不分方向）；不记得重试的还是同一张卡、同一方向 */
-var dirPool=pool.filter(function(it){return it.kind!=="sent";});
-mixedDirs(dirPool.length,Math.floor(Math.random()*1e9)).forEach(function(rev,i){
-dirPool[i].reverse=rev;
+/* 闪卡不要句子：只出词/标记/间隔卡（句子留在每日训练） */
+var pool=shuffleArr(dayItems(false));
+/* 词/标记/间隔卡正反各半；不记得重试的还是同一张卡、同一方向 */
+mixedDirs(pool.length,Math.floor(Math.random()*1e9)).forEach(function(rev,i){
+pool[i].reverse=rev;
 });
 flashSession={queue:pool,total:pool.length,done:0,forgotIds:{},revealed:false,retried:{},
 shownAt:Date.now(),revealedAt:null,
@@ -7717,6 +7718,15 @@ quiz=savedQuiz;$("quiz").innerHTML=savedHTML;
 return dirsOk&&judgeOk&&faceOk&&examOk&&domOk?true:
 {ok:false,note:"方向各半 "+dirsOk+" / 反向判分 "+judgeOk+" / 闪卡双向 "+faceOk+
 " / 考试双向 "+examOk+" / 小测验反向 DOM "+domOk};
+});
+check("闪卡不出现句子：只出词/标记/间隔卡",function(){
+var savedSession=flashSession,savedHTML=$("flashMode").innerHTML;
+startFlash();
+var kinds=flashSession.queue.map(function(it){return it.kind;});
+var ok=kinds.length>0&&kinds.indexOf("sent")===-1&&
+flashSession.total===dayItems(false).length;
+flashSession=savedSession;$("flashMode").innerHTML=savedHTML;
+return ok?true:{ok:false,note:"闪卡队列 "+kinds.join(",")};
 });
 check("词与标记合并一个列表：交错排、无单独标记区块",function(){
 var back=currentPage,wasHidden=$("dailyMode").hidden;
