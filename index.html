@@ -122,6 +122,10 @@ padding:8px 18px;font-weight:700;font-size:14px;
 .sentcard .age{margin-left:9px}
 .scard .sym.hidden-sym{filter:blur(11px);cursor:pointer;user-select:none}
 .scard .ex.hidden-ex{filter:blur(6px);user-select:none}
+/* 整卡可点打开（2026-12-17 Qingyun：点击卡片就应该打开，不用非点
+   下面小字/模糊处）：还没翻开的词卡/标记卡/句子卡整面都是手型 */
+.wcard:has(.hidden-abbr),.scard:has(.hidden-sym),
+.sentcard:has(.answer:not(.open)){cursor:pointer}
 .archbtn .tag.tier-short{color:var(--teal)}
 .archbtn .tag.tier-mid{color:var(--amber)}
 .archbtn .tag.tier-long{color:var(--accent)}
@@ -4727,9 +4731,44 @@ item.mode="daily";item.result=result;item.grade=grade;
 item.session="daily-"+isoDate(selected);
 logMemory(item);
 }
+function revealAbbrEl(a){
+revealedSet["w"+a.getAttribute("data-reveal")]=true;
+a.classList.remove("hidden-abbr");
+a.removeAttribute("role");a.removeAttribute("tabindex");
+}
+function revealSymEl(a){
+revealedSet["s"+a.getAttribute("data-reveal-sym")]=true;
+a.classList.remove("hidden-sym");
+a.removeAttribute("role");a.removeAttribute("tabindex");
+var scard=a.closest(".scard"), ex=scard?scard.querySelector(".ex"):null;
+if(ex)ex.classList.remove("hidden-ex");
+}
 document.addEventListener("click",function(e){
 var el=e.target.closest("[data-done],[data-missdone],[data-reveal],[data-reveal-sym],[data-reveal-sent],[data-timer],[data-rate],[data-revgrade],[data-rev],[data-arch],[data-edit-word],[data-wedit-cancel],[data-wedit-restore],#quizGiveUp,#quizRestart,#quizDrawClear,#quizDrawSubmit,#quizSelfRight,#quizSelfWrong,#quizDrawNext");
-if(!el)return;
+if(!el){
+/* 整卡点开（2026-12-17 Qingyun：点击卡片就应该打开，而不是一定要
+   点击下面的小字）：每日词卡/标记卡点任意处（单词大字、中文、卡面
+   空白）都翻开简写/标记，句子卡点卡面打开参考。以前只有模糊的
+   简写/标记那一小块能点。卡里的按钮（✎/练过了/计时/评分）、输入框
+   和编辑框不算点卡，各走各的；选中文字时也不翻，免得复制被打断。
+   句子参考只点开不点关（关用「收起参考」按钮），免得看参考时误关。 */
+if(e.target.closest("button,input,textarea,select,a,[data-wedit]"))return;
+if(window.getSelection&&String(window.getSelection()).trim())return;
+var card=e.target.closest(".wcard,.scard,.sentcard");
+if(!card)return;
+var ab=card.querySelector("[data-reveal].hidden-abbr");
+if(ab){revealAbbrEl(ab);return;}
+var sy=card.querySelector("[data-reveal-sym].hidden-sym");
+if(sy){revealSymEl(sy);return;}
+if(card.classList.contains("sentcard")){
+var sans=card.querySelector(".answer"), sbtn=card.querySelector("[data-reveal-sent]");
+if(sans&&!sans.classList.contains("open")){
+sans.classList.add("open");
+if(sbtn){sbtn.setAttribute("aria-expanded","true");sbtn.textContent="收起参考";}
+}
+}
+return;
+}
 
 if(el.hasAttribute("data-edit-word")){
 var wcard=el.closest(".wcard,.revcard"), wbox=wcard?wcard.querySelector("[data-wedit]"):null;
@@ -4793,20 +4832,8 @@ toast("没想起的已记下来，记忆分析里会重点盯它。");
 }
 return;
 }
-if(el.hasAttribute("data-reveal")){
-revealedSet["w"+el.getAttribute("data-reveal")]=true;
-el.classList.remove("hidden-abbr");
-el.removeAttribute("role");el.removeAttribute("tabindex");
-return;
-}
-if(el.hasAttribute("data-reveal-sym")){
-revealedSet["s"+el.getAttribute("data-reveal-sym")]=true;
-el.classList.remove("hidden-sym");
-el.removeAttribute("role");el.removeAttribute("tabindex");
-var scard=el.closest(".scard"), ex=scard?scard.querySelector(".ex"):null;
-if(ex)ex.classList.remove("hidden-ex");
-return;
-}
+if(el.hasAttribute("data-reveal")){revealAbbrEl(el);return;}
+if(el.hasAttribute("data-reveal-sym")){revealSymEl(el);return;}
 if(el.hasAttribute("data-reveal-sent")){
 var i=el.getAttribute("data-reveal-sent");
 var ans=$("ans"+i), open=ans.classList.toggle("open");
@@ -7466,6 +7493,9 @@ $("lookupInput").addEventListener("blur",function(){setTimeout(syncKb,60);});
    - 今日新词标题与「遮住简写」同一行、不占两行（2026-12-14）
    - 简写默认遮住（2026-12-14）：以前普通日默认显示简写、只有复习日
      才遮住；现在打开页面、换一天都先遮住，先想再点开核对
+   - 整卡点开（2026-12-17）：以前每日词卡/标记卡只有模糊的简写/标记
+     那一小块能点，点单词大字没反应；现在点卡片任意处就打开（句子卡
+     点卡面开参考、闪卡点大字翻面），卡内按钮/输入框不误触
    - 速写练习区标题与按钮同一行、无「已锁定」提示（2026-12-14）
    - 每日新词卡 ✎ 改我的写法并复现（2026-12-14）：guarantee 改 guarnt 后
      训练/复习/闪卡/考试/查询都按 guarnt，不被自动写法覆盖
@@ -7673,6 +7703,62 @@ if(!revealedSet["w"+a.getAttribute("data-reveal")]&&
 }
 return labelOk&&cardsOk?true:
 {ok:false,note:"按钮状态一致 "+labelOk+" / 未点开的卡都遮住 "+cardsOk+(bad?"（露着："+bad+"）":"")};
+});
+check("点卡片任意处打开：词卡/标记卡/句子卡/闪卡点大字就翻开，不用点小字，按钮输入框不误触",function(){
+/* Qingyun 2026-12-17：点击卡片就应该打开，而不是一定要点击下面的
+   小字。以前每日词卡/标记卡只有模糊的简写/标记那一小块能点，点单词
+   大字没反应；现在整卡可点，卡内按钮/输入框各走各的不误翻。
+   测完逐项恢复原状态，不污染正在练的进度和偷看记录 */
+var back=currentPage,wasHidden=$("dailyMode").hidden,note="";
+var editOk=false,wordOk=false,symOk=false,taOk=false,sentOk=false,flashOk=false;
+switchPage("review");$("dailyMode").hidden=false;
+try{
+var wcard=document.querySelector(".wcard"),ab=wcard.querySelector("[data-reveal]");
+var wkey="w"+ab.getAttribute("data-reveal");
+var wWasHidden=ab.classList.contains("hidden-abbr"),wWasRevealed=revealedSet[wkey];
+ab.classList.add("hidden-abbr");delete revealedSet[wkey];
+var origFocus=HTMLElement.prototype.focus;HTMLElement.prototype.focus=function(){};
+try{wcard.querySelector("[data-edit-word]").click();}catch(e){}
+HTMLElement.prototype.focus=origFocus;
+editOk=ab.classList.contains("hidden-abbr")&&!!wcard.querySelector("[data-wedit-form]");
+closeWordEdits();
+wcard.querySelector(".word").click();
+wordOk=!ab.classList.contains("hidden-abbr")&&revealedSet[wkey]===true;
+if(wWasHidden){ab.classList.add("hidden-abbr");ab.setAttribute("role","button");ab.setAttribute("tabindex","0");}
+if(wWasRevealed)revealedSet[wkey]=wWasRevealed;else delete revealedSet[wkey];
+var scard=document.querySelector(".scard"),sy=scard.querySelector("[data-reveal-sym]"),ex=scard.querySelector(".ex");
+var skey="s"+sy.getAttribute("data-reveal-sym");
+var sWasHidden=sy.classList.contains("hidden-sym"),exWasHidden=ex.classList.contains("hidden-ex"),sWasRevealed=revealedSet[skey];
+sy.classList.add("hidden-sym");ex.classList.add("hidden-ex");delete revealedSet[skey];
+scard.querySelector(".mean").click();
+symOk=!sy.classList.contains("hidden-sym")&&!ex.classList.contains("hidden-ex")&&revealedSet[skey]===true;
+if(sWasHidden){sy.classList.add("hidden-sym");sy.setAttribute("role","button");sy.setAttribute("tabindex","0");}
+if(exWasHidden)ex.classList.add("hidden-ex");
+if(sWasRevealed)revealedSet[skey]=sWasRevealed;else delete revealedSet[skey];
+var sent=document.querySelector(".sentcard"),ans=sent.querySelector(".answer"),sbtn=sent.querySelector("[data-reveal-sent]");
+var wasOpen=ans.classList.contains("open");
+ans.classList.remove("open");sbtn.setAttribute("aria-expanded","false");sbtn.textContent="对照参考";
+sent.querySelector("textarea").click();
+if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+taOk=!ans.classList.contains("open");
+sent.querySelector(".sentence").click();
+sentOk=ans.classList.contains("open")&&sbtn.getAttribute("aria-expanded")==="true"&&sbtn.textContent==="收起参考";
+ans.classList.toggle("open",wasOpen);
+sbtn.setAttribute("aria-expanded",String(wasOpen));
+sbtn.textContent=wasOpen?"收起参考":"对照参考";
+var savedSession=flashSession;
+flashSession={queue:[{kind:"word",w:{word:"character",abbr:"charctr",zh:"人物",cat:"名词"},ago:0,reverse:false}],
+total:1,done:0,forgotIds:{},revealed:false,retried:{},shownAt:Date.now(),revealedAt:null,id:"selfcheck"};
+renderFlash();
+document.querySelector("#flashCard .ffront").click();
+flashOk=flashSession.revealed===true;
+flashSession=savedSession;
+if(savedSession)renderFlash();else $("flashMode").innerHTML="";
+}catch(err){note=String(err&&err.message||err);}
+$("dailyMode").hidden=wasHidden;switchPage(back);
+return editOk&&wordOk&&symOk&&taOk&&sentOk&&flashOk?true:
+{ok:false,note:note||("点✎不翻 "+editOk+" / 词卡点大字翻 "+wordOk+" / 标记卡点含义翻 "+symOk+
+" / 点输入框不开参考 "+taOk+" / 句子卡点卡面开参考 "+sentOk+" / 闪卡点大字翻 "+flashOk)};
 });
 check("速写练习区标题与按钮同一行、无已锁定提示",function(){
 var back=currentPage,wasHidden=$("dailyMode").hidden;
