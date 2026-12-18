@@ -278,7 +278,13 @@ display:flex;align-items:center;justify-content:center;
 .recstat b{font-size:24px;display:block;line-height:1.15;font-family:"IBM Plex Mono",monospace}
 .recstat span{color:var(--muted);font-size:12.5px;white-space:nowrap}
 .histsearchrow{display:flex;gap:8px;margin-bottom:10px}
-.histsearchrow input{flex:1;min-width:0;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:0 18px;min-height:44px;font-size:16px;outline:none}
+/* 词表搜索框内 ✕ 清除（2026-12-17 Qingyun：历史查词没清除按钮，
+   两个 app 同样问题）：复用查询框 .lookupclear 样式，有内容才
+   显示，点它只清搜索词、不抢焦点，清完恢复全列表 */
+.histsearchwrap{position:relative;flex:1;min-width:0;display:flex}
+.histsearchrow input{flex:1;min-width:0;width:100%;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:0 46px 0 18px;min-height:44px;font-size:16px;outline:none}
+.histsearchrow input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.histsearchwrap .lookupclear[hidden]{display:none}
 .histsearchrow select{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:0 14px;min-height:44px;font-size:14.5px;font-weight:700;outline:none}
 .memsub{color:var(--muted);font-size:13.5px;margin:0 2px 9px}
 .histtools{display:flex;gap:8px;justify-content:flex-end;flex-wrap:nowrap}
@@ -898,7 +904,10 @@ body{background:#fff}
 
 <div id="histWordsBox">
 <div class="histsearchrow">
+<span class="histsearchwrap">
 <input id="histSearch" type="search" placeholder="搜索词、标记或简写…" autocomplete="off" aria-label="搜索词表" />
+<button class="lookupclear" id="clearHistSearch" type="button" aria-label="清除输入" title="清除输入" hidden>✕</button>
+</span>
 <select id="histSort" aria-label="词表排序">
 <option value="recent">最近的</option>
 <option value="count">练查最多</option>
@@ -6858,6 +6867,19 @@ $("histWordsTab").addEventListener("click",function(){setHistView("words");});
 $("histAnalysisTab").addEventListener("click",function(){setHistView("analysis");});
 $("histSearch").addEventListener("input",renderHistory);
 $("histSort").addEventListener("change",renderHistory);
+/* 词表搜索框内 ✕ 清除（2026-12-17，同查询框）：有内容才显示；
+   点它只清搜索词、恢复全列表，不抢焦点——正在打字时键盘不收起，
+   没在输入时点也不自动激活输入状态 */
+function syncHistClear(){
+$("clearHistSearch").hidden=!$("histSearch").value;
+}
+$("histSearch").addEventListener("input",syncHistClear);
+$("clearHistSearch").addEventListener("mousedown",function(e){e.preventDefault();});
+$("clearHistSearch").addEventListener("click",function(){
+$("histSearch").value="";
+syncHistClear();
+renderHistory();
+});
 function copyText(text,msg){
 function done(){toast(msg);}
 function fallback(){
@@ -8145,6 +8167,24 @@ var lt=$("histList").textContent;
 ok=ok&&(lt.indexOf("没找到")>=0||lt.indexOf("还没有记录")>=0);
 $("histSearch").value=savedQ;renderHistory();switchPage(back);
 return ok?true:{ok:false,note:"tab 切换或搜索过滤不对"};
+});
+check("记录页词表搜索框内 ✕ 清除：有内容才显示、点按清词恢复全列表、不抢焦点",function(){
+var back=currentPage,savedQ=$("histSearch").value;
+var inp=$("histSearch"),clear=$("clearHistSearch");
+if(!clear||clear.textContent.trim()!=="✕")return{ok:false,note:"没有框内 ✕ 按钮"};
+switchPage("history");setHistView("words");
+inp.value="";inp.dispatchEvent(new Event("input",{bubbles:true}));
+var hiddenWhenEmpty=clear.hidden;
+var fullList=$("histList").innerHTML;
+inp.value="Battery";inp.dispatchEvent(new Event("input",{bubbles:true}));
+var shownWithText=!clear.hidden;
+clear.click();
+var cleared=inp.value===""&&clear.hidden&&
+$("histList").innerHTML===fullList&&document.activeElement!==inp;
+inp.value=savedQ;inp.dispatchEvent(new Event("input",{bubbles:true}));
+switchPage(back);
+var ok=hiddenWhenEmpty&&shownWithText&&cleared;
+return ok?true:{ok:false,note:"空时隐藏 "+hiddenWhenEmpty+" / 有字显示 "+shownWithText+" / 清除恢复 "+cleared};
 });
 check("记忆分析区在记录页且不横滚、间隔卡可评分",function(){
 var back=currentPage,wasHidden=$("dailyMode").hidden;
