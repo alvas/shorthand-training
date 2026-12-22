@@ -8151,7 +8151,7 @@ syncLookupClear();
 var GH_SETTINGS_KEY="shorthand-training:github-sync:v1";
 var DEFAULT_GH_REPO="alvas/word-review-data";
 var DEFAULT_GH_PATH="shorthand.json";
-var ghSettings=null, ghSyncing=false, ghTimer=null, ghApplyingRemote=false, ghSetupMsg="", ghTokenEditing=false;
+var ghSettings=null, ghSyncing=false, ghTimer=null, ghApplyingRemote=false, ghSetupMsg="", ghTokenEditing=false, ghLastSha="";
 function ghLoadSettings(){
 try{
 var raw=window.localStorage.getItem(GH_SETTINGS_KEY);
@@ -8303,7 +8303,8 @@ memClampNum(remote.memoryClearedAt,9007199254740991)||0);
 return JSON.stringify({entries:entries,deleted:cleanDeleted(remote.deleted),
 memoryEvents:mem.memoryEvents,memoryClearedAt:mem.memoryClearedAt});
 }
-function ghSync(manual,retried){
+function ghSync(manual,attempt){
+attempt=attempt||0;
 if(!ghConfigured()||ghSyncing)return Promise.resolve();
 ghSyncing=true;
 renderGhState("正在和 GitHub 同步…");
@@ -8327,8 +8328,8 @@ if(!r.ok)throw new Error("GitHub 返回 "+r.status);
 return r.json();
 })
 .then(function(data){
+if(data&&data.sha){sha=data.sha;ghLastSha=sha;}
 if(data&&data.content){
-sha=data.sha;
 try{remote=JSON.parse(b64decodeUtf8(data.content));}catch(err){remote=null;}
 if(!remote||!Array.isArray(remote.entries)||(remote.app&&remote.app!=="su-ji-xun-lian"))
 throw new Error("仓库里的 "+c.path+" 不是速记记录文件，没有动它。速记文件名应该是 shorthand.json（records.json 是查词复习的，别填那个）");
@@ -8358,6 +8359,9 @@ if(r.status===401||r.status===403)
 throw new Error("令牌没有写入权限，Contents 需要设为 Read and write");
 if(r.status===409||r.status===422)throw new Error("conflict");
 if(!r.ok)throw new Error("GitHub 返回 "+r.status);
+return r.json().then(function(d){
+if(d&&d.content&&d.content.sha)ghLastSha=d.content.sha;
+}).catch(function(){});
 });
 })
 .then(function(){
@@ -8367,9 +8371,14 @@ if(restored>0)toast("已从 GitHub 恢复 "+restored+" 条简写记录");
 else if(manual)toast("同步完成，简写记录已存到 GitHub 私有仓库");
 })
 .catch(function(err){
-if(err&&err.message==="conflict"&&!retried){
+if(err&&err.message==="conflict"&&attempt<3){
+/* sha 冲突：另一边刚推过、本地 sha 过期。重新拉取最新合并、
+   用新 sha 重推，至多重试 3 次（短退避防两边同时推再撞），
+   仍失败才提示。只重试一次不够（2026-12-22 查词同病）。 */
 ghSyncing=false;
-return ghSync(manual,true); /* 另一台设备刚推过：重新拉取合并再推一次 */
+return new Promise(function(res){
+setTimeout(res,350*(attempt+1)+Math.random()*250);
+}).then(function(){return ghSync(manual,attempt+1);});
 }
 renderGhState("同步失败："+(err&&err.message?err.message:"网络问题")+
 "。记录还完整保存在这台手机里，联网后会自动再试。",true);
@@ -8816,11 +8825,18 @@ $("lookupInput").addEventListener("blur",function(){setTimeout(syncKb,60);});
      参考原文和 48 个全称词一个不剩；fridge/congrats 本身是约定缩写
      不是全称，专名 Anna/Xiao Wang 不足 5 字母，都不靠白名单放行 */
 $("runSelfCheck").addEventListener("click",function(){
-var results=[];
+var results=[],pendingChecks=[];
 var _langRestore=window.__uiLangSuspend?window.__uiLangSuspend():function(){};
 function check(name,fn){
-try{var r=fn();results.push({name:name,ok:r===true||!!(r&&r.ok),note:(r&&r.note)||""});}
-catch(e){results.push({name:name,ok:false,note:String(e&&e.message||e)});}
+var slot={name:name,ok:false,note:""};
+results.push(slot);
+try{var r=fn();
+if(r&&typeof r.then==="function"){
+pendingChecks.push(r.then(function(v){
+slot.ok=v===true||!!(v&&v.ok);slot.note=(v&&v.note)||"";
+},function(e){slot.ok=false;slot.note=String(e&&e.message||e);}));
+}else{slot.ok=r===true||!!(r&&r.ok);slot.note=(r&&r.note)||"";}
+}catch(e){slot.ok=false;slot.note=String(e&&e.message||e);}
 }
 check("没有全屏 Web App meta（候选栏 bug 的源头）",function(){
 return !document.querySelector('meta[name="apple-mobile-web-app-capable"],meta[name="mobile-web-app-capable"]');
@@ -10976,6 +10992,73 @@ memoryEvents=savedEvents;selected=savedSelected;
 render();renderMemoryAnalysis();
 return ok?true:{ok:false,note:notes.join(" / ")};
 });
+check("同步conflict自动重拉合并重推：409后两边记录都在、3次仍失败才提示",function(){
+/* 2026-12-22 查词截图同病：另一边推过、本地 sha 过期，推送
+   409。旧逻辑只重试一次，两边同时自动同步还会再撞。现在
+   重拉合并、用新 sha 重推，至多重试 3 次才报失败。 */
+var savedSettings=ghSettings,savedHistory=lookupHistory,
+savedDeleted=lookupDeleted,savedEvents=memoryEvents,
+savedCleared=memoryClearedAt,savedFetch=window.fetch;
+var now=Date.now();
+function cleanup(){
+window.fetch=savedFetch;ghSettings=savedSettings;
+lookupHistory=savedHistory;lookupDeleted=savedDeleted;
+memoryEvents=savedEvents;memoryClearedAt=savedCleared;
+ghSyncing=false;clearTimeout(ghTimer);
+renderHistory();renderGhForm();
+}
+ghSettings={repo:DEFAULT_GH_REPO,path:DEFAULT_GH_PATH,token:"test-token"};
+lookupHistory=[cleanLookupEntry({key:"panacea",word:"panacea",
+abbr:"pnc",count:1,last:now,updatedAt:now})].filter(Boolean);
+lookupDeleted={};memoryEvents=[];memoryClearedAt=0;
+var gets=0,puts=0,putShas=[];
+window.fetch=function(url,opts){
+if(opts&&opts.method==="PUT"){
+puts++;putShas.push(JSON.parse(opts.body).sha);
+if(puts<=2)return Promise.resolve({ok:false,status:409,
+json:function(){return Promise.resolve({});}});
+return Promise.resolve({ok:true,status:200,
+json:function(){return Promise.resolve({content:{sha:"sha-final"}});}});
+}
+gets++;
+var remote={app:"su-ji-xun-lian",entries:[
+{key:"armada",word:"armada",abbr:"armd",count:1,last:now,updatedAt:now}],
+deleted:{},memoryEvents:[],memoryClearedAt:0};
+return Promise.resolve({ok:true,status:200,
+json:function(){return Promise.resolve({sha:"sha-"+gets,
+content:b64encodeUtf8(JSON.stringify(remote))});}});
+};
+return ghSync(false).then(function(){
+var notes=[];
+if(puts!==3)notes.push("puts="+puts+"≠3");
+if(putShas[2]!=="sha-3")notes.push("重推没带最新sha");
+if(!lookupEntryByKey("panacea"))notes.push("本地记录丢了");
+if(!lookupEntryByKey("armada"))notes.push("远端记录丢了");
+if(ghLastSha!=="sha-final")notes.push("缓存sha没更新");
+if($("ghState").textContent.indexOf("已同步")<0)notes.push("没显示已同步");
+/* 一直 conflict：1 次 + 重试 3 次后才报失败 */
+puts=0;gets=0;
+lookupHistory.push(cleanLookupEntry({key:"coda",word:"coda",
+abbr:"coda",count:1,last:now+1,updatedAt:now+1}));
+window.fetch=function(url,opts){
+if(opts&&opts.method==="PUT"){puts++;
+return Promise.resolve({ok:false,status:409,
+json:function(){return Promise.resolve({});}});}
+gets++;
+return Promise.resolve({ok:true,status:200,
+json:function(){return Promise.resolve({sha:"sha-x"+gets,
+content:b64encodeUtf8(JSON.stringify({app:"su-ji-xun-lian",
+entries:[],deleted:{},memoryEvents:[],memoryClearedAt:0}))});}});
+};
+return ghSync(false).then(function(){
+if(puts!==4)notes.push("应重试3次 puts="+puts);
+if($("ghState").textContent.indexOf("同步失败：conflict")<0)
+notes.push("3次仍失败没提示");
+cleanup();
+return notes.length?{ok:false,note:notes.join(" / ")}:true;
+});
+}).catch(function(e){cleanup();throw e;});
+});
 var manual=[
 "真机：记录词表很长时先只显示一部分，向下滚动接近底部自动加载下一批，底部显示已显示/共多少；搜索或换排序回到第一批",
 "真机：考试进度条在顶部、题目卡和选项靠屏幕底部，答题后「下一题」也贴底部、拇指够得着，每日训练/闪卡/考试切换时日期按钮都在、顶部不跳；小测验下一题不自动弹键盘，点输入框才激活，输入框内 ✕ 点一下清掉且键盘不收起",
@@ -10986,6 +11069,7 @@ var manual=[
 "真机：各页滚动到底，最后一项完整可见、不被底部栏遮挡，底部无大片空白",
 "真机：设置里切到 English 界面变英文，关掉重开还是英文；切回中文重开还是中文"
 ];
+Promise.all(pendingChecks).then(function(){
 var passed=results.filter(function(r){return r.ok;}).length;
 $("selfCheckList").innerHTML=results.map(function(r){
 return '<li class="'+(r.ok?"pass":"fail")+'"><span class="mark">'+(r.ok?"✓":"✕")+"</span><span>"+
@@ -10999,6 +11083,7 @@ sum.textContent="自动项 "+passed+" / "+results.length+" 通过"+
 (passed===results.length?"，手动项在真机确认一遍即可。":"，有 ✕ 的项就是回归了，先修它。");
 sum.classList.add("on");
 _langRestore();
+});
 });
 
 render();
