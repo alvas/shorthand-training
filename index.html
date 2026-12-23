@@ -9830,6 +9830,77 @@ var covered=Object.keys(seen).filter(function(k){return Number(k)>=0;}).length;
 if(covered<7)return{ok:false,note:"同批词四节点只覆盖 "+covered+"/8 个位置"};
 return totalItems()===28;
 });
+check("候选全覆盖：间隔复习每批8位置全轮到、闪卡多轮轮完所有候选不重复",function(){
+/* 2026-12-22 Qingyun：保证复习/闪卡能选到所有候选项，
+   不能再出现某位置/某类候选永远不出现的 bug */
+/* 1) 间隔复习：连续 28 批队列，每批 8 个位置在四节点全覆盖 */
+for(var d=0;d<28;d++){
+var cohort=addDays(today,-40+d);
+var cohortWords=practicedWords(cohort).map(function(w){return w.word;});
+var seenPos={};
+[1,3,7,14].forEach(function(n){
+buildIntervalRev(addDays(cohort,n)).forEach(function(r){
+if(r.when===n+" 天前")seenPos[cohortWords.indexOf(r.w.word)]=1;
+});
+});
+var covered=Object.keys(seenPos).filter(function(k){return Number(k)>=0;}).length;
+if(covered!==8)return{ok:false,note:"队列 "+isoDate(cohort)+" 四节点只覆盖 "+covered+"/8 位置"};
+}
+/* 2) 闪卡轮换：90 个盲区候选分 3 轮选完，零重叠、全覆盖；
+   测对的同日不再出，没轮到的下一轮必轮到 */
+var ref=isoDate(today),cands=[],i;
+for(i=0;i<90;i++)cands.push({kind:"word",
+w:{word:"cand"+i,abbr:"c"+i,zh:"义"+i,cat:"测"},ago:20+i});
+var events=[],union={},overlap=false;
+for(var round=0;round<3;round++){
+var picked=selectTestItems({cap:30,refIso:ref,events:events,
+candidates:cands,seed:7,allowWrongRepeat:true});
+if(picked.length!==30)return{ok:false,note:"第 "+(round+1)+" 轮只选了 "+picked.length+" 张"};
+picked.forEach(function(x){
+if(union[x.id])overlap=true;
+union[x.id]=1;
+events.push({itemId:x.id,label:x.id,date:ref,
+ts:Date.parse(ref+"T13:00:00")+round*3600000,result:1,
+mode:"flash",kind:"word",dir:"w2a"});
+});
+}
+if(overlap||Object.keys(union).length!==90)
+return{ok:false,note:"3 轮覆盖 "+Object.keys(union).length+"/90，重叠 "+overlap};
+/* 3) 弱项轮换：60 个弱项候选分 2 轮选完 */
+var weakCands=[],weakEvents=[];
+for(i=0;i<60;i++){
+weakCands.push({kind:"word",
+w:{word:"weakcand"+i,abbr:"wc"+i,zh:"义"+i,cat:"测"},ago:10});
+[9,6,3].forEach(function(daysAgo){
+weakEvents.push({itemId:"w:weakcand"+i,label:"weakcand"+i,
+date:isoDate(addDays(today,-daysAgo)),
+ts:Date.parse(isoDate(addDays(today,-daysAgo))+"T13:00:00"),
+result:0,mode:"flash",kind:"word",dir:"w2a"});
+});
+}
+var weakUnion={};
+for(round=0;round<2;round++){
+var wpicked=selectTestItems({cap:30,refIso:ref,events:weakEvents,
+candidates:weakCands,seed:7,allowWrongRepeat:true});
+wpicked.forEach(function(x){
+weakUnion[x.id]=1;
+weakEvents.push({itemId:x.id,label:x.id,date:ref,
+ts:Date.parse(ref+"T15:00:00")+round*3600000,result:1,
+mode:"flash",kind:"word",dir:"w2a"});
+});
+}
+if(Object.keys(weakUnion).length!==60)
+return{ok:false,note:"弱项 2 轮只覆盖 "+Object.keys(weakUnion).length+"/60"};
+/* 4) 标记候选能进闪卡（间隔复习只出词，标记靠闪卡/考试/小测验覆盖） */
+var symCands=[];
+for(i=0;i<40;i++)symCands.push({kind:"sym",
+s:["sym"+i,"标记含义"+i,"sym"+i],ago:20+i});
+var symPicked=selectTestItems({cap:30,refIso:ref,events:[],
+candidates:symCands,seed:7,allowWrongRepeat:true});
+if(symPicked.length!==30||symPicked.some(function(x){return x.kind!=="sym";}))
+return{ok:false,note:"标记候选进不了闪卡或数量不对 "+symPicked.length};
+return true;
+});
 check("我的写法覆盖自动写法（guarantee → guarnt 复现）",function(){
 var saved=lookupHistory;
 try{
