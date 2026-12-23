@@ -4678,7 +4678,22 @@ return String(s||"").trim().toLowerCase()
 .replace(/[！-～]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-0xFEE0);})
 .replace(/\s+/g,"").replace(/。$/,"");
 }
-function quizJudge(typed,answer,orig){
+/* 规则一致的自创简写也算对（2026-12-23 Qingyun 小测验 7/12：
+   词库简写混着骨架/截断/约定三种规则，dinner->dnr 他写 dnnr、
+   appointment->appt 他写 aptmt、principal->princ 他写 prncpl、
+   departure->dep 他写 dept——全是按一条规则推出来的合理简写，
+   判错只会逼他背每个词用了哪条规则。判分认：原词的子序列
+   （字母顺序不变、首字母相同、至少 3 字母、比原词短），
+   骨架/截断/选字都涵盖；写全词、字母错位、太短不算。 */
+function ruleVariantOk(typed,word){
+var t=normAbbr(typed),w=String(word||"").toLowerCase().replace(/[^a-z]/g,"");
+if(!w||t.length<3||t.length>=w.length)return false;
+if(t[0]!==w[0]||!/^[a-z]+$/.test(t))return false;
+var i=0;
+for(var j=0;j<w.length&&i<t.length;j++)if(w[j]===t[i])i++;
+return i===t.length;
+}
+function quizJudge(typed,answer,orig,word){
 var t=normAbbr(typed);
 if(!t)return{right:false,via:null};
 var alts=String(answer||"").split(" / ");
@@ -4714,6 +4729,7 @@ if(ob.candidates)ob.candidates.forEach(function(c){phraseAlts.push(c.abbr);});
 for(var pi=0;pi<phraseAlts.length;pi++)
 if(tFlat===normAbbr(phraseAlts[pi]).replace(/-/g,""))
 return{right:true,via:"phrase"};
+if(word&&ruleVariantOk(typed,word))return{right:true,via:"rule"};
 for(var pk in PHRASE_ABBR){
 if(normAbbr(PHRASE_ABBR[pk][0])!==t)continue;
 var pkAlts=phraseAltForms(pk);
@@ -4977,6 +4993,9 @@ return{right:true,via:j===0?"main":"alt"};
 }
 if(shownNorm&&normAbbr(t)===shownNorm)return{right:false,via:null};
 for(var k=0;k<candidates.length;k++){
+var tl=t.toLowerCase(),cl=String(candidates[k].word).toLowerCase();
+if(tl.length>=4&&(cl.indexOf(tl)===0||tl.indexOf(cl)===0))
+return{right:true,via:"stem"};
 if(enMatch(t,[candidates[k].word]))return{right:true,via:"en"};
 if(candidates[k].zh&&zhMeaningMatch(t,candidates[k].zh))
 return{right:true,via:"zh"};
@@ -5099,7 +5118,7 @@ var judged=selfRight!==undefined?{right:!!selfRight,via:"draw"}
 :gaveUp?{right:false,via:null}
 :quiz.reverse?(quiz.kind==="sym"?quizJudgeMeaning(typed,quiz.word,quiz.answer)
 :quizJudgeWord(typed,quiz.word,quiz.answer,quiz.zh))
-:quizJudge(typed,quiz.answer,quiz.orig);
+:quizJudge(typed,quiz.answer,quiz.orig,quiz.kind==="word"?quiz.word:null);
 var right=judged.right;
 if(right)quiz.score++;
 else quiz.wrong.push({word:quiz.word,zh:quiz.zh,answer:quiz.answer,typed:typed,reverse:quiz.reverse,
@@ -10347,6 +10366,15 @@ var judgeOk=
 quizJudge("indep","indep").right&&
 quizJudge(" INDEP ","indep").right&&
 !quizJudge("indp","indep").right&&
+quizJudge("dnnr","dnr","dnr","dinner").right&&
+quizJudge("aptmt","appt","appt","appointment").right&&
+quizJudge("prncpl","princ","princ","principal").right&&
+quizJudge("dept","dep","dep","departure").right&&
+quizJudge("asstnt","asst","asst","assistant").right&&
+!quizJudge("dinner","dnr","dnr","dinner").right&&
+!quizJudge("dnx","dnr","dnr","dinner").right&&
+!quizJudge("dn","dnr","dnr","dinner").right&&
+quizJudgeWord("assist","assistant","asst","助手").right&&
 !quizJudge("","indep").right&&
 quizJudge("nthng","∅ / nthng").right&&
 quizJudge("∅","∅ / nthng").right&&
