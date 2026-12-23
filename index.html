@@ -1568,7 +1568,7 @@ var WORD_GROUPS = [
 ["工具与材料",[["tool","tool","工具"],["hammer","hmmr","锤子"],["drill","drill","电钻；演习"],["saw","saw","锯子；看见"],["screw","scrw","螺丝；拧"],["broom","broom","扫帚"],["mop","mop","拖把"],["knife","knf","刀"],["fork","fork","叉子"],["spoon","spn","勺子"],["plate","plt","盘子；车牌"],["bowl","bowl","碗"],["cup","cup","杯子"],["glass","gls","玻璃；玻璃杯"],["tissue","tiss","纸巾；组织"],["leather","lthr","皮革"],["cotton","cttn","棉花；棉布"],["gold","gold","金子；金色的"],["silver","slvr","银；银色的"],["steel","steel","钢；钢铁"]]],
 ["天气与季节进阶",[["spring","sprng","春天；泉水"],["summer","smr","夏天"],["autumn","atmn","秋天"],["winter","wntr","冬天"],["humidity","humdty","湿度"],["pressure","press","压力；气压"],["frost","frost","霜；结霜"],["freeze","frz","冻结；冻住"],["melt","melt","融化"],["heat","heat","热；加热"],["humid","hmd","潮湿的"],["sunny","sunny","晴朗的"],["cloudy","cldy","多云的"],["rainy","rainy","下雨的"],["snowy","snowy","下雪的"],["windy","windy","有风的"],["foggy","foggy","有雾的"],["clear","clear","晴朗的；清楚的"],["mild","mild","温和的"],["extreme","extrm","极端的；极度的"]]],
 ["数字进阶",[["eleven","11","十一"],["twelve","12","十二"],["thirteen","13","十三"],["fourteen","14","十四"],["fifteen","15","十五"],["sixteen","16","十六"],["seventeen","17","十七"],["eighteen","18","十八"],["nineteen","19","十九"],["twenty","20","二十"],["thirty","30","三十"],["forty","40","四十"],["fifty","50","五十"],["sixty","60","六十"],["seventy","70","七十"],["eighty","80","八十"],["ninety","90","九十"],["million","1M","一百万"],["billion","1B","十亿"],["zero","0","零"]]],
-["方位与方向",[["north","N","北方；北"],["south","S","南方；南"],["east","E","东方；东"],["west","W","西方；西"],["center","cntr","中心；中央"],["central","cntrl","中央的；核心的"],["top","top","顶部；最高的"],["bottom","btm","底部"],["opposite","opps","相反的；对面"],["beside","bsd","在…旁边"],["beyond","bynd","超出；在…之外"],["within","wthn","在…之内"],["nearby","nrby","附近的；在附近"],["ahead","ahd","在前面；提前"],["forward","fwd","向前；转发"],["upstairs","upstrs","楼上"],["downstairs","dnstrs","楼下"],["abroad","abrd","在国外；到国外"],["overseas","ovrs","海外的；在海外"],["throughout","throut","贯穿；遍及"],["downstream","dnstrm","下游；下行"],["upstream","upstrm","上游；上行"],["preview","prev","预览；预告"]]]
+["方位与方向",[["north","N","北方；北"],["south","S","南方；南"],["east","E","东方；东"],["west","W","西方；西"],["center","cntr","中心；中央"],["central","cntrl","中央的；核心的"],["top","top","顶部；最高的"],["bottom","btm","底部"],["opposite","opps","相反的；对面"],["beside","bsd","在…旁边"],["beyond","bynd","超出；在…之外"],["within","wthn","在…之内"],["nearby","nrby","附近的；在附近"],["ahead","ahd","在前面；提前"],["forward","fwd","向前；转发"],["upstairs","upstrs","楼上"],["downstairs","dnstrs","楼下"],["abroad","abrd","在国外；到国外"],["overseas","ovrs","海外的；在海外"],["throughout","throut","贯穿；遍及"],["downstream","dnstrm","下游；下行"],["upstream","upstrm","上游；上行"],["preview","prevw","预览；预告"]]]
 ];
 var WORDS = [];
 WORD_GROUPS.forEach(function(g){ g[1].forEach(function(w){ WORDS.push({word:w[0],abbr:w[1],zh:w[2],cat:g[0]});});});
@@ -10377,15 +10377,18 @@ $("dailyMode").hidden=wasHidden;switchPage(back);
 return ok?true:{ok:false,note:"分析区宽 "+(box?box.scrollWidth+"/"+box.clientWidth:"无")};
 });
 check("-view 词尾统一：view->v",function(){
-/* 2026-12-23 Qingyun：preview->prevw 与 review->rev 不一致。
-   -view 家族规则：view 缩成 v（review->rev、preview->prev、
-   interview->intv）；view 单独成词保留 vw 防太短撞车。 */
-var expect={review:"rev",preview:"prev",interview:"intv",view:"vw"};
+/* 2026-12-23 Qingyun：preview->prevw 与 review->rev 不一致，
+   但 prev 已被 previous 占用（约定缩写），preview 改 prev 会撞车。
+   -view 家族规则：view 缩成 v（review->rev、interview->intv），
+   撞车时退回骨架 vw（preview->prevw）；view 单独保留 vw。 */
+var expect={review:"rev",preview:"prevw",interview:"intv",view:"vw",
+previous:"prev"};
 for(var k in expect){
 if(WORD_ABBR[k]!==expect[k])
 return{ok:false,note:k+" 词库写法 "+WORD_ABBR[k]+"，期望 "+expect[k]};
 }
-return quizJudge("prevw","prev","prev","preview").right&&
+return WORD_ABBR.preview!==WORD_ABBR.previous&&
+quizJudge("prev","prevw","prevw","preview").right&&
 quizJudge("intrvw","intv","intv","interview").right;
 });
 check("-ment 词尾统一：词干骨架+mt（约定缩写除外）",function(){
