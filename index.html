@@ -3253,7 +3253,7 @@ words:words.map(function(x){return{w:x.item,ago:x.ago};}),
 symbols:sampleStratified(date,rt.window,4,2,EX_SYMS,null).map(function(x){return{s:x.item,ago:x.ago};}),
 en:sampleStratified(date,rt.window,2,3,EX_EN,null).map(function(x){return{d:x.item,ago:x.ago};}),
 zh:sampleStratified(date,rt.window,2,4,EX_ZH,null).map(function(x){return{d:x.item,ago:x.ago};}),
-extra:sampleStratified(date,rt.window,6,5,EX_WORDS,exclude).map(function(x){return{w:x.item,ago:x.ago};})
+extra:sampleStratified(date,rt.window,12,5,EX_WORDS,exclude).map(function(x){return{w:x.item,ago:x.ago};})
 };
 reviewCache[key]=content;
 return content;
@@ -3382,9 +3382,25 @@ String(b.lastForget||b.lastDate||"").localeCompare(String(a.lastForget||a.lastDa
 });
 return out;
 }
-/* 间隔复习选卡：原到期 6 张里让出最多 3 张给弱项（弱项排前面），
-   剩下的从原 6 张里均匀间隔保留（1/3/7 或 1/3/14 天轮着留），
-   总数仍是 6、结构不变。弱项从前 9 名里按天轮换窗口取，接下来
+/* 间隔复习 12 张（2026-12-22 Qingyun：6 张太少，学过的简写复习不完）：
+   1 天前 4、3 天前 4、7 天前 2、14 天前 2。选位按队列日期轮换
+   起点、节点间错开 3 位——旧公式 (i*3+天数)%8 让每批词的第 0、5
+   位永远抽不到；新公式同一批词在四个节点合起来 8 个位置全覆盖。 */
+function buildIntervalRev(date){
+var plan=[[1,4],[3,4],[7,2],[14,2]],rev=[];
+plan.forEach(function(p,idx){
+var cohort=addDays(date,-p[0]);
+var pastWords=practicedWords(cohort);
+var len=pastWords.length;
+var start=((dayNum(cohort)+idx*3)%len+len)%len;
+var step=Math.max(1,Math.round(len/p[1]));
+for(var i=0;i<p[1];i++)
+rev.push({when:p[0]+" 天前",w:pastWords[(start+i*step)%len]});
+});
+return rev;
+}
+/* 间隔复习选卡：原到期 12 张里让出最多 3 张给弱项（弱项排前面），
+   剩下的从原 12 张里均匀间隔保留，总数仍是 12、结构不变。弱项从前 9 名里按天轮换窗口取，接下来
    几天弱词轮着出现、不是天天同三张；今天刚练过的弱词不重复塞
    （同日再测不算首次回忆，明天再来）；今天的新词不重复进复习卡。
    弱项不在词库训练池（如查过的生词）跳过。无弱项原样返回。 */
@@ -3422,11 +3438,11 @@ return weakCards.concat(kept).slice(0,origRev.length);
 }
 /* ================= 测试选题（2026-12-21 Qingyun 反馈后改造） =================
    问题：词越学越多，闪卡/考试/小测验同日同批重复测当天 18 项，
-   已熟的简单词天天出现，过去学过但不在间隔 6 格里的词永远测不到
+   已熟的简单词天天出现，过去学过但不在间隔复习格里的词永远测不到
    （盲区），随机抽题不看记忆数据。
    新策略（与查词复习同口径）：
    - 封顶：闪卡一组 ≤16 张、考试 10 题、小测验 12 题，一组约
-     3–5 分钟，不随已学词数增长；每日训练维持 22 项不变。
+     3–5 分钟，不随已学词数增长；每日训练 28 项（间隔复习 12 张，2026-12-22 Qingyun 要求加量）。
    - 候选池扩大到已学过的全部词+标记（第 1 天到所选日期按轮换
      推导）+ 查过记录里的英文词/短语。
    - 配比目标：弱项 ~40%、到期/间隔 ~30%（当天新词/标记保证
@@ -3440,7 +3456,7 @@ return weakCards.concat(kept).slice(0,origRev.length);
      回弱项池（连续答对清零/近期重查都让它不再算已掌握）。
    - 同日不重复：记忆日志里今天已在闪卡/考试/小测验/每日间隔
      测过（或今天重查过）的词，今天不再进任何一组；每日间隔
-     6 张预留给每日训练，闪卡/考试/小测验不抢；每日训练的新词
+     12 张预留给每日训练，闪卡/考试/小测验不抢；每日训练的新词
      学习不算测试。例外只有闪卡答错本轮巩固重现，每词每轮至多
      重现 1 次。昨天刚答对的简单词未到期，自动降权不入选。
    - 换日期浏览历史：以所选日期为「今天」选题——候选池只含学到
@@ -3644,7 +3660,7 @@ if(picked.length<cap)take(cat,cap-picked.length);
 });
 return picked.slice(0,cap);
 }
-/* 当前模式的一组题：以所选日期为「今天」；每日间隔 6 张预留给
+/* 当前模式的一组题：以所选日期为「今天」；每日间隔 12 张预留给
    每日训练（复习日再预留当日回忆 12 项），小测验做到一半时
    剩余题也预留，闪卡/考试不抢，免得同日重复测。 */
 function currentTestItems(mode){
@@ -3743,7 +3759,7 @@ var t=$("toast"); t.textContent=msg; t.classList.add("show");
 clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove("show");},2600);
 }
 
-function totalItems(){return 8+4+4+6;}
+function totalItems(){return 8+4+4+12;}
 function updateProgress(){
 var n=completed.size,total=totalItems();
 $("pfill").style.width=Math.round(n/total*100)+"%";
@@ -4501,11 +4517,7 @@ var rev=[];
 if(rt){
 rev=content.extra.map(function(x){return{when:x.ago+" 天前",w:x.w};});
 }else{
-var plan=[[1,2],[3,2],[7,1],[14,1]];
-plan.forEach(function(p){
-var pastWords=practicedWords(addDays(selected,-p[0]));
-for(var i=0;i<p[1];i++) rev.push({when:p[0]+" 天前",w:pastWords[(i*3+p[0])%pastWords.length]});
-});
+rev=buildIntervalRev(selected);
 /* 弱项优先（2026-12-21）：只在看今天时按记忆日志换卡，翻看过去/
    未来日期保持原到期顺序，不拿今天的日志改历史排卡 */
 if(isoDate(selected)===isoDate(today))
@@ -9794,6 +9806,28 @@ closeWordEdits();
 }
 $("dailyMode").hidden=wasHidden;switchPage(back);
 return ok?true:{ok:false,note:note||"找不到间隔复习卡"};
+});
+check("间隔复习每天 12 张（1天4/3天4/7天2/14天2）且同批位置全覆盖",function(){
+var rev=buildIntervalRev(today);
+if(rev.length!==12)return{ok:false,note:"间隔复习 "+rev.length+" 张，不是 12"};
+var counts={};
+rev.forEach(function(r){counts[r.when]=(counts[r.when]||0)+1;});
+if(counts["1 天前"]!==4||counts["3 天前"]!==4||
+   counts["7 天前"]!==2||counts["14 天前"]!==2)
+return{ok:false,note:"配比不对 "+JSON.stringify(counts)};
+/* 同一批词（队列日 C）在 +1/+3/+7/+14 四个节点抽到的位置合起来
+   应覆盖 8 个位置里的至少 7 个，不能有位置永远抽不到 */
+var cohort=addDays(today,-20);
+var cohortWords=practicedWords(cohort).map(function(w){return w.word;});
+var seen={};
+[1,3,7,14].forEach(function(d){
+buildIntervalRev(addDays(cohort,d)).forEach(function(r){
+if(r.when===d+" 天前")seen[cohortWords.indexOf(r.w.word)]=1;
+});
+});
+var covered=Object.keys(seen).filter(function(k){return Number(k)>=0;}).length;
+if(covered<7)return{ok:false,note:"同批词四节点只覆盖 "+covered+"/8 个位置"};
+return totalItems()===28;
 });
 check("我的写法覆盖自动写法（guarantee → guarnt 复现）",function(){
 var saved=lookupHistory;
