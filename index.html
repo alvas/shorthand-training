@@ -8671,6 +8671,42 @@ if(e){refreshLookupEntry(e);entries.push(e);}
 return syncCoreString(entries,remote.deleted,remote.memoryEvents,
 memClampNum(remote.memoryClearedAt,9007199254740991)||0);
 }
+/* 提醒摘要（2026-12-23 Qingyun）：同步成功后写只有计数的
+   summary-shorthand.json 到私有仓库，Muse 定时提醒读它决定
+   要不要提醒。不含词内容，10 分钟节流，失败静默。 */
+function pushReminderSummary(c){
+try{
+var last=Number(localStorage.getItem("sh-summary-at")||0);
+if(Date.now()-last<600000)return;
+localStorage.setItem("sh-summary-at",String(Date.now()));
+var today=isoDate(new Date()),todayEvents=0,lastEventAt=0;
+(memoryEvents||[]).forEach(function(e){
+if(e.ts>lastEventAt)lastEventAt=e.ts;
+if(e.date===today)todayEvents++;
+});
+var summary={app:"shorthand-training",
+updatedAt:new Date().toISOString(),
+todayEvents:todayEvents,
+weak:weakWordScores(memoryEvents,today).length,
+lastEventAt:lastEventAt,
+reviewDay:!!reviewType(new Date())};
+var api="https://api.github.com/repos/"+c.repo+
+"/contents/summary-shorthand.json";
+var headers={"Authorization":"Bearer "+c.token,
+"Accept":"application/vnd.github+json",
+"X-GitHub-Api-Version":"2022-11-28"};
+fetch(api,{headers:headers,cache:"no-store"})
+.then(function(r){return r.ok?r.json():null;})
+.then(function(data){
+var body={message:"提醒摘要",
+content:b64encodeUtf8(JSON.stringify(summary,null,2))};
+if(data&&data.sha)body.sha=data.sha;
+return fetch(api,{method:"PUT",
+headers:Object.assign({"Content-Type":"application/json"},headers),
+body:JSON.stringify(body)});
+}).catch(function(){});
+}catch(e){}
+}
 function ghSyncAttempt(attempt){
 var c=ghConfig();
 var api="https://api.github.com/repos/"+c.repo+"/contents/"+
@@ -8771,6 +8807,7 @@ renderGhState("正在和 GitHub 同步…");
 renderSyncStatus();
 ghSyncPromise=ghSyncAttempt(0).then(function(restored){
 var c=ghConfig();
+pushReminderSummary(c);
 if(ghSettings){
 ghSettings.lastSyncAt=Date.now();
 ghSettings.lastError="";
