@@ -4996,6 +4996,14 @@ for(var k=0;k<candidates.length;k++){
 var tl=t.toLowerCase(),cl=String(candidates[k].word).toLowerCase();
 if(tl.length>=4&&(cl.indexOf(tl)===0||tl.indexOf(cl)===0))
 return{right:true,via:"stem"};
+/* 派生词形也算想起（2026-12-23 Qingyun：angr 写 angry 判错，
+   标准 anger）：共同前缀 >=4 且只差词尾派生（angry/anger、
+   happy/happiness），说明词根想起来了；angle/anger 只共
+   ang 三字母不算。 */
+var cp=0;
+while(cp<tl.length&&cp<cl.length&&tl[cp]===cl[cp])cp++;
+if(cp>=4&&cp>=Math.min(tl.length,cl.length)-1)
+return{right:true,via:"stem"};
 if(enMatch(t,[candidates[k].word]))return{right:true,via:"en"};
 if(candidates[k].zh&&zhMeaningMatch(t,candidates[k].zh))
 return{right:true,via:"zh"};
@@ -10429,6 +10437,9 @@ quizJudge("asstnt","asst","asst","assistant").right&&
 !quizJudge("dnx","dnr","dnr","dinner").right&&
 !quizJudge("dn","dnr","dnr","dinner").right&&
 quizJudgeWord("assist","assistant","asst","助手").right&&
+quizJudgeWord("angry","anger","angr","愤怒").right&&
+quizJudgeWord("happiness","happy","hppy","快乐").right&&
+!quizJudgeWord("angle","anger","angr","愤怒").right&&
 !quizJudge("","indep").right&&
 quizJudge("nthng","∅ / nthng").right&&
 quizJudge("∅","∅ / nthng").right&&
