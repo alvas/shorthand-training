@@ -10368,6 +10368,23 @@ ok=ok&&!!rev&&rev.getAttribute("role")==="button";
 $("dailyMode").hidden=wasHidden;switchPage(back);
 return ok?true:{ok:false,note:"分析区宽 "+(box?box.scrollWidth+"/"+box.clientWidth:"无")};
 });
+check("down-/up- 复合词简写一致：dn/up 骨架前缀",function(){
+/* 2026-12-23 Qingyun：downstream/downstairs 缩写不一致。
+   同族复合词前缀统一：down->dn、up->up，后段骨架拼接；
+   downtown 旧写法 dwntwn 已统一为 dntwn（判分仍认旧写法，
+   子序列规则）。词库与生成器都要守这条。 */
+var expect={downstairs:"dnstrs",downstream:"dnstrm",
+download:"dnld",downtown:"dntwn",
+upstairs:"upstrs",upstream:"upstrm"};
+for(var k in expect){
+if(WORD_ABBR[k]!==expect[k])
+return{ok:false,note:k+" 词库写法 "+WORD_ABBR[k]+"，期望 "+expect[k]};
+}
+var gen=buildLookupBuilt("downstream");
+if(gen.abbr!=="dnstrm")
+return{ok:false,note:"生成器 downstream 给 "+gen.abbr};
+return quizJudge("dwntwn","dntwn","dntwn","downtown").right;
+});
 check("小测验一轮做完不循环：每项只出一次、完成停住、手动重做",function(){
 /* 出题顺序是当天 12 项（8 词 + 4 标记）的排列：每个下标恰好一次 */
 var seeds=[5,1002,1999],permOk=true;
