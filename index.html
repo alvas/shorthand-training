@@ -1733,7 +1733,15 @@ var PHRASE_ABBR={
 "as far as i know":["AFAIK","据我所知"],
 "in case you missed it":["ICYMI","以防你错过"],
 "let me know":["LMK","告诉我；让我知道"],"thank you":["thx","谢谢"],
-"no problem":["np","没问题"],"sounds good":["sg","听起来不错；就这么定"]
+"no problem":["np","没问题"],"sounds good":["sg","听起来不错；就这么定"],
+"to be honest":["TBH","说实话"],"in my humble opinion":["IMHO","恕我直言"],
+"end of day":["EOD","今天结束前；下班前"],
+"close of business":["COB","下班前；营业结束前"],
+"for what it is worth":["FWIW","仅供参考；不管有没有用"],
+"if i recall correctly":["IIRC","如果我没记错的话"],
+"on my way":["OMW","在路上了"],"too long did not read":["TL;DR","太长不看；摘要"],
+"for what it s worth":["FWIW","仅供参考；不管有没有用"],
+"too long didn t read":["TL;DR","太长不看；摘要"]
 };
 /* 短语归一：小写、连字符/下划线当空格、标点去掉、空格压成一个，
    follow-up / Follow  Up / follow up. 都归到 "follow up" */
@@ -11448,7 +11456,10 @@ var expect={"follow up":"f/u","with":"w/","without":"w/o","because":"b/c",
 "point of contact":"POC","subject matter expert":"SME",
 "standard operating procedure":"SOP","as far as i know":"AFAIK",
 "in case you missed it":"ICYMI","let me know":"LMK","thank you":"thx",
-"no problem":"np","sounds good":"sg"};
+"no problem":"np","sounds good":"sg","to be honest":"TBH",
+"in my humble opinion":"IMHO","end of day":"EOD","close of business":"COB",
+"for what it is worth":"FWIW","if i recall correctly":"IIRC",
+"on my way":"OMW","too long did not read":"TL;DR"};
 var tableOk=Object.keys(expect).every(function(k){
 var c=commonAbbrFor(k);return c&&c.abbr===expect[k];})&&
 commonAbbrFor("follow-up").abbr==="f/u"&&
