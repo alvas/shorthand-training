@@ -57,13 +57,13 @@ display:flex;flex-direction:column;overflow:hidden;
    .wrap itself spans the full viewport width (no max-width) so on desktop
    the scrollbar sits at the browser's right edge, not floating mid-window
    at the old 820px column edge (2026-12-17 Qingyun screenshot). The content
-   column stays centered, capped at 1088px, via symmetric inline padding;
+   column stays centered, capped at 920px, via symmetric inline padding;
    on phones the padding is just the usual 16px / safe-area inset. */
 .wrap{
 flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
 overscroll-behavior:contain;
 width:100%;
-padding:calc(12px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px),calc((100% - 1088px)/2)) 12px max(16px,env(safe-area-inset-left,0px),calc((100% - 1088px)/2));
+padding:calc(12px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px),calc((100% - 920px)/2)) 12px max(16px,env(safe-area-inset-left,0px),calc((100% - 920px)/2));
 }
 .page{display:none}
 .page.on{display:block}
@@ -203,7 +203,7 @@ padding:12px 14px 11px;box-shadow:var(--shadow);display:flex;flex-direction:colu
 /* ---------- 主动查简写 ---------- */
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .lookupempty{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:15px 16px;color:var(--muted);font-size:15px;line-height:1.6;text-align:center}
-.lookupform{display:flex;gap:8px;max-width:1088px;margin:0 auto;align-items:center}
+.lookupform{display:flex;gap:8px;max-width:920px;margin:0 auto;align-items:center}
 .lookupinputwrap{position:relative;flex:1;min-width:0;display:flex}
 .lookupform input{
 flex:1;min-width:0;font:inherit;font-family:"IBM Plex Mono",ui-monospace,monospace;
@@ -746,7 +746,7 @@ background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(1
 border-top:1px solid var(--line);
 padding-bottom:calc(2px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
 }
-nav.tabs .inner{max-width:1088px;margin:0 auto;display:flex}
+nav.tabs .inner{max-width:920px;margin:0 auto;display:flex}
 nav.tabs button{
 flex:1;background:none;border:0;padding:6px 0 4px;min-height:50px;color:var(--muted);
 display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12.5px;font-weight:600;position:relative;
@@ -10719,6 +10719,10 @@ return{ok:false,note:"第 "+(d+1)+" 天标记出现 "+set.symbols[j][0]};
 }
 return singleWordResult("grandson",true).abbr==="grndsn"&&
 singleWordResult("only",true).abbr==="only";
+});
+check("多终端：内容列限宽 920px（与查词一致）",function(){
+  eq(getComputedStyle(document.querySelector("nav.tabs .inner")).maxWidth,"920px","tab 列宽不对");
+  eq(getComputedStyle(document.querySelector(".lookupform")).maxWidth,"920px","查询 dock 列宽不对");
 });
 check("删掉的红点徽标没回来",function(){
 return !document.querySelector("nav.tabs .badge,nav.tabs .dot,nav.tabs .count");
