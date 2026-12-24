@@ -894,24 +894,6 @@ body{background:#fff}
 <div class="revgrid" id="revGrid"></div>
 </section>
 
-<section aria-labelledby="h-pad">
-<div class="sechead">
-<h2 id="h-pad">草稿纸</h2>
-<span class="sub">把今天的简写各写三遍</span>
-</div>
-<div class="padwrap" id="padWrap">
-<div class="padbar">
-<span class="t">速写练习区</span>
-<span class="padbtns">
-<button class="actbtn primary" id="togglePad" type="button" aria-pressed="false">开始手写</button>
-<button class="actbtn" id="clearPad" type="button">清空</button>
-</span>
-</div>
-<div class="padstage">
-<canvas id="pad" aria-label="手写练习画布，默认锁定，点开始手写后才能画"></canvas>
-</div>
-</div>
-</section>
 </div><!-- /dailyMode -->
 
 <div id="flashMode" hidden></div>
@@ -1204,7 +1186,7 @@ var I18N_PATTERNS=[[/^逐词写 (.+) 也算对$/,"Word-by-word $1 also counts"],
 [/^有符号的写法记得更牢（(\d+)% 对纯字母 (\d+)%），一两笔原则是对的，继续优先用符号。$/,"Forms with symbols stick better ($1% vs $2% letters-only) — the one-or-two-strokes rule is working; keep preferring symbols."],
 [/^有符号的写法反而更容易忘（(\d+)% 对纯字母 (\d+)%）：符号和词的联想还不够，写的时候默念一遍原词。$/,"Forms with symbols are actually forgotten more ($1% vs $2% letters-only): the symbol–word link isn't strong yet — silently say the word as you write it."],
 [/^你自己定的写法记得更牢（(\d+)% 对自动写法 (\d+)%）。别扭的自动简写就改成自己的。$/,"Your own forms stick better ($1% vs $2% auto forms). Replace awkward auto shorthand with your own."],
-[/^自己定的写法反而更容易忘（(\d+)% 对自动写法 (\d+)%）：可能改完没练够，改过的词当天在草稿纸多写几遍。$/,"Your own forms are actually forgotten more ($1% vs $2% auto forms): maybe not practiced enough after changing — write changed words a few extra times on the pad that day."],
+[/^自己定的写法反而更容易忘（(\d+)% 对自动写法 (\d+)%）：可能改完没练够，改过的词当天在小测验里多练几遍。$/,"Your own forms are actually forgotten more ($1% vs $2% auto forms): maybe not practiced enough after changing — practice changed words a few extra times in the quiz that day."],
 [/^测到第 4 次以上的条目正确率 (\d+)%（(\d+) 次），第 1 次测是 (\d+)%（(\d+) 次）——(.*)$/,function(m){return "Items tested 4+ times: "+m[1]+"% accuracy ("+m[2]+" tries); first test: "+m[3]+"% ("+m[4]+"). "+trText(m[5]);}],
 [/^忘了之后下一次测，(\d+)% 能想起来（(\d+) 次）。(.*)$/,function(m){return "After forgetting, the next test recovers "+m[1]+"% of the time ("+m[2]+" tries). "+trText(m[3]);}],
 [/^答错时平均想了 ([\d.]+) 秒，答对只要 ([\d.]+) 秒：想很久还错就是没记牢。翻卡前给自己 5 秒，想不出就翻开看答案、复述一遍，比硬想更有效。$/,"Wrong answers took $1s on average vs $2s for right ones: thinking long and still missing means it isn't solid. Give yourself 5 seconds before flipping; if it doesn't come, flip, look, and repeat it back — better than straining."],
@@ -4260,7 +4242,7 @@ var custF=features[2];
 if(custF.a.n>=8&&custF.b.n>=8&&Math.abs(custF.a.pct-custF.b.pct)>=15)
 insights.push(custF.a.pct>custF.b.pct?
 "你自己定的写法记得更牢（"+custF.a.pct+"% 对自动写法 "+custF.b.pct+"%）。别扭的自动简写就改成自己的。":
-"自己定的写法反而更容易忘（"+custF.a.pct+"% 对自动写法 "+custF.b.pct+"%）：可能改完没练够，改过的词当天在草稿纸多写几遍。");
+"自己定的写法反而更容易忘（"+custF.a.pct+"% 对自动写法 "+custF.b.pct+"%）：可能改完没练够，改过的词当天在小测验里多练几遍。");
 if(byFreq[0].n>=8&&byFreq[3].n>=5)
 insights.push("测到第 4 次以上的条目正确率 "+byFreq[3].pct+"%（"+byFreq[3].n+" 次），第 1 次测是 "+byFreq[0].pct+"%（"+byFreq[0].n+" 次）——"+
 (byFreq[3].pct>byFreq[0].pct?"重复测确实在把记忆垫牢，坚持间隔复习。":"重复测没有明显变牢，说明只是在看答案；下次先自己想出声再翻卡。"));
@@ -9393,57 +9375,6 @@ toast("一键设置链接无效");
 if(ghConfigured()){ghSync(false);settingsSync(0);} /* 打开就拉取合并，新手机自动恢复 */
 else renderSyncStatus();
 
-/* ================= 草稿纸 ================= */
-(function(){
-var canvas=$("pad"), ctx=canvas.getContext("2d"), drawing=false, last=null, padActive=false;
-var padWrap=$("padWrap"), toggleBtn=$("togglePad");
-function setPadActive(on){
-padActive=on; drawing=false;
-padWrap.classList.toggle("active",on);
-toggleBtn.setAttribute("aria-pressed",on?"true":"false");
-toggleBtn.textContent=on?"锁定草稿纸":"开始手写";
-canvas.setAttribute("aria-label",on?"手写练习画布，手写已激活":"手写练习画布，默认锁定，点开始手写后才能画");
-}
-toggleBtn.addEventListener("click",function(){setPadActive(!padActive);});
-function inkColor(){
-return getComputedStyle(document.documentElement).getPropertyValue("--ink").trim()||"#17233b";
-}
-function resize(){
-var r=canvas.getBoundingClientRect(), dpr=window.devicePixelRatio||1;
-canvas.width=Math.round(r.width*dpr); canvas.height=Math.round(r.height*dpr);
-ctx.setTransform(dpr,0,0,dpr,0,0);
-ctx.lineWidth=2.4; ctx.lineCap="round"; ctx.lineJoin="round";
-}
-function pos(e){
-var r=canvas.getBoundingClientRect();
-return {x:e.clientX-r.left,y:e.clientY-r.top};
-}
-canvas.addEventListener("pointerdown",function(e){
-if(!padActive)return;
-e.preventDefault();
-drawing=true; last=pos(e);
-canvas.setPointerCapture(e.pointerId);
-ctx.strokeStyle=inkColor();
-ctx.beginPath(); ctx.moveTo(last.x,last.y); ctx.lineTo(last.x+0.1,last.y+0.1); ctx.stroke();
-});
-canvas.addEventListener("pointermove",function(e){
-if(!padActive||!drawing)return;
-e.preventDefault();
-var p=pos(e);
-ctx.strokeStyle=inkColor();
-ctx.beginPath(); ctx.moveTo(last.x,last.y); ctx.lineTo(p.x,p.y); ctx.stroke();
-last=p;
-});
-["pointerup","pointercancel","pointerleave"].forEach(function(ev){
-canvas.addEventListener(ev,function(){drawing=false;});
-});
-$("clearPad").addEventListener("click",function(){
-ctx.clearRect(0,0,canvas.width,canvas.height);
-});
-var rt=null;
-window.addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(resize,200);});
-resize();
-})();
 
 /* ================= 底部栏（复习 / 查询 / 记录 / 设置） ================= */
 var TAB_ICONS={
@@ -9861,19 +9792,10 @@ return editOk&&wordOk&&symOk&&taOk&&sentOk&&flashOk?true:
 {ok:false,note:note||("点✎不翻 "+editOk+" / 词卡点大字翻 "+wordOk+" / 标记卡点含义翻 "+symOk+
 " / 点输入框不开参考 "+taOk+" / 句子卡点卡面开参考 "+sentOk+" / 闪卡点大字翻 "+flashOk)};
 });
-check("速写练习区标题与按钮同一行、无已锁定提示",function(){
-var back=currentPage,wasHidden=$("dailyMode").hidden;
-switchPage("review");
-$("dailyMode").hidden=false;
-var t=document.querySelector(".padbar .t").getBoundingClientRect();
-var b=$("togglePad").getBoundingClientRect(),c=$("clearPad").getBoundingClientRect();
-var mid=function(r){return r.top+r.height/2;};
-var aligned=t.height>0&&Math.abs(mid(t)-mid(b))<t.height&&Math.abs(mid(b)-mid(c))<b.height;
-var noHint=!$("padHint")&&!document.querySelector(".padlock")&&
-document.querySelector(".padbar").textContent.indexOf("已锁定")===-1;
-$("dailyMode").hidden=wasHidden;
-switchPage(back);
-return aligned&&noHint?true:{ok:false,note:"标题中心 "+Math.round(mid(t))+" / 按钮中心 "+Math.round(mid(b))+" / 有锁定提示 "+(!noHint)};
+check("草稿纸已删除：每日训练无手写区",function(){
+/* 2026-12-23 Qingyun：草稿纸没啥用，删去。 */
+return !$("pad")&&!$("togglePad")&&!$("clearPad")&&
+!document.querySelector(".padwrap");
 });
 check("头卡紧凑：无重复日期印章、标题一行、进度与日期同行",function(){
 var back=currentPage,wasHidden=$("dailyMode").hidden;
