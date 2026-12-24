@@ -1086,7 +1086,7 @@ body{background:#fff}
 <label class="sr-only" for="lookupInput">输入英文单词或中文词查简写</label>
 <span class="lookupinputwrap">
 <input id="lookupInput" type="text" placeholder="输入英文或中文词" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" />
-<button class="clear-btn" id="clearLookup" type="button" aria-label="清除输入和结果" title="清除输入和结果" disabled>✕</button>
+<button class="clear-btn" id="clearLookup" type="button" aria-label="清除输入和结果" title="清除输入和结果" hidden>✕</button>
 </span>
 <button class="lookupbtn" id="lookupBtn" type="submit">查询</button>
 </form>
@@ -7286,7 +7286,7 @@ label:top.label,why:why,candidates:cands};
 }
 /* 输入框里的 ✕ 清除按钮（同查词复习）：有输入或有结果时可用，点一下两者一起清空（记录和训练不动） */
 function syncLookupClear(){
-$("clearLookup").disabled=!($("lookupInput").value||$("lookupResult").innerHTML);
+$("clearLookup").hidden=!($("lookupInput").value||$("lookupResult").innerHTML);
 }
 $("lookupInput").addEventListener("input",syncLookupClear);
 /* 正在打字时点清除不抢焦点，键盘不收起；没在输入时点清除也不弹键盘 */
@@ -10740,6 +10740,15 @@ return{ok:false,note:"第 "+(d+1)+" 天标记出现 "+set.symbols[j][0]};
 }
 return singleWordResult("grandson",true).abbr==="grndsn"&&
 singleWordResult("only",true).abbr==="only";
+});
+check("输入框 ✕ 一致：查询框空时隐藏、有内容显示",function(){
+var inp=$("lookupInput"),clr=$("clearLookup"),res=$("lookupResult");
+var oldV=inp.value,oldR=res.innerHTML;
+inp.value="";res.innerHTML="";syncLookupClear();
+eq(clr.hidden,true,"空输入时 ✕ 没隐藏");
+inp.value="crossing";syncLookupClear();
+eq(clr.hidden,false,"有输入时 ✕ 没显示");
+inp.value=oldV;res.innerHTML=oldR;syncLookupClear();
 });
 check("Agent 接口：AppAgent stats/abbr 可用",function(){
 assert(window.AppAgent&&window.AppAgent.app==="shorthand-training","缺 AppAgent");
