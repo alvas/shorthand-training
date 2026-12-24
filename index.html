@@ -210,16 +210,16 @@ font-size:17px;font-weight:600;color:var(--ink);background:var(--paper);
 border:1.5px solid var(--line);border-radius:999px;padding:0 46px 0 18px;height:48px;
 }
 /* 清除同查词复习：输入框右端内嵌一个小 ✕ 圆钮，不再占一颗药丸按钮的宽度 */
-.lookupclear{
-position:absolute;right:9px;top:50%;transform:translateY(-50%);
+.clear-btn{
+position:absolute;right:7px;top:50%;transform:translateY(-50%);
 width:30px;height:30px;min-height:30px;border:0;border-radius:50%;padding:0;
 background:var(--blue-soft);color:var(--blue);
 font-size:14px;font-weight:700;line-height:1;
 display:flex;align-items:center;justify-content:center;
 }
-.lookupclear:active{background:var(--blue);color:#fff}
-@media (prefers-color-scheme: dark){.lookupclear:active{color:#0b1224}}
-.lookupclear:disabled{opacity:.42;cursor:default}
+.clear-btn:active{background:var(--blue);color:#fff}
+@media (prefers-color-scheme: dark){.clear-btn:active{color:#0b1224}}
+.clear-btn:disabled{opacity:.42;cursor:default}
 .lookupform input::placeholder{color:var(--faint);font-family:"Noto Sans SC",sans-serif;font-weight:500;font-size:16px}
 .lookupbtn{border:none;background:var(--blue);color:#fff;border-radius:999px;width:84px;height:48px;flex:none;padding:0;font-weight:800;font-size:16px;white-space:nowrap}
 .lookupbtn:hover{filter:brightness(1.07)}
@@ -285,13 +285,13 @@ display:flex;align-items:center;justify-content:center;
 .histsearchrow{display:flex;gap:8px;margin-bottom:10px}
 /* 词表搜索框内 ✕ 清除（2026-12-17 Qingyun：历史查词没清除按钮；
    2026-12-19 先改一直可见变淡、他确认空时隐藏挺好，恢复原行为）：
-   复用查询框 .lookupclear 样式，空时隐藏、有内容时显示；点它只清
+   复用查询框 .clear-btn 样式，空时隐藏、有内容时显示；点它只清
    搜索词、不抢焦点，清完恢复全列表 */
 .histsearchwrap{position:relative;flex:1;min-width:0;display:flex}
 .histsearchrow input{flex:1;min-width:0;width:100%;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:0 46px 0 18px;min-height:44px;font-size:16px;outline:none}
 .histsearchrow input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
-.histsearchwrap .lookupclear{z-index:1}
-.histsearchwrap .lookupclear[hidden]{display:none}
+.histsearchwrap .clear-btn{z-index:1}
+.histsearchwrap .clear-btn[hidden]{display:none}
 .histsearchrow select{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:0 14px;min-height:44px;font-size:14.5px;font-weight:700;outline:none}
 .memsub{color:var(--muted);font-size:13.5px;margin:0 2px 9px}
 .histtools{display:flex;gap:8px;justify-content:flex-end;flex-wrap:nowrap;align-items:center}
@@ -547,16 +547,16 @@ border-radius:12px;padding:8px 46px 8px 12px;min-height:48px;
 }
 /* 输入框右端内嵌 ✕ 清除（同查询，2026-12-15）：没输入/已判题时
    置灰不可点；点它只清输入，不抢焦点、不自动激活输入状态 */
-.quiz .qclear{
-position:absolute;right:9px;top:50%;transform:translateY(-50%);
+.quiz .clear-btn{
+position:absolute;right:7px;top:50%;transform:translateY(-50%);
 width:30px;height:30px;min-height:30px;border:0;border-radius:50%;padding:0;
 background:var(--blue-soft);color:var(--blue);
 font-size:14px;font-weight:700;line-height:1;
 display:flex;align-items:center;justify-content:center;
 }
-.quiz .qclear:active{background:var(--blue);color:#fff}
-@media (prefers-color-scheme: dark){.quiz .qclear:active{color:#0b1224}}
-.quiz .qclear:disabled{opacity:.42;cursor:default}
+.quiz .clear-btn:active{background:var(--blue);color:#fff}
+@media (prefers-color-scheme: dark){.quiz .clear-btn:active{color:#0b1224}}
+.quiz .clear-btn:disabled{opacity:.42;cursor:default}
 .quiz .qinput::placeholder{font-family:inherit;font-weight:500;font-size:15px;color:var(--faint)}
 .quiz .qinput.right{background:var(--teal-soft);border-color:var(--teal);color:var(--teal)}
 .quiz .qinput.wrong{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
@@ -860,7 +860,7 @@ body{background:#fff}
 <header class="hero">
 <div class="herotop">
 <div class="dateline" id="dateLine"></div>
-<div class="ptext">今日进度 <b id="ptext">0 / 0</b></div>
+<div class="ptext">今日进度 <b id="ptext">0 / 0</b> · 到期 <b id="dueStat">0</b></div>
 </div>
 <h1 id="heroTitle">今日速记 · 写得<span class="hl">快</span>，抓得<span class="hl">准</span></h1>
 <div class="focus" id="focusBox"></div>
@@ -925,7 +925,7 @@ body{background:#fff}
 <div class="histsearchrow">
 <span class="histsearchwrap">
 <input id="histSearch" type="search" placeholder="搜索词、标记或简写…" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="搜索词表" />
-<button class="lookupclear" id="clearHistSearch" type="button" aria-label="清除输入" title="清除输入" hidden>✕</button>
+<button class="clear-btn" id="clearHistSearch" type="button" aria-label="清除输入" title="清除输入" hidden>✕</button>
 </span>
 <select id="histSort" aria-label="词表排序">
 <option value="recent">最近的</option>
@@ -1078,7 +1078,7 @@ body{background:#fff}
 <label class="sr-only" for="lookupInput">输入英文单词或中文词查简写</label>
 <span class="lookupinputwrap">
 <input id="lookupInput" type="text" placeholder="输入英文或中文词" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" />
-<button class="lookupclear" id="clearLookup" type="button" aria-label="清除输入和结果" title="清除输入和结果" disabled>✕</button>
+<button class="clear-btn" id="clearLookup" type="button" aria-label="清除输入和结果" title="清除输入和结果" disabled>✕</button>
 </span>
 <button class="lookupbtn" id="lookupBtn" type="submit">查询</button>
 </form>
@@ -3838,6 +3838,12 @@ function updateProgress(){
 var n=completed.size,total=totalItems();
 $("pfill").style.width=Math.round(n/total*100)+"%";
 $("ptext").textContent=n+" / "+total;
+/* 到期 = 今天间隔复习还没做的张数，和查词顶部「到期」同口径；
+   看其他日期时不冒充今天的数 */
+var dueLeft=0;
+if(typeof dayRev!=="undefined"&&dayRev&&isoDate(selected)===isoDate(today))
+for(var ri=0;ri<dayRev.length;ri++)if(!completed.has("rev"+ri))dueLeft++;
+$("dueStat").textContent=dueLeft;
 if(n===total) toast("今日训练全部完成，睡前再快速读一遍简写就好。");
 }
 function markDone(key,on){
@@ -5083,7 +5089,7 @@ bodyHtml=
 '<input class="qinput" id="quizInput" type="text" placeholder="'+placeholder+'" maxlength="60" '+
 'autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" '+
 'aria-label="'+esc(ariaLabel)+'" />'+
-'<button type="button" class="qclear" id="quizClear" aria-label="清除输入" title="清除输入" disabled>✕</button>'+
+'<button type="button" class="clear-btn" id="quizClear" aria-label="清除输入" title="清除输入" disabled>✕</button>'+
 '</span>'+
 '<button type="submit" class="nextbtn qsubmit" id="quizSubmit" aria-label="判对错">✓</button>'+
 '</form>';
@@ -10750,6 +10756,11 @@ singleWordResult("only",true).abbr==="only";
 });
 check("删掉的红点徽标没回来",function(){
 return !document.querySelector("nav.tabs .badge,nav.tabs .dot,nav.tabs .count");
+});
+check("两 app 一致：清除钮统一 clear-btn、顶部有到期数",function(){
+return !!document.querySelector(".clear-btn")&&
+!document.querySelector(".lookupclear,.qclear")&&
+!!$("dueStat")&&$("dueStat").textContent!=="";
 });
 check("历史归档无双滚动：一次 7 天、按钮翻页",function(){
 var list=$("archList"),earlier=$("archEarlier"),later=$("archLater");
