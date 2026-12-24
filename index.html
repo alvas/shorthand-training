@@ -1497,7 +1497,7 @@ var WORD_GROUPS = [
 ["商业与金融",[["trade","trade","贸易；交易"],["profit","prft","利润；获利"],["loss","los","损失；亏损"],["investment","invst","投资"],["stock","stck","股票；库存"],["share","shr","股份；分享"],["loan","lon","贷款；借出"],["debt","dbt","债务；欠款"],["brand","brnd","品牌"],["sales","sls","销售；销售额"],["strategy","strtgy","策略；战略"],["owner","ownr","业主；所有者"],["import","imprt","进口；输入"],["export","exprt","出口；输出"],["insurance","ins","保险"],["property","prprty","财产；房产；性质"],["income","incm","收入"],["expense","expns","支出；费用"],["bonus","bns","奖金；红利"],["retirement","rtrmnt","退休"]]],
 ["科技进阶",[["robot","rbt","机器人"],["electric","elctrc","电的；电动的"],["electronic","elctrnc","电子的"],["signal","sgnl","信号"],["wireless","wrlss","无线的"],["smart","smrt","智能的；聪明的"],["automatic","auto","自动的"],["artificial","artfcl","人工的；人造的"],["intelligence","intlg","智能；情报"],["privacy","prvcy","隐私"],["update","updt","更新；升级"],["install","instl","安装"],["delete","dlt","删除"],["search","srch","搜索；查找"],["link","lnk","链接；联系"],["login","lgn","登录"],["audio","aud","音频；声音的"],["image","img","图像；形象"],["print","print","打印；印刷"],["copy","cpy","复制；副本"]]],
 ["环境与地理",[["climate","clmt","气候"],["pollution","plltn","污染"],["recycle","rcl","回收利用；再循环"],["plastic","plstc","塑料；塑料的"],["metal","mtl","金属"],["wood","wod","木头；树林"],["stone","stne","石头；石头的"],["oil","oil","石油；油"],["coal","coal","煤炭"],["solar","slr","太阳能的；太阳的"],["valley","vlly","山谷；流域"],["coast","coast","海岸；海滨"],["border","brdr","边界；边境"],["region","rgn","地区；区域"],["district","dstrct","区；地区"],["capital","cptl","首都；资本；大写的"],["nation","natn","国家；民族"],["state","stat","州；状态；陈述"],["county","cnty","县；郡"],["planet","plnet","行星；星球"]]],
-["位置与方向",[["after","aftr","在…之后；以后"],["under","undr","在…下面；低于"],["over","ovr","在…上方；超过；结束"],["above","abv","在…上方；高于"],["below","blw","在…下面；低于"],["behind","bhnd","在…后面"],["front","frnt","前面；前部"],["near","nr","附近；接近"],["far","far","远；遥远的"],["inside","insd","在里面；内部"],["outside","otsd","在外面；外部"],["during","drng","在…期间"],["since","snc","自从；因为"],["until","til","直到…为止"],["against","agnst","反对；靠着"],["among","amng","在…之中"],["across","acrs","横过；穿过；对面"],["along","alng","沿着；一起"],["toward","twrd","朝向；向"],["left","lft","左边；左的；离开"]]],
+["位置与方向",[["after","aftr","在…之后；以后"],["under","undr","在…下面；低于"],["over","ovr","在…上方；超过；结束"],["above","abv","在…上方；高于"],["below","blw","在…下面；低于"],["behind","bhnd","在…后面"],["front","frnt","前面；前部"],["near","nr","附近；接近"],["far","far","远；遥远的"],["inside","insd","在里面；内部"],["outside","otsd","在外面；外部"],["during","drng","在…期间"],["since","snc","自从；因为"],["until","til","直到…为止"],["against","agnst","反对；靠着"],["among","amng","在…之中"],["across","acrs","横过；穿过；对面"],["crossing","xing","十字路口；人行横道；交叉口"],["along","alng","沿着；一起"],["toward","twrd","朝向；向"],["left","lft","左边；左的；离开"]]],
 ["进阶动词",[["improve","imprv","改进；提高"],["reduce","rdc","减少；降低"],["provide","prvd","提供；供给"],["include","incl","包括；包含"],["prepare","prep","准备；预备"],["practice","prac","练习；实践；惯例"],["compare","cmp","比较；对比"],["avoid","avd","避免；避开"],["manage","mng","管理；设法做到"],["develop","dvlp","发展；开发"],["produce","prdc","生产；产生"],["receive","rcv","收到；接收"],["agree","agre","同意；一致"],["choose","chz","选择"],["check","chk","检查；核对；支票"],["listen","lstn","听；倾听"],["save","sv","保存；节省；拯救"],["join","jn","加入；参加；连接"],["carry","crry","携带；搬运；承担"],["break","brk","打破；休息；中断"]]],
 /* 第二批扩充（新增 1000 词，词库共 2000，单词最终目标即 2000）：与已有 1000 词无重复，一起进入每日轮换与复习抽取 */
 ["代词",[["I","I","我"],["you","u","你；你们"],["he","he","他"],["she","she","她"],["we","we","我们"],["they","they","他们；她们；它们"],["it","it","它；这件事"],["my","my","我的"],["your","ur","你的；你们的"],["his","his","他的"],["her","her","她的；她"],["our","our","我们的"],["their","thr","他们的"],["me","me","我（宾格）"],["him","him","他（宾格）"],["us","us","我们（宾格）"],["them","thm","他们（宾格）"],["myself","mslf","我自己"],["yourself","urslf","你自己"],["themselves","thmslvs","他们自己"]]],
@@ -1597,7 +1597,7 @@ MEASURE_INTRO_NAMES.forEach(function(n){MEASURE_SET[n]=true;});
    27 个尺寸/单位词之后填短词槽位引入每日词单；查询、闪卡、
    考试、小测验的训练池立刻可用。以后再追加新词往
    EXTRA_INTRO_NAMES 后面加即可。 */
-var EXTRA_INTRO_NAMES=["flashlight"];
+var EXTRA_INTRO_NAMES=["flashlight","crossing"];
 var INTRO_NAMES=MEASURE_INTRO_NAMES.concat(EXTRA_INTRO_NAMES);
 var INTRO_SET={},INTRO_QUEUE=[];
 INTRO_NAMES.forEach(function(n){INTRO_SET[n]=true;});
@@ -2205,7 +2205,7 @@ var SENT_EN = [
 ["He waited in line for half an hour at the bank.","line 30 min · bank","wt ln 30min at bnk","银行排队半小时。"],
 ["We hired a cleaner to help before the holiday guests arrive.","cleaner · before guests","hrd clnr b4 hol gsts","假期客来前请保洁。"],
 ["The package was delivered to the wrong address by mistake.","package · wrong address","pkg dlvrd wrng addr","包裹送错地址。"],
-["Always look both ways before crossing a busy street.","look both ways · crossing","look both wys b4 crss st","过马路左右看。"],
+["Always look both ways before crossing a busy street.","look both ways · crossing","look both wys b4 xing st","过马路左右看。"],
 ["Please keep medicines away from small children at home.","medicines away · children","med awy fr smll kids","药放孩子够不着处。"],
 ["The neighborhood watch meets monthly to discuss safety.","neighborhood watch · monthly safety","nbhd wtch mtg mo re sfty","社区巡逻月会谈安全。"],
 ["He wears a helmet every time he rides his bicycle.","helmet · bicycle","hlmt evry bik ride","骑车必戴头盔。"],
@@ -10288,6 +10288,9 @@ return{ok:false,note:k+" 词库写法 "+WORD_ABBR[k]+"，期望 "+expect[k]};
 }
 return quizJudge("chld","kid","kid","child").right&&
 quizJudge("dfct","hard","hard","difficult").right;
+});
+check("crossing 用路牌习惯缩写 xing，across 保持 acrs 不用 ax",function(){
+return WORD_ABBR["crossing"]==="xing"&&WORD_ABBR["across"]==="acrs";
 });
 check("亲属词用短同义词：mother->mom、father->dad",function(){
 /* 2026-12-23 Qingyun：母亲对应 mom、父亲对应 dad。
