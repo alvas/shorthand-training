@@ -936,7 +936,6 @@ body{background:#fff}
 <div class="histtools">
 <button id="histSyncState" class="hist-sync-state" type="button"></button>
 <button class="actbtn" id="copyHist" type="button" hidden>复制记录</button>
-<button class="actbtn" id="clearHist" type="button" hidden>清空记录</button>
 </div>
 <div class="histlist" id="histList"></div>
 
@@ -4291,7 +4290,7 @@ box.innerHTML='<div class="memempty">'+
 (a.total?"已记录 "+a.total+" 次练习，还没有对错结果。":"还没有记忆结果。")+
 "从现在开始，闪卡的记得/不记得、考试和小测验的对错、句子抓没抓住重点、间隔复习卡的记得/没想起，都会自动记下来；以前查过的词或简写又手动查一遍，也记一次遗忘。攒几天这里就能看出：哪些容易忘、隔多久开始忘、是方向还是难度的问题。</div>"+
 (a.total?'<div class="membtns"><button type="button" class="actbtn" data-memcopy="1">复制分析报告</button>'+
-'<button type="button" class="actbtn danger" data-memclear="1">清空记忆日志</button></div>':"");
+'</div>':"");
 return;
 }
 var html='<div class="memchips">'+
@@ -4346,7 +4345,7 @@ html+='<p class="memnote">正确率只算每个条目每天第一次回忆，同
 "括号里是样本次数，次数太少的分组别太当真。")+
 "日志随 GitHub 同步保存在 shorthand.json 里，换手机不丢。</p>"+
 '<div class="membtns"><button type="button" class="actbtn" data-memcopy="1">复制分析报告</button>'+
-'<button type="button" class="actbtn danger" data-memclear="1">清空记忆日志</button></div>';
+'</div>';
 box.innerHTML=html;
 }
 function buildMemoryReport(){
@@ -4408,27 +4407,9 @@ return lines.join("\n");
 }
 $("memoryAnalysis").addEventListener("click",function(e){
 var copyBtn=e.target.closest("[data-memcopy]");
-var clearBtn=e.target.closest("[data-memclear]");
 if(copyBtn){
 copyText(buildMemoryReport(),"分析报告已复制，可以粘贴给 Muse 一起看规律。");
 return;
-}
-if(clearBtn){
-if(!memClearArmed){
-memClearArmed=true;
-clearBtn.textContent="确定清空？再点一次";
-clearTimeout(memClearTimer);
-memClearTimer=setTimeout(function(){
-memClearArmed=false;renderMemoryAnalysis();
-},3000);
-return;
-}
-clearTimeout(memClearTimer);memClearArmed=false;
-memoryEvents=[];memoryClearedAt=Date.now();
-saveMemoryLocal();
-if(!ghApplyingRemote)scheduleGhSync();
-renderMemoryAnalysis();
-toast("记忆日志已清空，之后的结果重新开始记。");
 }
 });
 loadMemoryState();
@@ -8156,7 +8137,6 @@ $("recentList").innerHTML=lookupHistory.slice(0,6).map(function(e){
 return '<button type="button" class="suggbtn" data-sugg="'+esc(e.word)+'">'+esc(e.word)+' → '+esc(entryAbbrDisplay(e))+'</button>';
 }).join("");
 $("copyHist").hidden=!lookupHistory.length;
-$("clearHist").hidden=!lookupHistory.length;
 var a=analyzeMemory(memoryEvents),rows=buildWordRows(a);
 renderRecStats(a,rows);
 if(!rows.length){
@@ -8423,24 +8403,6 @@ lookupHistory.forEach(function(e){
 lines.push(e.word+" → "+entryAbbrDisplay(e)+(e.zh?"（"+e.zh+"）":"")+(e.custom?" · 我的写法":"")+(e.count?" · 查过 "+e.count+" 次":""));
 });
 copyText(lines.join("\n"),"记录已复制，可以粘贴到笔记里保存。");
-});
-var clearHistArmed=false,clearHistTimer=null;
-$("clearHist").addEventListener("click",function(){
-if(!clearHistArmed){
-clearHistArmed=true;
-this.textContent="确定清空？再点一次";
-clearTimeout(clearHistTimer);
-var btn=this;
-clearHistTimer=setTimeout(function(){clearHistArmed=false;btn.textContent="清空记录";},3000);
-return;
-}
-clearHistArmed=false;this.textContent="清空记录";
-var clearTs=Date.now();
-lookupHistory.forEach(function(e){lookupDeleted[e.key]=clearTs;});
-lookupHistory=[];lookupCurrentKey=null;editingKey=null;editingResult=false;
-$("lookupResult").innerHTML="";syncLookupClear();
-renderHistory();refreshWordAbbrDOM();
-toast("记录已清空。");
 });
 loadLookupState(); /* 先恢复上次保存的历史，再渲染 */
 renderHistory();
@@ -10756,6 +10718,9 @@ singleWordResult("only",true).abbr==="only";
 });
 check("删掉的红点徽标没回来",function(){
 return !document.querySelector("nav.tabs .badge,nav.tabs .dot,nav.tabs .count");
+});
+check("危险的批量清空按钮已删（清空记录/清空记忆日志，2026-12-24）",function(){
+return !$("clearHist")&&!document.querySelector("[data-memclear]");
 });
 check("两 app 一致：清除钮统一 clear-btn、顶部有到期数",function(){
 return !!document.querySelector(".clear-btn")&&
