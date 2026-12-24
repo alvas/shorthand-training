@@ -10741,6 +10741,11 @@ return{ok:false,note:"第 "+(d+1)+" 天标记出现 "+set.symbols[j][0]};
 return singleWordResult("grandson",true).abbr==="grndsn"&&
 singleWordResult("only",true).abbr==="only";
 });
+check("Agent 接口：AppAgent stats/abbr 可用",function(){
+assert(window.AppAgent&&window.AppAgent.app==="shorthand-training","缺 AppAgent");
+eq(window.AppAgent.abbr("crossing").abbr,"xing","abbr 查询不对");
+eq(typeof window.AppAgent.stats().bank,"number","stats.bank 不是数字");
+});
 check("无障碍：跳过链接/主导航标签/aria-current/toast 播报",function(){
 assert(document.querySelector(".skip-link"),"缺跳过链接");
 eq(document.querySelector("nav.tabs").getAttribute("aria-label"),"主导航","主导航无标签");
@@ -12853,6 +12858,21 @@ _langRestore();
 
 render();
 if(ghSetupMsg)switchPage("settings"); /* 一键设置链接打开时，直接落到设置页看结果 */
+</script>
+
+<script>
+/* Agent interface (2026-12-24): stable programmatic API for LLM agents;
+   read-only except lookup()/showPage(); never exposes tokens/keys. */
+window.AppAgent={
+  app:"shorthand-training", version:1,
+  stats:function(){return {bank:Object.keys(WORD_ABBR).length,page:currentPage,
+    lookups:(typeof lookupHistory!=="undefined"?lookupHistory.length:0)};},
+  abbr:function(word){var k=String(word||"").toLowerCase();
+    return {word:k,abbr:WORD_ABBR[k]||null};},
+  lookup:function(q){switchPage("lookup");doLookup(String(q||""),{record:false});
+    return {ok:true,query:String(q||"")};},
+  showPage:function(p){switchPage(p);return {ok:true,page:p};}
+};
 </script>
 </body>
 </html>
