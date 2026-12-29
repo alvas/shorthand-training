@@ -3070,6 +3070,7 @@ var FOCUSES = [
 
 /* ================= 工具 ================= */
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function zhParen(zh){return zh?"（"+zh+"）":"";} /* 无中文释义时不显示空括号（better 类查词进训练池） */
 /* 「符号 / 字母简写」里实际书写的那一半（如 ∅ / nthng 只写 ∅） */
 function primaryAbbr(abbr){return String(abbr).split(" / ")[0].trim();}
 function symbolHead(abbr){var p=primaryAbbr(abbr);return /[^A-Za-z0-9]/.test(p)?p:null;}
@@ -5039,7 +5040,7 @@ placeholder="输入原词或中文意思"; ariaLabel=quiz.answer+" 是哪个词�
 heading="小测验 · 看简写想原词";
 }else{
 quiz.expectLabel="简写";
-promptHtml='<b>'+esc(w.word)+'</b> <span style="color:var(--muted)">（'+esc(w.zh)+'）</span> 的简写是？';
+promptHtml='<b>'+esc(w.word)+'</b>'+(w.zh?' <span style="color:var(--muted)">（'+esc(w.zh)+'）</span>':'')+' 的简写是？';
 placeholder="输入你想到的简写"; ariaLabel=w.word+" 的简写"; drawHint="在这里画出简写";
 heading=quizNeedsDraw(quiz.answer)?"小测验 · 画出简写":"小测验 · 输入简写";
 }
@@ -5633,7 +5634,7 @@ phraseAltForms(w.word).forEach(function(a){
 if(a!==wAbbr&&accepted.indexOf(a)===-1)accepted.push(a);});
 if(!reverse)return{
 label:weakPre+"单词 · 选出正确简写",front:w.word,frontClass:"",sub:w.zh,
-answer:wAbbr,accepted:accepted,mono:true,explain:w.word+" → "+wAbbr+"（"+w.zh+"）",
+answer:wAbbr,accepted:accepted,mono:true,explain:w.word+" → "+wAbbr+zhParen(w.zh),
 memDir:"w2a",memItem:memItemWord(w,it.kind==="rev"?parseInt(it.when,10):it.ago,it.kind),
 /* 与正确答案共用同一符号的词、旧写法、原词库写法都不做干扰项，
    免得写对了却判错（旧写法出现也算对，见 examOptionRight） */
@@ -5642,7 +5643,7 @@ function(v){return !(targetSym&&symbolHead(v)===targetSym)&&
 accepted.indexOf(v)===-1;},3)))};
 return{
 label:weakPre+"简写 · 选出原词",front:wAbbr,frontClass:"abbr",sub:"",
-answer:w.word,mono:false,explain:wAbbr+" → "+w.word+"（"+w.zh+"）",
+answer:w.word,mono:false,explain:wAbbr+" → "+w.word+zhParen(w.zh),
 memDir:"a2w",memItem:memItemWord(w,it.kind==="rev"?parseInt(it.when,10):it.ago,it.kind),
 /* 与正确答案同简写的词不做干扰项（如 to 与 two 都是 2、for 与 four 都是 4），
    免得选了同音词却判错 */
@@ -6097,7 +6098,7 @@ lines.push("速记训练 · "+(rt?rt.label+" · ":"")+fmtDate(selected)+" "+WEEK
 lines.push("");
 lines.push(rt?"【单词与标记回忆】先想，再对照":"【今日新词与标记】");
 mergedDayItems(content).forEach(function(it){
-if(it.kind==="word")lines.push(it.x.w.word+" → "+effAbbr(it.x.w)+"（"+it.x.w.zh+"）"+(it.x.ago?" · "+it.x.ago+" 天前学过":""));
+if(it.kind==="word")lines.push(it.x.w.word+" → "+effAbbr(it.x.w)+zhParen(it.x.w.zh)+(it.x.ago?" · "+it.x.ago+" 天前学过":""));
 else lines.push(it.x.s[0]+" "+it.x.s[1]+" 例："+it.x.s[2]+(it.x.ago?" · "+it.x.ago+" 天前学过":""));
 });
 lines.push("");
@@ -6110,7 +6111,7 @@ lines.push(" 参考简写："+x.d[2]);
 if(rt){
 lines.push("");
 lines.push("【混合抽查】只看简写读原词");
-content.extra.forEach(function(x){lines.push(effAbbr(x.w)+" → "+x.w.word+"（"+x.w.zh+"）· "+x.ago+" 天前学过");});
+content.extra.forEach(function(x){lines.push(effAbbr(x.w)+" → "+x.w.word+zhParen(x.w.zh)+" · "+x.ago+" 天前学过");});
 }
 if(lookupHistory.length){
 lines.push("");
@@ -6177,7 +6178,7 @@ lines.push("");
 lines.push(c.rt?"#### 单词与标记回忆":"#### 新词与标记");
 lines.push("");
 mergedDayItems(c).forEach(function(it){
-if(it.kind==="word")lines.push("- "+it.x.w.word+" → "+effAbbr(it.x.w)+"（"+it.x.w.zh+"）"+(it.x.ago?" · "+it.x.ago+" 天前学过":""));
+if(it.kind==="word")lines.push("- "+it.x.w.word+" → "+effAbbr(it.x.w)+zhParen(it.x.w.zh)+(it.x.ago?" · "+it.x.ago+" 天前学过":""));
 else lines.push("- "+it.x.s[0]+" "+it.x.s[1]+"，例："+it.x.s[2]+(it.x.ago?" · "+it.x.ago+" 天前学过":""));
 });
 lines.push("");
@@ -6186,7 +6187,7 @@ lines=lines.concat(sentenceLines(c.zh.map(function(x){return x.d;}),c.rt?"中文
 if(c.rt){
 lines.push("#### 混合抽查");
 lines.push("");
-c.extra.forEach(function(x){lines.push("- "+effAbbr(x.w)+" → "+x.w.word+"（"+x.w.zh+"）· "+x.ago+" 天前学过");});
+c.extra.forEach(function(x){lines.push("- "+effAbbr(x.w)+" → "+x.w.word+zhParen(x.w.zh)+" · "+x.ago+" 天前学过");});
 lines.push("");
 }
 }
@@ -12809,6 +12810,7 @@ cleanup();
 return notes.length?{ok:false,note:notes.join(" / ")}:true;
 }).catch(function(e){cleanup();throw e;});
 });
+check("无释义不显示空括号：better 类 zh 为空时小测验题面/考试讲解无（），有释义照常显示",function(){ var q=makeExamQ({kind:"word",w:{word:"better",zh:"",abbr:"bttr"},ago:0},[],false); var q2=makeExamQ({kind:"word",w:{word:"mention",zh:"提到",abbr:"mentn"},ago:0},[],false); return zhParen("")===""&&zhParen("提到")==="（提到）"&&q.explain.indexOf("（）")===-1&&q2.explain.indexOf("（提到）")!==-1; });
 check("安全护栏：导出无secret、远端内容转义防XSS、setup fragment清除",function(){
 var notes=[],snap=syncSnap();
 try{
