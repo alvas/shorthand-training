@@ -1646,6 +1646,7 @@ var MEASURE_INTRO_START=new Date(2026,11,17,12);
    只换简写字符串，词的位置和可练状态不变，每日轮换顺序不变。
    旧写法全部进 LEGACY_ABBR 判对，记录迁移、「我的写法」不动。 */
 var LEGACY_ABBR={
+true:"tru",false:"fls",
 hear:"her",
 achieve:"achiev",allergy:"allerg",amazing:"amazng",analyze:"anlyz / analyz",announce:"announc",anybody:"anybdy",
 anything:"anythng",attempt:"attmpt",bandwidth:"bandwdth",blanket:"blankt",bookstore:"bookstor",browser:"browsr",
@@ -1707,7 +1708,7 @@ return v?String(v).split(" / "):[];
    判分/闪卡/考试涉及这些短语时，约定缩写与逐词形式都算对
    （见 phraseAltForms / quizJudge）。值 = [约定缩写, 中文意思]。 */
 var PHRASE_ABBR={
-"follow up":["f/u","跟进；提醒"],"with":["w/","和；带着"],
+"follow up":["f/u","跟进；提醒"],"with":["w/","和；带着"],"true":["T","真的；正确"],"false":["F","假的；错误"],
 "without":["w/o","没有；不带"],"because":["b/c","因为；由于"],
 "due to":["d/t","由于；因为"],"as soon as possible":["ASAP","尽快"],
 "for your information":["FYI","供参考；知悉"],"by the way":["BTW","顺便说一下"],
@@ -12810,6 +12811,7 @@ cleanup();
 return notes.length?{ok:false,note:notes.join(" / ")}:true;
 }).catch(function(e){cleanup();throw e;});
 });
+check("约定缩写 true→T false→F：查询给 T/F，旧写法 tru/fls 判分算对",function(){ return singleWordResult("true",true).abbr==="T"&&singleWordResult("false",true).abbr==="F"&&legacyAliases("true").indexOf("tru")!==-1&&legacyAliases("false").indexOf("fls")!==-1; });
 check("无释义不显示空括号：better 类 zh 为空时小测验题面/考试讲解无（），有释义照常显示",function(){ var q=makeExamQ({kind:"word",w:{word:"better",zh:"",abbr:"bttr"},ago:0},[],false); var q2=makeExamQ({kind:"word",w:{word:"mention",zh:"提到",abbr:"mentn"},ago:0},[],false); return zhParen("")===""&&zhParen("提到")==="（提到）"&&q.explain.indexOf("（）")===-1&&q2.explain.indexOf("（提到）")!==-1; });
 check("安全护栏：导出无secret、远端内容转义防XSS、setup fragment清除",function(){
 var notes=[],snap=syncSnap();
