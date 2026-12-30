@@ -4577,10 +4577,6 @@ return '<div class="sentcard"><span class="lang '+s.lang+'">'+s.label+'</span>'+
 '<div class="label">关键词</div><div class="kwchips">'+kws+'</div>'+
 '<div class="label">参考简写</div><div class="refshort">'+esc(s.d[2])+'</div>'+
 '<div class="label">一句话重点</div><div class="point"><b>'+esc(s.d[3])+'</b></div>'+
-'<div class="sentactions">'+
-'<button type="button" class="actbtn ratebtn" data-rate="hit:'+i+'" aria-pressed="false">抓住了重点</button>'+
-'<button type="button" class="actbtn ratebtn miss" data-rate="miss:'+i+'" aria-pressed="false">漏了重点</button>'+
-'</div>'+
 '</div></div>';
 }).join("");
 
@@ -5954,6 +5950,13 @@ var i=el.getAttribute("data-reveal-sent");
 var ans=$("ans"+i), open=ans.classList.toggle("open");
 el.setAttribute("aria-expanded",String(open));
 el.textContent=open?"收起参考":"对照参考";
+/* 句子只练习对照，不自评抓没抓住（2026-12-30 Qingyun）：点开
+   对照参考即计入今日进度，日志记 practice 不进对错统计 */
+if(open&&!completed.has("sent"+i)){ markDone("sent"+i,true);
+if(window._sentData&&window._sentData[Number(i)]){
+var sd2=window._sentData[Number(i)];var sitem2=memItemSent(sd2.lang,sd2.d,sd2.ago);
+sitem2.mode="daily";sitem2.dir="sent";sitem2.result=null;sitem2.grade="practice";
+sitem2.session="daily-"+isoDate(selected);logMemory(sitem2);} }
 return;
 }
 if(el.hasAttribute("data-timer")){
@@ -12811,6 +12814,7 @@ cleanup();
 return notes.length?{ok:false,note:notes.join(" / ")}:true;
 }).catch(function(e){cleanup();throw e;});
 });
+check("句子对照即完成：无抓/漏自评按钮，点开对照参考计入进度",function(){ return !document.querySelector("[data-rate]")&&!!document.querySelector("[data-reveal-sent]"); });
 check("约定缩写 true→T false→F：查询给 T/F，旧写法 tru/fls 判分算对",function(){ return singleWordResult("true",true).abbr==="T"&&singleWordResult("false",true).abbr==="F"&&legacyAliases("true").indexOf("tru")!==-1&&legacyAliases("false").indexOf("fls")!==-1; });
 check("无释义不显示空括号：better 类 zh 为空时小测验题面/考试讲解无（），有释义照常显示",function(){ var q=makeExamQ({kind:"word",w:{word:"better",zh:"",abbr:"bttr"},ago:0},[],false); var q2=makeExamQ({kind:"word",w:{word:"mention",zh:"提到",abbr:"mentn"},ago:0},[],false); return zhParen("")===""&&zhParen("提到")==="（提到）"&&q.explain.indexOf("（）")===-1&&q2.explain.indexOf("（提到）")!==-1; });
 check("安全护栏：导出无secret、远端内容转义防XSS、setup fragment清除",function(){
