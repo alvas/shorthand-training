@@ -3301,7 +3301,8 @@ var selected=new Date(today.getTime());
    共用这一个默认值，回归自检盯着它，别改回普通日默认显示。 */
 var HIDE_ABBR_DEFAULT=true;
 var hideAbbr=HIDE_ABBR_DEFAULT;
-var completed=new Set();
+var completed=new Set();restoreDayProgress();
+var dayProgress={date:"",keys:[]}; /* 今日进度跨客户端同步（2026-12-31：completed 原只在内存，换浏览器显示没做） */
 /* 小测验一轮 = 当天每个词只出一次（2026-12-14）：做完停在结果页，
    不再取模循环重复出题；只有点「重新做一轮」才重新开始（换顺序）。
    回忆式（2026-12-14 Qingyun 要求）：不再给四个选项认（识别≠回忆，
@@ -3859,7 +3860,14 @@ if(n===total) toast("今日训练全部完成，睡前再快速读一遍简写�
 }
 function markDone(key,on){
 if(on)completed.add(key);else completed.delete(key);
+dayProgress={date:isoDate(selected),keys:Array.from(completed)};
+saveMemoryLocal();scheduleGhSync();
 updateProgress();
+}
+function restoreDayProgress(){
+if(dayProgress&&dayProgress.date===isoDate(selected)){
+completed=new Set(dayProgress.keys||[]);updateProgress();
+}
 }
 
 /* ================= 记忆日志与分析（2026-12-14） =================
@@ -3961,7 +3969,7 @@ return kept.slice(kept.length-MEMORY_MAX);
 function saveMemoryLocal(){
 try{
 window.localStorage.setItem(MEMORY_STORE_KEY,JSON.stringify({
-events:memoryEvents.map(serializeMemoryEvent),clearedAt:memoryClearedAt}));
+events:memoryEvents.map(serializeMemoryEvent),clearedAt:memoryClearedAt,dayProgress:dayProgress}));
 }catch(err){}
 }
 function loadMemoryState(){
@@ -3976,6 +3984,7 @@ var e=cleanMemoryEvent(r);
 if(e&&e.ts>memoryClearedAt)list.push(e);
 });
 memoryEvents=pruneMemoryEvents(list);
+if(data&&data.dayProgress&&data.dayProgress.date)dayProgress=data.dayProgress;
 }catch(err){memoryEvents=[];}
 }
 function memDaysBetween(a,b){
@@ -8620,6 +8629,13 @@ return restoredKeys[e.key]&&!hadLocal[e.key];}).length;
 function mergeShorthandRemote(remote){
 var restored=mergeLookupRemote(remote.entries,remote.deleted);
 mergeMemoryRemote(remote); /* 记忆日志按事件 id 并集合并，清空时间戳防复活 */
+if(remote.dayProgress&&remote.dayProgress.date){
+if(remote.dayProgress.date===dayProgress.date){
+var _u=new Set([].concat(dayProgress.keys||[],remote.dayProgress.keys||[]));
+dayProgress={date:dayProgress.date,keys:Array.from(_u)};
+}else if(remote.dayProgress.date>dayProgress.date)dayProgress=remote.dayProgress;
+saveMemoryLocal();restoreDayProgress();
+}
 if(lookupCurrentKey&&!lookupEntryByKey(lookupCurrentKey)){
 lookupCurrentKey=null;editingResult=false;$("lookupResult").innerHTML="";syncLookupClear();
 }
@@ -8635,16 +8651,17 @@ return restored;
 /* canonical 同步核心：stable stringify（键排序）+ entries 按 key
    排序去重合并 + memoryEvents 按 id 排序 + deleted 键排序。
    数据相同则核心字符串必然相同，顺序差异不再触发乒乓推送。 */
-function syncCoreString(entries,deleted,memEvents,memCleared){
+function syncCoreString(entries,deleted,memEvents,memCleared,dp){
 var mem=memoryCorePart(memEvents,memCleared);
 return stableStringify({
 entries:canonicalEntryList(entries),
 deleted:sortedDeleted(deleted),
-memoryEvents:mem.memoryEvents,memoryClearedAt:mem.memoryClearedAt});
+memoryEvents:mem.memoryEvents,memoryClearedAt:mem.memoryClearedAt,
+dayProgress:dp||{date:"",keys:[]}});
 }
 function shorthandSyncCore(){
 return syncCoreString(lookupHistory,lookupDeleted,
-memoryEvents,memoryClearedAt);
+memoryEvents,memoryClearedAt,dayProgress);
 }
 function remoteSyncCore(remote){
 var entries=[];
@@ -8653,7 +8670,7 @@ var e=cleanLookupEntry(raw);
 if(e){refreshLookupEntry(e);entries.push(e);}
 });
 return syncCoreString(entries,remote.deleted,remote.memoryEvents,
-memClampNum(remote.memoryClearedAt,9007199254740991)||0);
+memClampNum(remote.memoryClearedAt,9007199254740991)||0,remote.dayProgress);
 }
 /* 提醒摘要（2026-12-23 Qingyun）：同步成功后写只有计数的
    summary-shorthand.json 到私有仓库，Muse 定时提醒读它决定
@@ -8741,7 +8758,7 @@ var payload={app:"su-ji-xun-lian",version:2,
 updatedAt:new Date().toISOString(),
 entries:canonicalEntryList(lookupHistory),
 deleted:sortedDeleted(lookupDeleted),
-memoryEvents:memPart.memoryEvents,memoryClearedAt:memPart.memoryClearedAt};
+memoryEvents:memPart.memoryEvents,memoryClearedAt:memPart.memoryClearedAt,dayProgress:dayProgress};
 var body={message:"同步速记记录 "+new Date().toLocaleString("zh-CN"),
 content:b64encodeUtf8(JSON.stringify(payload))};
 if(sha)body.sha=sha;
