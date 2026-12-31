@@ -8947,7 +8947,10 @@ clearTimeout(ghTimer);ghSync(false);
 ghSync(false);settingsSync(0);
 }
 });
-window.addEventListener("pageshow",function(e){if(e.persisted)ghSync(false);});
+window.addEventListener("pageshow",function(){ghSync(false);});
+window.addEventListener("focus",function(){ghSync(false);});
+window.addEventListener("pagehide",function(){if(ghConfigured()){clearTimeout(ghTimer);ghSync(false);}});
+setInterval(function(){if(document.visibilityState==="visible")ghSync(false);},45000);
 $("histSyncState").addEventListener("click",function(){
 switchPage("settings");
 });
