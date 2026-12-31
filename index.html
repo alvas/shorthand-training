@@ -4192,7 +4192,7 @@ var recovery=memStat(recoveryRows);
 /* 容易忘的条目：按首次回忆的忘次数和正确率排 */
 var itemMap={};
 sorted.filter(function(e){return e.mode!=="first";}).forEach(function(e){
-if(!itemMap[e.itemId])itemMap[e.itemId]={itemId:e.itemId,label:e.label,
+if(!itemMap[e.itemId])itemMap[e.itemId]={firstTs:e.ts,itemId:e.itemId,label:e.label,
 answer:e.answer,zh:e.zh,cat:e.cat,firsts:[],attempts:0,relookup:0,last:null,lastGraded:null};
 var it=itemMap[e.itemId];
 it.label=e.label;it.answer=e.answer;it.zh=e.zh;it.cat=e.cat;it.last=e;
@@ -8041,6 +8041,9 @@ rows.push(r);byWord[String(e.word).toLowerCase()]=r;
 });
 (a.itemList||[]).forEach(function(it){
 if(it.kind==="sent"||!it.label)return;
+/* 2026-12-30 Qingyun: records only grow by active lookups and
+   wrong answers in flash/quiz/exam; existing rows kept. */
+if(!byWord[String(it.label).toLowerCase()]&&(it.firstTs||0)>Date.parse("2026-12-31T05:15:00Z")&&!it.wrong)return;
 var k=String(it.label).toLowerCase(),r=byWord[k];
 if(!r){
 r={entry:null,word:it.label,abbr:it.answer||"",zh:it.zh||"",custom:false,
