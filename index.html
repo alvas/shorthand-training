@@ -8626,16 +8626,18 @@ lookupDeleted=tomb;
 return entries.filter(function(e){
 return restoredKeys[e.key]&&!hadLocal[e.key];}).length;
 }
+function mergeDayProgress(local,remote){
+if(!remote||!remote.date)return local||{date:"",keys:[]};
+if(!local||!local.date||remote.date>local.date)return {date:remote.date,keys:(remote.keys||[]).slice()};
+if(remote.date<local.date)return local;
+var u=new Set([].concat(local.keys||[],remote.keys||[]));
+return {date:local.date,keys:Array.from(u)};
+}
 function mergeShorthandRemote(remote){
 var restored=mergeLookupRemote(remote.entries,remote.deleted);
 mergeMemoryRemote(remote); /* 记忆日志按事件 id 并集合并，清空时间戳防复活 */
-if(remote.dayProgress&&remote.dayProgress.date){
-if(remote.dayProgress.date===dayProgress.date){
-var _u=new Set([].concat(dayProgress.keys||[],remote.dayProgress.keys||[]));
-dayProgress={date:dayProgress.date,keys:Array.from(_u)};
-}else if(remote.dayProgress.date>dayProgress.date)dayProgress=remote.dayProgress;
+dayProgress=mergeDayProgress(dayProgress,remote.dayProgress);
 saveMemoryLocal();restoreDayProgress();
-}
 if(lookupCurrentKey&&!lookupEntryByKey(lookupCurrentKey)){
 lookupCurrentKey=null;editingResult=false;$("lookupResult").innerHTML="";syncLookupClear();
 }
@@ -8951,6 +8953,7 @@ window.addEventListener("pageshow",function(){ghSync(false);});
 window.addEventListener("focus",function(){ghSync(false);});
 window.addEventListener("pagehide",function(){if(ghConfigured()){clearTimeout(ghTimer);ghSync(false);}});
 setInterval(function(){if(document.visibilityState==="visible")ghSync(false);},45000);
+window.__syncHooks=true;
 $("histSyncState").addEventListener("click",function(){
 switchPage("settings");
 });
@@ -12061,6 +12064,20 @@ syncQueue=p.then(function(){},function(){});
 return p;
 });
 }
+check("今日进度跨客户端合并与同步钩子",function(){
+var a=mergeDayProgress({date:"2026-12-31",keys:["w0","rev1"]},{date:"2026-12-31",keys:["rev1","sent0"]});
+if(a.keys.length!==3)return{ok:false,note:"同日并集不对"};
+var b=mergeDayProgress({date:"2026-12-31",keys:["w0"]},{date:"2026-12-30",keys:["w1","w2"]});
+if(b.keys.length!==1)return{ok:false,note:"旧日期覆盖了新进度"};
+var c=mergeDayProgress({date:"2026-12-30",keys:["w0"]},{date:"2026-12-31",keys:["s0"]});
+if(c.date!=="2026-12-31"||c.keys[0]!=="s0")return{ok:false,note:"新日期没接管"};
+if(mergeDayProgress({date:"2026-12-31",keys:["w0"]},null).keys.length!==1)
+return{ok:false,note:"远程为空丢了本地"};
+if(mergeDayProgress(null,{date:"2026-12-31",keys:["w0"]}).keys.length!==1)
+return{ok:false,note:"本地为空没恢复远程"};
+if(!window.__syncHooks)return{ok:false,note:"聚焦/定时/pagehide同步钩子没装"};
+return true;
+});
 function syncSnap(){
 return{settings:ghSettings,
 raw:window.localStorage.getItem(GH_SETTINGS_KEY),
