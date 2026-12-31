@@ -3488,7 +3488,7 @@ return weakCards.concat(kept).slice(0,origRev.length);
    重查遗忘/长词，阈值 1.5），标记同公式，另加反向方向弱加分
    （标记→含义 67% 对含义→标记 94%，反向答错过的优先再测）。
    selectTestItems 是纯函数（吃候选+日志+参考日期），可单独测。 */
-var TEST_CAPS={flash:40,exam:10,quiz:12}; /* 闪卡上限 40，实际张数自适应（见 adaptiveRoundSize） */
+var TEST_CAPS={flash:40,exam:30,quiz:12}; /* 闪卡上限 40，实际张数自适应（见 adaptiveRoundSize） */
 /* 一轮张数自适应（2026-12-22 Qingyun）：固定张数太死——待复习多时
    很多词轮不到、来不及在遗忘前复习；张数太多又疲劳放弃。按
    待复习总量和紧急量（弱项+到期+当天新词）定需求，再用最近
@@ -3505,9 +3505,9 @@ var need=urgent+0.35*(eligible-urgent);
 var acc=o.accuracy;
 var factor=acc==null?1:acc<0.7?0.75:acc<0.85?0.9:acc>=0.92?1.15:1;
 var spc=Math.max(8,Math.min(45,o.secPerCard||18));
-var maxByTime=Math.max(12,Math.floor(540/spc));
+var maxByTime=Math.max(o.min||12,Math.floor((o.timeCap||540)/spc));
 var size=Math.round(need*factor);
-size=Math.max(12,Math.min(o.max||40,maxByTime,size));
+size=Math.max(o.min||12,Math.min(o.max||40,maxByTime,size));
 return Math.min(size,eligible);
 }
 function recentRoundStats(events,refIso){
@@ -3736,15 +3736,16 @@ quiz.items.slice(quiz.round).forEach(function(it){exclude[testItemId(it)]=1;});
 var seed=dayNum(selected)*31+(mode==="flash"?7:mode==="exam"?13:17);
 var cands=learnedTestPool(selected,lookupHistory);
 var cap=TEST_CAPS[mode];
-if(mode==="flash"){
+if(mode==="flash"||mode==="exam"){
 var probe=selectTestItems({cap:999,refIso:isoDate(selected),
 events:memoryEvents,candidates:cands,excludeIds:exclude,seed:seed,
-allowWrongRepeat:true});
+allowWrongRepeat:mode==="flash"});
 var urgent=probe.filter(function(x){
 return x.cat==="weak"||x.cat==="due"||x.cat==="today";}).length;
 var stats=recentRoundStats(memoryEvents,isoDate(selected));
 cap=adaptiveRoundSize({eligible:probe.length,urgent:urgent,
-accuracy:stats.accuracy,secPerCard:stats.secPerCard,max:TEST_CAPS.flash});
+accuracy:stats.accuracy,secPerCard:stats.secPerCard,max:TEST_CAPS[mode],
+min:mode==="exam"?15:12,timeCap:mode==="exam"?480:540});
 }
 return selectTestItems({cap:cap,refIso:isoDate(selected),
 events:memoryEvents,candidates:cands,
