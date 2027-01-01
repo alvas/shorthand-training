@@ -5662,6 +5662,11 @@ function startExam(){
    今天闪卡/小测验/每日间隔测过的不重复；小测验还没开始时
    让它之后重新选，避开这轮考试测过的 */
 if(quiz&&!quiz.done&&quiz.tried===0)quiz.items=null;
+try{
+var _saved=JSON.parse(localStorage.getItem("sh-exam-session")||"null");
+if(_saved&&_saved.qs&&_saved.idx<_saved.qs.length&&
+_saved.day===isoDate(selected)){examState=_saved;renderExam();return;}
+}catch(e){}
 var items=currentTestItems("exam");
 var poolWords=items.filter(function(it){return it.w;}).map(function(it){return it.w;});
 var picked=shuffleArr(items);
@@ -5670,10 +5675,18 @@ var examDirs=mixedDirs(picked.length,Math.floor(Math.random()*1e9));
 examState={
 qs:picked.map(function(it,i){return makeExamQ(it,poolWords,examDirs[i]);}),
 idx:0,score:0,answered:false,wrong:[],shownAt:Date.now(),shownIdx:-1,
-id:"exam-"+Date.now().toString(36)};
+id:"exam-"+Date.now().toString(36),day:isoDate(selected)};
 renderExam();
 }
+function persistExam(){
+try{
+if(examState&&examState.idx<examState.qs.length)
+localStorage.setItem("sh-exam-session",JSON.stringify(examState));
+else localStorage.removeItem("sh-exam-session");
+}catch(e){}
+}
 function renderExam(){
+persistExam();
 var box=$("examMode"), ex=examState;
 if(ex.idx>=ex.qs.length){
 var pct=ex.qs.length?Math.round(ex.score/ex.qs.length*100):0;
