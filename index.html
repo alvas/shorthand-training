@@ -1268,7 +1268,6 @@ var I18N_PATTERNS=[[/^逐词写 (.+) 也算对$/,"Word-by-word $1 also counts"],
 [/^同步失败，记录还在这台手机里，联网后会自动再试$/,"Sync failed — records are intact on this phone and will retry when back online"],
 [/^仓库里的 (.+) 内容损坏（不是有效的记录数据），没有动它，本地记录也没被覆盖。先在 GitHub 上检查这个文件。$/,"$1 in the repo is corrupted (not valid records data), so it was left untouched and local records were not overwritten. Check that file on GitHub first."],
 [/^仓库里的 (.+) 读不到内容（文件可能太大），没有动它，本地记录也没被覆盖。$/,"Could not read $1 in the repo (the file may be too large), so it was left untouched and local records were not overwritten."],
-[/^已从 GitHub 恢复 (\d+) 条简写记录$/,"Restored $1 shorthand records from GitHub"],
 [/^同步失败：(.+)。记录还完整保存在这台手机里，联网后会自动再试。$/,function(m){return "Sync failed: "+trText(m[1])+". Records are intact on this phone and will retry automatically when back online.";}],
 [/^已通过一键链接完成设置：GitHub 同步（(.+)）的令牌已保存到这个浏览器，简写记录随即同步回来，不用再手动粘贴。$/,"Set up via one-tap link: the GitHub sync token ($1) is saved in this browser and shorthand records will sync back — no manual pasting needed."],
 [/^已导出全部：(\d+) 词、(\d+) 标记、(\d+) 句，已下载为 \.md 文件。$/,"Exported everything: $1 words, $2 marks, $3 sentences — downloaded as a .md file."],
@@ -8852,7 +8851,6 @@ ghErrToasted=false;
 var t=new Date().toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"});
 renderGhState("已同步到 "+c.repo+"（"+c.path+"）· "+t,false,true);
 renderSyncStatus();
-if(restored>0)toast("已从 GitHub 恢复 "+restored+" 条简写记录");
 else if(manual)toast("同步完成，简写记录已存到 GitHub 私有仓库");
 },function(err){
 var msg=err&&err.message?err.message:"网络问题";
