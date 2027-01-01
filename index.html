@@ -12092,6 +12092,17 @@ syncQueue=p.then(function(){},function(){});
 return p;
 });
 }
+check("间隔复习同套不重复题",function(){
+for(var d=0;d<30;d++){
+var rev=buildIntervalRev(addDays(new Date(),d)),seen={};
+for(var i=0;i<rev.length;i++){
+var ab=rev[i].sym?rev[i].sym[0]:effAbbr(rev[i].w);
+if(seen[ab])return{ok:false,note:"第"+d+"天重复 "+ab};
+seen[ab]=1;
+}
+}
+return true;
+});
 check("今日进度跨客户端合并与同步钩子",function(){
 var a=mergeDayProgress({date:"2026-12-31",keys:["w0","rev1"]},{date:"2026-12-31",keys:["rev1","sent0"]});
 if(a.keys.length!==3)return{ok:false,note:"同日并集不对"};
