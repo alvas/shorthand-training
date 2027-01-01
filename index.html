@@ -3870,7 +3870,7 @@ var dueLeft=0;
 if(typeof dayRev!=="undefined"&&dayRev&&isoDate(selected)===isoDate(today))
 for(var ri=0;ri<dayRev.length;ri++)if(!completed.has("rev"+ri))dueLeft++;
 $("dueStat").textContent=dueLeft;
-if(n===total) toast("今日训练全部完成，睡前再快速读一遍简写就好。");
+
 }
 function markDone(key,on){
 if(on)completed.add(key);else completed.delete(key);
