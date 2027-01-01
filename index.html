@@ -3420,7 +3420,22 @@ rev.push(r);
 if((i+1)%3===0&&si<syms.length)rev.push(syms[si++]);
 });
 while(si<syms.length)rev.push(syms[si++]);
-return rev;
+/* 同一套不重复：because 的简写 b/c 和标记 b/c 是同一道题
+   （2027-01-01），按简写去重，缺的从 1 天前词里补。 */
+var seenAbbr={},dedup=[];
+rev.forEach(function(r){
+var ab=r.sym?r.sym[0]:effAbbr(r.w);
+if(seenAbbr[ab])return;
+seenAbbr[ab]=1;dedup.push(r);
+});
+if(dedup.length<rev.length){
+var extra=practicedWords(addDays(date,-1));
+for(var ei=0;ei<extra.length&&dedup.length<rev.length;ei++){
+var ew=extra[ei],eab=effAbbr(ew);
+if(!seenAbbr[eab]){seenAbbr[eab]=1;dedup.push({when:"1 天前",w:ew});}
+}
+}
+return dedup;
 }
 /* 间隔复习选卡：原到期 16 张里让出最多 3 张词卡给弱项（弱项排前面，
    标记卡不让位），剩下的均匀间隔保留，总数仍是 16、结构不变。弱项从前 9 名里按天轮换窗口取，接下来
