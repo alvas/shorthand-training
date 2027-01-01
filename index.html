@@ -8851,7 +8851,7 @@ ghErrToasted=false;
 var t=new Date().toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"});
 renderGhState("已同步到 "+c.repo+"（"+c.path+"）· "+t,false,true);
 renderSyncStatus();
-else if(manual)toast("同步完成，简写记录已存到 GitHub 私有仓库");
+if(manual)toast("同步完成，简写记录已存到 GitHub 私有仓库");
 },function(err){
 var msg=err&&err.message?err.message:"网络问题";
 if(ghSettings){
