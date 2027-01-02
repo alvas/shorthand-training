@@ -9473,6 +9473,7 @@ if(["review","lookup","history","settings"].indexOf(_nav.page)>=0&&_nav.page!=="
 switchPage(_nav.page);
 }
 }catch(e){}
+try{$("scrollWrap").scrollTop=0;}catch(e){}
 /* Keyboard navigation: Alt+1..4 switch tabs; arrows move in tab bar. */
 document.addEventListener("keydown",function(e){
 if(e.altKey&&!e.metaKey&&!e.ctrlKey&&["1","2","3","4"].indexOf(e.key)>=0){
