@@ -5697,7 +5697,7 @@ if(quiz&&!quiz.done&&quiz.tried===0)quiz.items=null;
 try{
 var _saved=JSON.parse(localStorage.getItem("sh-exam-session")||"null");
 if(_saved&&_saved.qs&&_saved.idx<_saved.qs.length&&
-_saved.day===isoDate(selected)){examState=_saved;renderExam();return;}
+_saved.day===isoDate(selected)&&_saved.ver===2){examState=_saved;renderExam();return;}
 }catch(e){}
 var items=currentTestItems("exam");
 var poolWords=items.filter(function(it){return it.w;}).map(function(it){return it.w;});
@@ -5707,7 +5707,7 @@ var examDirs=mixedDirs(picked.length,Math.floor(Math.random()*1e9));
 examState={
 qs:picked.map(function(it,i){return makeExamQ(it,poolWords,examDirs[i]);}),
 idx:0,score:0,answered:false,wrong:[],shownAt:Date.now(),shownIdx:-1,
-id:"exam-"+Date.now().toString(36),day:isoDate(selected)};
+id:"exam-"+Date.now().toString(36),day:isoDate(selected),ver:2};
 renderExam();
 }
 function persistExam(){
@@ -12926,6 +12926,7 @@ return notes.length?{ok:false,note:notes.join(" / ")}:true;
 }).catch(function(e){cleanup();throw e;});
 });
 check("句子对照即完成：无抓/漏自评按钮，点开对照参考计入进度",function(){ return !document.querySelector("[data-rate]")&&!!document.querySelector("[data-reveal-sent]"); });
+check("约定缩写 column→col 旧考试会话作废",function(){return singleWordResult("column",true).abbr==="col"&&[].some.call(document.scripts,function(sc){return sc.textContent.indexOf("_saved.ver===2")>=0;});});
 check("约定缩写 height→H hour→hr",function(){return singleWordResult("height",true).abbr==="H"&&singleWordResult("hour",true).abbr==="hr";});
 check("约定缩写 true→T false→F：查询给 T/F，旧写法 tru/fls 判分算对",function(){ return singleWordResult("true",true).abbr==="T"&&singleWordResult("false",true).abbr==="F"&&legacyAliases("true").indexOf("tru")!==-1&&legacyAliases("false").indexOf("fls")!==-1; });
 check("无释义不显示空括号：better 类 zh 为空时小测验题面/考试讲解无（），有释义照常显示",function(){ var q=makeExamQ({kind:"word",w:{word:"better",zh:"",abbr:"bttr"},ago:0},[],false); var q2=makeExamQ({kind:"word",w:{word:"mention",zh:"提到",abbr:"mentn"},ago:0},[],false); return zhParen("")===""&&zhParen("提到")==="（提到）"&&q.explain.indexOf("（）")===-1&&q2.explain.indexOf("（提到）")!==-1; });
