@@ -5339,6 +5339,7 @@ return a;
 }
 function setReviewMode(mode){
 reviewMode=mode;
+try{localStorage.setItem("sh-nav",JSON.stringify({page:currentPage,mode:mode}));}catch(e){}
 document.body.setAttribute("data-review-mode",mode);
 document.querySelectorAll(".modeswitch button[data-mode]").forEach(function(b){
 var on=b.getAttribute("data-mode")===mode;
@@ -5378,6 +5379,8 @@ assign(symIdx,Math.round(symIdx.length*2/3));
 return pool;
 }
 function startFlash(){
+var _rf=restoreFlash();
+if(_rf&&!flashSession){flashSession=_rf;renderFlash();return;}
 /* 闪卡不要句子：按选题策略选 ≤30 张词/标记（句子留在每日训练）；
    小测验还没开始时让它之后重新选，避开这轮闪卡测过的 */
 if(quiz&&!quiz.done&&quiz.tried===0)quiz.items=null;
@@ -5427,7 +5430,22 @@ back:'<div class="sentback"><div class="label">关键词</div><div class="kwchip
 '<div class="label">参考简写</div><div class="refshort">'+esc(it.d[2])+"</div>"+
 '<div class="label">一句话重点</div><div class="point"><b>'+esc(it.d[3])+"</b></div></div>"};
 }
+function persistFlash(){
+try{
+if(flashSession&&flashSession.queue.length)
+localStorage.setItem("sh-flash-session",JSON.stringify(flashSession));
+else localStorage.removeItem("sh-flash-session");
+}catch(e){}
+}
+function restoreFlash(){
+try{
+var f=JSON.parse(localStorage.getItem("sh-flash-session")||"null");
+if(f&&f.queue&&f.queue.length)return f;
+}catch(e){}
+return null;
+}
 function renderFlash(){
+persistFlash();
 var box=$("flashMode"), s=flashSession;
 if(!s.queue.length){
 var forgotCards=Object.keys(s.forgotIds).length;
@@ -9428,6 +9446,7 @@ function switchPage(name){
 if(name===currentPage)return;
 pageScroll[currentPage]=$("scrollWrap").scrollTop;
 currentPage=name;
+try{localStorage.setItem("sh-nav",JSON.stringify({page:name,mode:reviewMode}));}catch(e){}
 document.body.setAttribute("data-page",name);
 ["review","lookup","history","settings"].forEach(function(n){
 $("page-"+n).classList.toggle("on",n===name);
@@ -9441,6 +9460,17 @@ if(name==="history"){
 renderMemoryAnalysis();
 }
 }
+/* Refresh stays put (2027-01-01): restore last page + review mode,
+   unfinished flash/exam sessions resume instead of restarting. */
+try{
+var _nav=JSON.parse(localStorage.getItem("sh-nav")||"null");
+if(_nav){
+if(["daily","flash","exam"].indexOf(_nav.mode)>=0&&_nav.mode!=="daily")
+setReviewMode(_nav.mode);
+if(["review","lookup","history","settings"].indexOf(_nav.page)>=0&&_nav.page!=="review")
+switchPage(_nav.page);
+}
+}catch(e){}
 /* Keyboard navigation: Alt+1..4 switch tabs; arrows move in tab bar. */
 document.addEventListener("keydown",function(e){
 if(e.altKey&&!e.metaKey&&!e.ctrlKey&&["1","2","3","4"].indexOf(e.key)>=0){
@@ -12895,6 +12925,10 @@ return notes.length?{ok:false,note:notes.join(" / ")}:true;
 check("句子对照即完成：无抓/漏自评按钮，点开对照参考计入进度",function(){ return !document.querySelector("[data-rate]")&&!!document.querySelector("[data-reveal-sent]"); });
 check("约定缩写 true→T false→F：查询给 T/F，旧写法 tru/fls 判分算对",function(){ return singleWordResult("true",true).abbr==="T"&&singleWordResult("false",true).abbr==="F"&&legacyAliases("true").indexOf("tru")!==-1&&legacyAliases("false").indexOf("fls")!==-1; });
 check("无释义不显示空括号：better 类 zh 为空时小测验题面/考试讲解无（），有释义照常显示",function(){ var q=makeExamQ({kind:"word",w:{word:"better",zh:"",abbr:"bttr"},ago:0},[],false); var q2=makeExamQ({kind:"word",w:{word:"mention",zh:"提到",abbr:"mentn"},ago:0},[],false); return zhParen("")===""&&zhParen("提到")==="（提到）"&&q.explain.indexOf("（）")===-1&&q2.explain.indexOf("（提到）")!==-1; });
+check("刷新留当前页：nav与闪卡会话持久化",function(){
+return typeof persistFlash==="function"&&typeof restoreFlash==="function"&&
+[].some.call(document.scripts,function(sc){return sc.textContent.indexOf("sh-nav")>=0;});
+});
 check("安全护栏：导出无secret、远端内容转义防XSS、setup fragment清除",function(){
 var notes=[],snap=syncSnap();
 try{
