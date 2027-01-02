@@ -8110,7 +8110,7 @@ r.attempts+=it.attempts;r.relookup+=it.relookup||0;
 r.n+=it.n;r.ok+=it.ok;r.wrong+=it.wrong;
 r.pct=r.n?Math.round(r.ok/r.n*100):null;
 if(it.lastGraded&&(!r.lastGraded||it.lastGraded.ts>r.lastGraded.ts))r.lastGraded=it.lastGraded;
-if(it.last&&it.last.ts>r.ts)r.ts=it.last.ts;
+if(it.last&&it.last.result===0&&it.last.ts>r.ts)r.ts=it.last.ts;
 if(!r.zh&&it.zh)r.zh=it.zh;
 });
 return rows;
