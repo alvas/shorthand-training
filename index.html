@@ -5696,7 +5696,7 @@ function startExam(){
 if(quiz&&!quiz.done&&quiz.tried===0)quiz.items=null;
 try{
 var _saved=JSON.parse(localStorage.getItem("sh-exam-session")||"null");
-if(_saved&&_saved.qs&&_saved.idx<_saved.qs.length&&
+if(_saved&&_saved.qs&&_saved.qs.length&&
 _saved.day===isoDate(selected)&&_saved.ver===2){examState=_saved;renderExam();return;}
 }catch(e){}
 var items=currentTestItems("exam");
@@ -5712,7 +5712,7 @@ renderExam();
 }
 function persistExam(){
 try{
-if(examState&&examState.idx<examState.qs.length)
+if(examState&&examState.qs.length)
 localStorage.setItem("sh-exam-session",JSON.stringify(examState));
 else localStorage.removeItem("sh-exam-session");
 }catch(e){}
