@@ -5432,7 +5432,7 @@ back:'<div class="sentback"><div class="label">关键词</div><div class="kwchip
 }
 function persistFlash(){
 try{
-if(flashSession&&flashSession.queue.length)
+if(flashSession&&(flashSession.queue.length||flashSession.total))
 localStorage.setItem("sh-flash-session",JSON.stringify(flashSession));
 else localStorage.removeItem("sh-flash-session");
 }catch(e){}
@@ -5440,7 +5440,7 @@ else localStorage.removeItem("sh-flash-session");
 function restoreFlash(){
 try{
 var f=JSON.parse(localStorage.getItem("sh-flash-session")||"null");
-if(f&&f.queue&&f.queue.length)return f;
+if(f&&f.queue&&(f.queue.length||f.total))return f;
 }catch(e){}
 return null;
 }
