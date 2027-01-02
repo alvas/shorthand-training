@@ -12929,6 +12929,9 @@ check("句子对照即完成：无抓/漏自评按钮，点开对照参考计入
 check("约定缩写 height→H hour→hr",function(){return singleWordResult("height",true).abbr==="H"&&singleWordResult("hour",true).abbr==="hr";});
 check("约定缩写 true→T false→F：查询给 T/F，旧写法 tru/fls 判分算对",function(){ return singleWordResult("true",true).abbr==="T"&&singleWordResult("false",true).abbr==="F"&&legacyAliases("true").indexOf("tru")!==-1&&legacyAliases("false").indexOf("fls")!==-1; });
 check("无释义不显示空括号：better 类 zh 为空时小测验题面/考试讲解无（），有释义照常显示",function(){ var q=makeExamQ({kind:"word",w:{word:"better",zh:"",abbr:"bttr"},ago:0},[],false); var q2=makeExamQ({kind:"word",w:{word:"mention",zh:"提到",abbr:"mentn"},ago:0},[],false); return zhParen("")===""&&zhParen("提到")==="（提到）"&&q.explain.indexOf("（）")===-1&&q2.explain.indexOf("（提到）")!==-1; });
+check("刷新回页面开头不跳底",function(){
+return [].some.call(document.scripts,function(sc){return sc.textContent.indexOf('scrollWrap").scrollTop=0')>=0;});
+});
 check("刷新留当前页：nav与闪卡会话持久化",function(){
 if(![].some.call(document.scripts,function(sc){return sc.textContent.indexOf("n.histView")>=0;}))return false;
 return typeof persistFlash==="function"&&typeof restoreFlash==="function"&&
