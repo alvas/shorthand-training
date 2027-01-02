@@ -12931,6 +12931,9 @@ check("约定缩写 column→col 旧考试会话作废",function(){return single
 check("约定缩写 height→H hour→hr",function(){return singleWordResult("height",true).abbr==="H"&&singleWordResult("hour",true).abbr==="hr";});
 check("约定缩写 true→T false→F：查询给 T/F，旧写法 tru/fls 判分算对",function(){ return singleWordResult("true",true).abbr==="T"&&singleWordResult("false",true).abbr==="F"&&legacyAliases("true").indexOf("tru")!==-1&&legacyAliases("false").indexOf("fls")!==-1; });
 check("无释义不显示空括号：better 类 zh 为空时小测验题面/考试讲解无（），有释义照常显示",function(){ var q=makeExamQ({kind:"word",w:{word:"better",zh:"",abbr:"bttr"},ago:0},[],false); var q2=makeExamQ({kind:"word",w:{word:"mention",zh:"提到",abbr:"mentn"},ago:0},[],false); return zhParen("")===""&&zhParen("提到")==="（提到）"&&q.explain.indexOf("（）")===-1&&q2.explain.indexOf("（提到）")!==-1; });
+check("每日训练没想起来也顶词表",function(){
+return [].some.call(document.scripts,function(sc){return sc.textContent.indexOf('e.mode==="first"')>=0&&sc.textContent.indexOf("last.result===0")>=0;});
+});
 check("词表最近排序只按没记住",function(){
 return [].some.call(document.scripts,function(sc){return sc.textContent.indexOf("last.result===0")>=0;});
 });
