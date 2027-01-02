@@ -5453,6 +5453,7 @@ box.innerHTML='<div class="modeend"><div class="big">闪卡完成</div>'+
 (s.total===0?"<p>今天该测的都测过了，没有需要重复测的词。明天会有新的弱项和到期词。</p>":
 "<p>这一轮 "+s.total+" 张：一次记得 "+(s.total-forgotCards)+" 张，中途不记得 "+forgotCards+" 张。"+
 (forgotCards?"不记得的已经在本轮里又出现过，隔天再刷一轮会更牢。":"全部记得，今天的内容已经很熟了。")+"</p>")+
+(forgotCards?'<div class="wronglist"><div class="wrongtitle">没记住的（'+forgotCards+'）</div>'+Object.keys(s.forgotIds).map(function(k){return '<div class="wrongitem">'+esc(k.split(":").slice(1).join(":"))+'</div>';}).join("")+'</div>':"")+
 '<div class="modebtns"><button type="button" class="modebtn" id="flashAgain">再来一轮</button>'+
 '<button type="button" class="modebtn ghost" id="flashToExam">去考试</button></div></div>';
 $("flashAgain").addEventListener("click",startFlash);
